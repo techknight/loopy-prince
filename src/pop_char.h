@@ -62,7 +62,8 @@ void frame_and_col(void);               // 1000:728C
 
 // Positions.
 int x_facing(int dx);                   // 1000:735B: Char.x + dx in the facing direction (as a byte)
-int x_to_col(int x);                    // 1000:7526: the column of x (x_in_col set)
+int x_to_col(int x);
+int col_at_7538(int x);                 // 1000:7538: without the 7                    // 1000:7526: the column of x (x_in_col set)
 int char_foot_x(void);                  // 1000:733D
 int dist_to_col_front(int x);           // 1000:7CDC: x's distance to its column's front edge (facing)
 int char_dist_to_front(void);           // 1000:7CD2

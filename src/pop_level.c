@@ -731,7 +731,8 @@ int room_change_dir(int dir)
 	return from;
 }
 
-// 1000:41D3 / 4165 / 4143 / 4180 / 41AE: the per-level room-exit events.
+// 1000:41D3 / 1000:4165 / 1000:4143 / 1000:4180 / 1000:41AE: the per-level
+// room-exit events.
 static void exit_left_events(void)
 {
 	if (event_timer_4294 != 0 && event_timer_4294 != 0x4D && current_level == 4 && Char.curr_row == 0 && Char.room == 0xB) {

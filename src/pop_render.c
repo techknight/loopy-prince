@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
 // See pop_render.h. The object list and its drawing are the original's
-// (1000:C49C, C537, C033, C0AA, C108, C196, C33C; the characters' entries
-// from 1000:C404 / C438 with 51F6 / 52C5's marks and 8385's clipping, the
-// sword 88F8, the blood 882E, the mirror 541C, the falling floors 9DE2 /
-// 9EDB), the frame's flush 1000:BCB7, the hit points 1000:13C6; cited
-// inline.
+// (1000:C49C, C537, C033, 1000:C0AA, C108, C196, C33C; the characters'
+// entries from 1000:C404 / 1000:C438 (1000:C3B6 / 1000:C3DD) with 51F6 /
+// 52C5's marks and 8385's clipping, the sword 88F8, the blood 882E with
+// 1000:87F1's restore, the mirror 541C, the falling floors 1000:9DAB /
+// 9DE2 / 1000:9EDB), the frame's flush 1000:BCB7, the hit points
+// 1000:13C6; cited inline.
 //
 
 #include <string.h>
@@ -21,6 +22,14 @@
 #include "pop_vars.h"
 #include "pop_tables.h"
 #include "pop_gfx.h"
+
+#ifdef POP_HOST
+#include <stdio.h>
+int pop_render_debug;
+#define DBG(...) do { if (pop_render_debug) fprintf(stderr, __VA_ARGS__); } while (0)
+#else
+#define DBG(...) do { } while (0)
+#endif
 
 // ---------------------------------------------------------------------------
 // The object list (17-byte records at DS:5D9C, count [44AC])
@@ -253,7 +262,7 @@ static void char_clip(void)
 				clip_44c0 = pop_y_rows_23a4[r];
 			}
 		}
-		col = pop_x_to_col[(char_x_left_coll - 4) & 0xFF];
+		col = col_at_7538(char_x_left_coll - 4);
 		t = tile_get(row, col + 1, room);
 		if (t == 7 || tile_type == 0xC
 		    || ((t = tile_get(row, col, room), t == 7 || tile_type == 0xC) && a != 3
@@ -261,7 +270,7 @@ static void char_clip(void)
 		        && (Char.direction >= 0 || (a != 2 && a != 6 && (a != 1 || f < 0x89 || f > 0x8C))))) {
 			clip_44ba = (int16_t) (tile_col * 0x20 + 0x20);
 		} else {
-			int c2 = pop_x_to_col[(char_x_right_coll - 7) & 0xFF];
+			int c2 = col_at_7538(char_x_right_coll);    // 1000:7538, not 7526
 
 			t = tile_get(row, c2, room);
 			if (t != 0x14) {
@@ -329,6 +338,7 @@ static void obj_add_sword(void)
 	if (!(((f > 0xE4 && f < 0xEE) || Char.sword != 0) || (Char.charid == 2 && Char.alive < 0)))
 		return;
 	k = cur_frame.sword & 0x3F;
+	DBG("  sword: frame %02x k %u image %d\n", f, k, k ? (int8_t) pop_sword_table[k * 3] : -2);
 	if (k == 0)
 		return;
 	char_image = pop_sword_table[k * 3];
@@ -344,6 +354,7 @@ static void obj_add_sword(void)
 	}
 	char_y_draw = (uint8_t) (char_y_draw + (int8_t) pop_sword_table[k * 3 + 2]);
 	char_slot = 0;
+	DBG("  sword obj: x2 %d ydraw %d clip l %d t %d r %d b %d\n", char_x2, char_y_draw, clip_44a0, clip_44c0, clip_44ba, clip_427e);
 	obj_add_char(3);
 }
 
@@ -364,6 +375,10 @@ static void obj_add_character(int guard)
 	mark_tiles_51f6();
 	mark_tiles_52c5();
 	char_clip();
+	DBG("char %s frame %02x x %02x y %02x dir %d room %d row %d col %d | top_row %d bottom_row %d col_l %d col_r %d xl %d xr %d | clip l %d t %d r %d b %d | x2 %d ydraw %d img %d slot %d\n",
+	    guard ? "guard" : "kid", Char.frame, Char.x, Char.y, Char.direction, Char.room, Char.curr_row, Char.curr_col,
+	    char_top_row, char_bottom_row, char_col_left, char_col_right, char_x_left_coll, char_x_right_coll,
+	    clip_44a0, clip_44c0, clip_44ba, clip_427e, char_x2, char_y_draw, char_image, char_slot);
 	if (guard) {
 		if (Char.charid == 1) {
 			if (current_level == 4 && Char.room == 4)
@@ -685,5 +700,15 @@ void pop_render_room(void)
 	room_changed_4f86 = 0;                      // 1000:4FF3
 	pop_room_draw(drawn_room);
 	pop_render_frame();
+	// the room's guard colours (guard_init_room 1000:3C12 picks the
+	// level record's per-room palette number): PRINCE.DAT resource 10's
+	// palette [5A7A] - 1 into DAC bank 8 (dac_write 1CC8:7B4F, 16 entries
+	// at 0x80)
+	if (guard_colour > 0 && guard_colour <= 7) {
+		int i;
+
+		for (i = 0; i < 16; ++i)
+			pop_dac[16 * 8 + i] = pop_pal10[guard_colour - 1][i];
+	}
 	room_change_delay_5d9a = 2;
 }

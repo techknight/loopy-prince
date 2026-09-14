@@ -351,7 +351,7 @@ void spikes_trigger(int index, int room)
 	}
 }
 
-// 1000:9244 / 921B / 9279: the tiles a room starts animating on entry.
+// 1000:9244 / 1000:921B / 1000:9279: the tiles a room starts animating on entry.
 void room_tiles_entered(int index, int room, int type)
 {
 	if (type == 0xA) {                          // 9244: a potion's bubble phase

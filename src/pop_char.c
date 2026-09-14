@@ -257,15 +257,20 @@ int x_facing(int dx)
 }
 
 // 1000:7538 through 1000:7526 (x - 7)
-static int col_of(int x7)
+// 1000:7538: the column of a 280-grid x read straight from the tables
+// (DS:23B8, and DS:24B8 into [4814]); 1000:7526 is the same 7 to the
+// left. A negative x reads the bytes before the tables in the original
+// (a character off the left edge); the port reads the tables' first
+// entries.
+int col_at_7538(int x)
 {
-	x_in_col = pop_x_in_col[x7 & 0xFF];
-	return pop_x_to_col[x7 & 0xFF];
+	x_in_col = pop_x_in_col[x & 0xFF];
+	return pop_x_to_col[x & 0xFF];
 }
 
 int x_to_col(int x)         // 1000:7526
 {
-	return col_of(x - 7);
+	return col_at_7538(x - 7);
 }
 
 int char_foot_x(void)       // 1000:733D

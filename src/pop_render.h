@@ -29,4 +29,8 @@ void pop_render_frame(void);
 void hud_hitpoints_draw(int max, int hp);
 void hud_kid_draw(int max, int hp);
 
+#ifdef POP_HOST
+extern int pop_render_debug;            // the host: print the objects' drawing state
+#endif
+
 #endif

@@ -418,7 +418,10 @@ static void draw_sprite(const sprite_t *s)
 }
 
 // The flush of one list as 1000:BCB7 orders it: a list's rectangles
-// (1000:B3CA) before its images (1000:B387); the sprites in their order.
+// (1000:B3CA -> list_draw_rect 1000:B7FC) before its images (1000:B387 ->
+// list_draw_entry 1000:B407); the sprites in their order. The dirty
+// rectangles the original merges for the screen copy (1000:BD5B) are
+// the touches pop_canvas_touch receives.
 void pop_list_flush(int list)
 {
 	int i;

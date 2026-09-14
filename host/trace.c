@@ -255,6 +255,7 @@ int Trace(int level, int frames, const char *keyfile, const char *seed, const ch
 		int e;
 
 		trace_frame = f;
+		pop_render_debug = (f == frames && frame_out != NULL);
 		pop_level_frame();
 		e = pop_level_exit();
 		if (e == 1) {

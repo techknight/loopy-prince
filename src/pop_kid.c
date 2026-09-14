@@ -128,9 +128,9 @@ void char_extent(void)
 	char_bottom_row = (int16_t) t;
 	if (t == -1)
 		char_bottom_row = 3;
-	t = pop_x_to_col[(char_x_left - 7) & 0xFF];
+	t = col_at_7538(char_x_left);               // 1000:7538, not 7526
 	char_col_left = (int16_t) (t < 0 ? 0 : t);
-	t = pop_x_to_col[(char_x_right - 7) & 0xFF];
+	t = col_at_7538(char_x_right);
 	char_col_right = (int16_t) (t < 10 ? t : 9);
 	if (cur_frame.flags & 0x20) {
 		char_x_left_coll += 4;

@@ -103,6 +103,10 @@ void pop_level_slots(void)
 	pop_slots[7].bank = 6;
 	pop_slots[1].set = &pop_set_misc;
 	pop_slots[1].bank = 3;
+	// PRINCE.DAT's set 700 (the font and the swords) in slot 0, mask 4 =
+	// bank 2 (game_init_data 1000:02FE -> load_chtab 1000:152D)
+	pop_slots[0].set = &pop_set_font;
+	pop_slots[0].bank = 2;
 	// The characters: KID.DAT's set 400 in slot 2 (1000:1EFA, mask 0x80 =
 	// bank 7); the level's guard set in slot 5 (load_level: DS:392[level]
 	// names it, mask 0x100 = bank 8, the plain guard's palette from
@@ -130,6 +134,7 @@ void pop_level_slots(void)
 		pop_dac[16 * 5 + i] = pop_slots[6].set->pal[i];
 		pop_dac[16 * 6 + i] = pop_slots[7].set->pal[i];
 		pop_dac[16 * 3 + i] = pop_slots[1].set->pal[i];
+		pop_dac[16 * 2 + i] = pop_slots[0].set->pal[i];
 		pop_dac[16 * 7 + i] = pop_slots[2].set->pal[i];
 		if (pop_slots[5].set)
 			pop_dac[16 * 8 + i] = (pop_guard_type_by_level[L->number] == 0 && L->palace) ? pop_pal_guard2[i] : pop_slots[5].set->pal[i];
@@ -214,6 +219,14 @@ static int hook(int mode, int ybottom, int xlo, int xhi, int image, int slot)
 	return pop_list_add(hook_list, mode, ybottom, xlo, xhi, image, slot);
 }
 
+// The tile drawers, named by address (room_draw.md): 1000:A5C6
+// draw_tile_belowleft, 1000:A606 tile_is_open, 1000:A626, 1000:A69D
+// draw_gate_bars_belowleft, 1000:A736 draw_left_tile_right, 1000:A96C,
+// 1000:A981 draw_left_tile_anim, 1000:AA3D draw_tile_lower, 1000:AB04
+// draw_loose_floor, 1000:AB5A draw_tile_front, 1000:ABF7 draw_tile_objects,
+// 1000:ADE1 draw_tile_foreground, 1000:B05A, 1000:AFDE, 1000:B0C2,
+// 1000:B85A, 1000:B883, 1000:B98A draw_gate_front, 1000:C7A3
+// draw_wall_pattern.
 static int a606(void)
 {
 	return c.type == 0 || c.type == 9 || c.type == 0xC || c.type == 0x1A;
