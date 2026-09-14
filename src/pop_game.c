@@ -132,6 +132,25 @@ static void leveldoor_start(void)
 	}
 }
 
+// 1000:C6BC: "LEVEL n" for 0x18 frames at a level's start (not on a
+// loaded game, not on the demo level nor the last ones), then the time
+// message follows ([451A]).
+static void level_message_c6bc(void)
+{
+	int n = current_level;
+
+	if (n != 0 && n < 0xE && loaded_game_5a78 == 0) {
+		if (n == 0xD)
+			n = 0xC;
+		text_frames = 0x18;
+		text_frames2 = 0x18;
+		text_show_c758(0xA9A);              // "LEVEL %d" with n
+		text_level_no = (int16_t) n;
+		hp_msg_pending = 1;
+	}
+	loaded_game_5a78 = 0;
+}
+
 // 1000:4C70: a new game's first level.
 void pop_game_new(int level)
 {
@@ -215,6 +234,7 @@ void pop_level_begin(int level)
 	// 1000:4F9E
 	next_room_request = (int8_t) Kid.room;
 	room_enter_1178();
+	level_message_c6bc();
 	room_changed_4f86 = 0;                     // 1000:4FF3(0): the room's first draw, the flag cleared by it
 	room_change_delay_5d9a = 2;
 	// [34C8] = 5 and a spin: the frame driver's first period

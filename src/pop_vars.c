@@ -154,6 +154,7 @@ int16_t quiz_passed_12a;
 int16_t pickup_room_44c6;
 int16_t pickup_index_44f8;
 int16_t text_msg;
+int16_t text_level_no;
 int16_t level_restart_0417;
 int16_t redraw_all_4ed2;
 int16_t game_over_35ff;

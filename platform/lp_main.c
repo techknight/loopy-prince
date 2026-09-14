@@ -117,6 +117,8 @@ int main(void)
 
 #ifdef LP_SCENE_gallery
 	return LP_SceneGallery();
+#elif defined(LP_SCENE_game)
+	return LP_SceneGame();
 #else
 	return LP_SceneBringup();
 #endif

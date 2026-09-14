@@ -14,6 +14,7 @@
 #endif
 
 int LP_SceneGallery(void);
+int LP_SceneGame(void);
 int LP_SceneBringup(void);
 
 #endif

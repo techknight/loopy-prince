@@ -2259,8 +2259,8 @@ void hotkeys_07a5(int key)
 		sound_toggle_66d5();
 	} else if (key == 0x1B) {                   // Esc: pause
 		pause_066c();
-	} else if (key == 0x20) {                   // Space: the time left
-		time_message_c5bc();
+	} else if (key == 0x20) {                   // Space: the time left (1000:0690)
+		hp_msg_pending = 1;
 	} else if (key == 0x4C && (current_level < 4 || cheats != 0)) {     // L: the next level
 		if (current_level == 0xE) {
 			next_level = 1;

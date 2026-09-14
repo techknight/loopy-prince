@@ -71,11 +71,6 @@ void pause_066c(void)
 	pop_todo_hit("1000:066C pause_066c");
 }
 
-void time_message_c5bc(void)
-{
-	pop_todo_hit("1000:C5BC's time_message_c5bc");
-}
-
 void level14_room5_333a(void)
 {
 	pop_todo_hit("1000:333A level14_room5_333a");
