@@ -69,11 +69,13 @@ pre-commit hook that refuses such files.
 
 M0 done: the build, the identity gate, the EXEPACK unpacker (verified
 against the running game's memory), the Ghidra harness and the BizHawk
-probes are in place; the ROM is a hardware bring-up screen. M1 has begun:
-the DAT archive format is read from the executable and
-`tools/pop_dat.py` verifies every resource of every archive. The game
-follows milestone by milestone (M1 data, M2 the kid, M3 the world, M4
-sound, M5 the whole game).
+probes. M1 done for the dungeon levels: the DAT archives, the image
+formats, the levels and the executable's tables are read from the code
+and extracted at build time; `SCENE=gallery` composes every room on the
+console with the original's tile drawers, and level 1's rooms match the
+running game pixel for pixel apart from the animated things. Open: the
+palace wall patterns, the per-level palette overrides. Next: M2, the
+timer, the input and the kid.
 
 ## Layout
 
