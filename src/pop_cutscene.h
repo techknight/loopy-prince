@@ -20,7 +20,7 @@
 #define POP_CUTSCENE_H
 
 int pop_cutscene_pending(void);         // pop_level_begin left a cutscene to run before this level
-void pop_cutscene_begin(int level);
+void pop_cutscene_begin(int level);     // level 0: the attract's intro scene (1000:2F3C)
 int pop_cutscene_frame(void);
 void pop_cutscene_end(void);
 void pop_cutscene_request(int level);   // pop_level_begin: a cutscene is due before this level
@@ -32,5 +32,16 @@ int pop_cutscene_key(void);
 // Set by a harness that must not run the cutscenes (the host's replays
 // start their seeds after them).
 extern int pop_cutscene_skip;
+
+// 1 when the last scene ended on a key (the title's intro then starts
+// the game: 1000:05A1 with [44B2] = 0), 0 when it played out.
+extern int pop_cutscene_by_key;
+
+// The fade objects 1CC8:1A47 / 1D1E over the DAC banks of `mask`: the
+// fade in starts from black and raises each 6-bit component by one a
+// step while below its target, 64 steps; the fade out lowers each by
+// one until all are zero. pop_fade_advance returns 1 when done.
+void pop_fade_start(unsigned mask, int in);
+int pop_fade_advance(int in);
 
 #endif

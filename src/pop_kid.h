@@ -21,7 +21,9 @@ void game_frame(void);
 // The frame's parts, in the order 1000:1063 / 1000:1103 run them.
 void kid_frame(void);                   // 1000:1063 (returns level_end)
 void guard_frame(void);                 // 1000:1103
-void read_controls(void);               // 1000:7E25
+void read_controls(void);
+void scripted_moves(const int16_t *script);    // 1000:4A3F (pop_level.c)
+int pop_demo_key(void);                 // the platform: a key during the attract demo starts the game (1000:7E25)               // 1000:7E25
 void control_dispatch(void);            // 1000:6487
 void char_image_pos(void);              // 1000:C55C
 void char_extent(void);                 // 1000:786B

@@ -17,7 +17,7 @@
 #include <stdint.h>
 
 // ---- levels and rooms ----
-extern int16_t current_level;           // [10B0]
+extern int16_t current_level;           // [10B0]: init -1 (1000:20BD: no level loaded, so level 0 loads too)
 extern int16_t next_level;              // [3F12]: != current_level -> the level loop reloads
 extern int16_t drawn_room;              // [4298]: the room on screen
 extern int16_t leveldoor_open;          // [425A]  (also the sequence opcode F7's condition)

@@ -114,12 +114,14 @@ BLITALL ?= 0
 ifeq ($(BLITALL),1)
 CFLAGS += -DLP_BLIT_ALL
 endif
-# SCENE= boots straight into a scene instead of the title; LEVEL= is the
-# level to start in. Scenes are added as they are ported:
+# SCENE= is the scene the ROM boots into; LEVEL= the level to start in
+# (0: the title, its story and its demo, then level 1 -- the game as
+# the original opens; N: straight into level N as Ctrl-A there would):
+#   game      the game (M2..M5), the default
 #   gallery   page through the extracted art (M1)
-#   level     straight into LEVEL (M2)
-SCENE ?=
-LEVEL ?= 1
+#   bringup   the video/sound test pattern
+SCENE ?= game
+LEVEL ?= 0
 CFLAGS += -DLP_LEVEL=$(LEVEL)
 ifneq ($(SCENE),)
 CFLAGS += -DLP_SCENE_$(SCENE)

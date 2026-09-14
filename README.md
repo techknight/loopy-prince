@@ -75,15 +75,21 @@ time; `SCENE=gallery` composes every room on the console with the
 original's tile drawers (dungeon and palace, with the per-level
 palettes), and every room of levels 1 and 4 matches the running game
 pixel for pixel apart from the animated things (guards, flames,
-bubbles). M2 in progress: the timer, the input, the sequence tables,
-the kid, the guards, the traps and the level flow run in lockstep with
-the original over 900-frame recordings of levels 1 and 2 (`pophost
-trace`), and the frame is drawn the original's way (the room on entry,
-then the peels and the marked tiles each frame), pixel for pixel
-against the running game on the level-1 walk; `SCENE=game LEVEL=N`
-plays the level on the console at the original's pace. Next: the
-remaining stubs (the cutscenes, the title, the save file, the pause),
-then M3's verification on more levels and M4's audio.
+bubbles). M2 and M3: the timer, the input, the sequence tables, the
+kid, the guards, the traps, the fights and the level flow run in
+lockstep with the original over 900-frame recordings of levels 1 and 2
+(`pophost trace`, the sound ids included), and the frame is drawn the
+original's way (the room on entry, then the peels and the marked tiles
+each frame, the text line in the executable's font), pixel for pixel
+against the running game at fourteen points of those recordings;
+`SCENE=game LEVEL=N` plays the level on the console at the original's
+pace with the pause on Start. M4: the tunes and the effects play on the
+Loopy's synth from the game's MIDI files and its digitised samples
+(`tools/pop_audio.py`, `assets/audio/*.toml`: chosen by numbers, not
+yet by ear). M5 begun: the cutscenes before the levels, the title
+with its story and its attract demo (the ROM boots into it; `LEVEL=N`
+starts in a level instead). Next: the save file, the ending, the
+hardware checklist.
 
 ## Layout
 

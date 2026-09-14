@@ -1310,7 +1310,11 @@ static void running_jump(void)
 				int d = dist_to_col_front(x);
 				int a = i * 0xE + d - 0xE;
 
-				if ((unsigned) a >= 0xFFF8 || a > 1) {
+				// 1000:6DE7: `cmp ax, 0FFF8h; jc` is a 16-bit unsigned
+				// test: within 8 of the edge (a in -8..-1) the jump
+				// goes; else it waits (a < 0x80) or, a long way past
+				// (a >= 0x80), takes off 3 back
+				if ((uint16_t) a < 0xFFF8) {
 					if (a < 0x80)
 						return;
 					a = -3;
@@ -1689,6 +1693,35 @@ static void control_facing(void)
 	}
 }
 
+// 1000:7E9D: the attract demo's controls: the script DS:1034 while the
+// sword is sheathed, the guard's decisions at skill 10 while it is out;
+// after the level-3 shadow's switch ([4E6C]) the moves are spent and
+// the kid walks left.
+static void demo_controls(void)
+{
+	if (demo_flag_4e6c == 0) {
+		if (Char.sword == 0) {
+			scripted_moves(pop_demo_script);
+		} else {
+			guard_skill = 10;
+			guard_controls_4276();
+			guard_skill = 11;
+		}
+	} else {
+		ctrl_shift = (int8_t) controls_consume();
+		control_x = -1;
+		ctrl_forward = -1;
+	}
+}
+
+// 1000:09D0's level-0 branch: the demo's kid reached room 0x18: back to
+// the title (1000:0417 with [44B2] = 0).
+static void level0_end(void)
+{
+	start_level_arg = 0;
+	level_restart_0417 = 1;
+}
+
 // 1000:7E25
 void read_controls(void)
 {
@@ -1697,7 +1730,12 @@ void read_controls(void)
 	if (grab_timer != 0)
 		--grab_timer;
 	if (current_level == 0) {
-		demo_controls();                        // 1000:7E9D, then the dispatch and the attract's key check
+		demo_controls();                        // 1000:7E9D
+		control_dispatch();                     // 1000:6487
+		if (pop_demo_key()) {                   // 1CC8:0E31: any key (Ctrl-L: a load) starts the game
+			start_level_arg = 1;
+			level_restart_0417 = 1;
+		}
 		return;
 	}
 	controls_restore();

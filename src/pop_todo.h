@@ -17,9 +17,7 @@ void pop_todo_hit(const char *what);
 void pop_fatal(const char *what);
 
 void quiz_potion_taken(void);               // 69B6's level-15 loop
-void demo_controls(void);                   // 7E9D and the attract branch of 7E25
 void draw_potion_9650(int a, int b, int c); // 9650
-void level0_end(void);                      // 09D0's level 0 branch
 void save_game_1f13(void);                  // 1F13
 void level14_room5_333a(void);              // 333A
 extern int16_t leave_dir_4ee8;              // [4EE8]

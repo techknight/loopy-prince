@@ -195,6 +195,7 @@ int sound_loaded(int id)  { (void) id; return 1; }
 uint32_t rng_clock_seed(void) { return 0; }        // the host runs deterministic replays
 void sound_volume(int v)  { (void) v; }
 int pop_cutscene_key(void) { return 0; }
+int pop_demo_key(void)     { return 0; }
 
 int Trace(int level, int frames, const char *keyfile, const char *seed, const char *playing, const char *out);
 

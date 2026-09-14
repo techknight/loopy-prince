@@ -144,3 +144,4 @@
 1000:2e75 cutscene_l12
 1000:3638 cutscene_run
 1000:378b cutscene_frame_378b
+1000:2f3c cutscene_intro    # the attract's scene (1000:19B8 -> 3638(0, 2F3C))

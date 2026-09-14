@@ -14,7 +14,7 @@
 #endif
 
 int LP_SceneGallery(void);
-int LP_SceneGame(void);
+int LP_SceneGame(void);                 // LEVEL=0: the title, its demo, then the game
 void LP_SceneGameShow(void);            // the game's frame published now (the pause holds inside a frame)
 int LP_SceneBringup(void);
 

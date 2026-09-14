@@ -19,6 +19,7 @@
 #include "pop_gfx.h"
 
 int pop_cutscene_skip;
+int pop_cutscene_by_key;
 
 // The script's steps (the routines' calls between attract_loop waits).
 enum {
@@ -38,6 +39,12 @@ enum {
 	S_GUARD_SEQ,            // 1000:2B28(a): the guard's
 	S_KID_FRAME0,           // [4556] = 0: the kid slot no longer drawn
 	S_FADE_OUT,             // 1000:3A9C
+	S_VIZIER,               // 1000:2C4F: charid 6 at (0xC6, 0xA6) facing left, sequence 0x5F stepped once
+	S_WAIT_SOUND,           // attract_loop(1) until nothing plays (1CC8:6723)
+	S_TICKS,                // [3F10] = a: the attract frame's ticks
+	S_FLASH,                // [454E] = a frames of DAC entry 0 in colour b (1000:326B)
+	S_SAND,                 // [5B54] = a
+	S_SAND_ON,              // [4568] = 0
 };
 
 typedef struct {
@@ -85,13 +92,39 @@ static const step_t script_l12[] = {
 	{ S_FADE_OUT, 0, 0 }, { S_END, 0, 0 },
 };
 
-enum { PH_NONE, PH_WAIT_SOUND, PH_SCRIPT, PH_FADE_IN, PH_WAIT, PH_FADE_OUT };
+// cutscene_intro 1000:2F3C: the attract's story (1000:19B8 -> 3638(0, 2F3C, 0)):
+// the vizier turns the hourglass before the princess
+static const step_t script_intro[] = {
+	{ S_PRINCESS, 0, 0 }, { S_TO_GUARD, 0, 0 },
+	{ S_FADE_IN, 0, 0 },
+	{ S_VIZIER, 0, 0 }, { S_TO_KID, 0, 0 }, { S_WAIT, 2, 0 },
+	{ S_SOUND, 0x32, 0 }, { S_WAIT_SOUND, 0, 0 },
+	{ S_TICKS, 8, 0 }, { S_WAIT, 5, 0 },
+	{ S_SOUND, 4, 0 }, { S_WAIT_SOUND, 0, 0 },      // with a Sound Blaster: the reference has one
+	{ S_SOUND, 0x33, 0 }, { S_WAIT, 3, 0 },
+	{ S_GUARD_SEQ, 0x62, 0 }, { S_WAIT, 5, 0 },
+	{ S_KID_SEQ, 0x60, 0 }, { S_WAIT, 6, 0 },
+	{ S_SOUND, 0x35, 0 }, { S_KID_SEQ, 0x61, 0 }, { S_WAIT, 4, 0 }, { S_WAIT, 0x12, 0 },
+	{ S_KID_SEQ, 0x60, 0 }, { S_WAIT, 0x1E, 0 },
+	{ S_KID_SEQ, 0x61, 0 }, { S_WAIT, 0x23, 0 },
+	{ S_KID_SEQ, 0x66, 0 }, { S_TICKS, 7, 0 }, { S_WAIT, 1, 0 },
+	{ S_GUARD_SEQ, 0x63, 0 }, { S_WAIT, 0x11, 0 },
+	{ S_SAND, 1, 0 }, { S_FLASH, 5, 0xF }, { S_WAIT_SOUND, 0, 0 },
+	{ S_KID_SEQ, 0x64, 0 }, { S_SAND_ON, 0, 0 }, { S_WAIT, 6, 0 },
+	{ S_SOUND, 0x34, 0 }, { S_WAIT, 0x18, 0 },
+	{ S_SAND, 2, 0 }, { S_WAIT, 9, 0 },
+	{ S_GUARD_SEQ, 0x71, 0 }, { S_WAIT, 0x1C, 0 },
+	{ S_FADE_OUT, 0, 0 }, { S_END, 0, 0 },
+};
+
+enum { PH_NONE, PH_WAIT_SOUND, PH_SCRIPT, PH_FADE_IN, PH_WAIT, PH_FADE_OUT, PH_WAIT_SOUND_FRAMES };
 
 static int pending_level;
 static const step_t *script;
 static int step_at;
 static int phase;
 static int fade_step;
+static unsigned fade_mask;              // the banks the fade moves
 static uint16_t fade_target[256];       // the palette the fade goes to (1CC8:1A47 keeps the DAC it found)
 static uint8_t fade_cur[256][3];        // the working 6-bit components (1B7E / 1DE7 move them by one a frame)
 static int16_t flame_phase[6];          // DS:0ED8 + 6 i: each flame's colour phase
@@ -210,6 +243,7 @@ static int attract_frame(void)
 		play_pending_sound_14bf();
 	if (demo_keys_5a7c == 0 && pop_cutscene_key()) {
 		sound_stop_all();
+		pop_cutscene_by_key = 1;
 		return 1;
 	}
 	return 0;
@@ -217,19 +251,22 @@ static int attract_frame(void)
 
 // The fade objects (1CC8:1A47 / 1D1E): the targets are the DAC as it
 // stands; the fade in starts from black and raises each 6-bit component
-// by one a frame while it is below the target (1B7E, 64 frames); the
-// fade out lowers each by one until all are zero (1DE7).
-static void fade_start(int in)
+// by one a step while it is below the target (1B7E, 64 steps); the
+// fade out lowers each by one until all are zero (1DE7). The cutscenes
+// step them once an attract frame (1A47(0, ..)); the title every two
+// ticks (1A47(2, ..): [34C8] = 2 spun out in each step).
+void pop_fade_start(unsigned mask, int in)
 {
 	int i, b;
 
+	fade_mask = mask;
 	memcpy(fade_target, pop_dac, sizeof fade_target);
 	for (i = 0; i < 256; ++i) {
 		uint16_t v = fade_target[i];
 		int r = ((v >> 10) & 31) << 1, g = ((v >> 5) & 31) << 1, bl = (v & 31) << 1;
 
 		b = i >> 4;
-		if (FADE_MASK & (1 << b)) {
+		if (fade_mask & (1u << b)) {
 			fade_cur[i][0] = (uint8_t) (in ? 0 : r);
 			fade_cur[i][1] = (uint8_t) (in ? 0 : g);
 			fade_cur[i][2] = (uint8_t) (in ? 0 : bl);
@@ -240,7 +277,7 @@ static void fade_start(int in)
 }
 
 // -> 1 when the fade is done
-static int fade_advance(int in)
+int pop_fade_advance(int in)
 {
 	int i, c, moving = 0;
 
@@ -249,7 +286,7 @@ static int fade_advance(int in)
 	for (i = 0; i < 256; ++i) {
 		int r, g, bl;
 
-		if (!(FADE_MASK & (1 << (i >> 4))))
+		if (!(fade_mask & (1u << (i >> 4))))
 			continue;
 		r = ((fade_target[i] >> 10) & 31) << 1;
 		g = ((fade_target[i] >> 5) & 31) << 1;
@@ -283,6 +320,7 @@ void pop_cutscene_begin(int level)
 	int i;
 
 	pending_level = 0;
+	pop_cutscene_by_key = 0;
 	// 1000:157D(3): the character slots go; PV.DAT's sets take 8, 9
 	// (the room's two halves, masks 0x2000 / 0x4000 = banks 13, 14), 3
 	// (set 800, mask 0x200 = bank 9) and 4 (850, or 900 past level 2,
@@ -326,7 +364,7 @@ void pop_cutscene_begin(int level)
 	drawn_room = 0;
 	pop_peel_drop();
 	in_cutscene_44c4 = 1;
-	script = level == 4 ? script_l4 : level == 8 ? script_l8 : level == 9 ? script_l9
+	script = level == 0 ? script_intro : level == 4 ? script_l4 : level == 8 ? script_l8 : level == 9 ? script_l9
 	         : level == 12 && hourglass_level() >= 6 ? script_l12 : script_l2_l6;
 	step_at = 0;
 	phase = PH_WAIT_SOUND;                      // 1000:3638: the tune before the scene plays out
@@ -392,8 +430,32 @@ static void run_script(void)
 		case S_KID_FRAME0:
 			Kid.frame = 0;
 			break;
+		case S_VIZIER:
+			Char.charid = 6;                    // 1000:2C4F
+			Char.x = 0xC6;
+			Char.y = 0xA6;
+			Char.direction = -1;
+			seq_start(0x5F);
+			seq_step();
+			break;
+		case S_WAIT_SOUND:
+			phase = PH_WAIT_SOUND_FRAMES;
+			return;
+		case S_TICKS:
+			attract_ticks_3f10 = s->a;
+			break;
+		case S_FLASH:
+			flags_454e = s->a;
+			flags_4f84 = s->b;
+			break;
+		case S_SAND:
+			hourglass_5b54 = s->a;
+			break;
+		case S_SAND_ON:
+			hourglass_top_4568 = 0;
+			break;
 		case S_FADE_IN:
-			fade_start(1);
+			pop_fade_start(FADE_MASK, 1);
 			phase = PH_FADE_IN;
 			return;
 		case S_WAIT:
@@ -401,7 +463,7 @@ static void run_script(void)
 			phase = PH_WAIT;
 			return;
 		case S_FADE_OUT:
-			fade_start(0);
+			pop_fade_start(FADE_MASK, 0);
 			phase = PH_FADE_OUT;
 			return;
 		default:
@@ -424,7 +486,7 @@ int pop_cutscene_frame(void)
 		attract_countdown = 1;
 		if (attract_frame())
 			return 1;
-		if (fade_advance(phase == PH_FADE_IN)) {
+		if (pop_fade_advance(phase == PH_FADE_IN)) {
 			run_script();
 			return phase == PH_NONE;
 		}
@@ -433,6 +495,15 @@ int pop_cutscene_frame(void)
 		if (attract_frame())
 			return 1;
 		if (--attract_countdown == 0) {
+			run_script();
+			return phase == PH_NONE;
+		}
+		return 0;
+	case PH_WAIT_SOUND_FRAMES:
+		attract_countdown = 1;
+		if (attract_frame())
+			return 1;
+		if (sound_playing() == 0) {
 			run_script();
 			return phase == PH_NONE;
 		}

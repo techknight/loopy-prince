@@ -334,7 +334,7 @@ static void mouse_decide(void)
 
 // 1000:4A3F: a scripted character (the shadow, the demo): pairs of
 // (frame count, move) at `script`.
-static void scripted_moves(const int16_t *script)
+void scripted_moves(const int16_t *script)
 {
 	int i, move;
 

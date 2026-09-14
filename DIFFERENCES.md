@@ -60,6 +60,19 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
   states: input.md), but the pad has no keys for them, so on the console
   the game runs without them.
 
+## Title and demo
+
+- The hall of fame (the title's last page, from PRINCE.HOF) is not
+  shown yet: the save file is not carried (M5's save/load will keep it
+  in the cart's SRAM).
+- The original's title reveals each picture by copying it from an
+  offscreen page (a rectangle, or a 160-strip wipe with no delay
+  between the strips); the port draws the picture straight into the
+  screen at the same moment. On the DOS machine the wipe took whatever
+  the copy took; here it is one frame.
+- Any button starts the game from the title or the demo, as any key
+  does; there is no Ctrl-L to load a game from there (M5's save/load).
+
 ## Sound
 
 - The Loopy's synth (a uPD937 wavetable reached as MIDI bytes) is not an

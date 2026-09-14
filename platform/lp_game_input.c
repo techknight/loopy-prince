@@ -77,3 +77,9 @@ int pop_cutscene_key(void)
 	// the detect bit rises with the pad itself: not a press
 	return (LP_PadEdges() & ~GAMEPAD_BTN_DETECT) != 0;
 }
+
+// 1000:7E25's key read during the attract demo: any button starts the game.
+int pop_demo_key(void)
+{
+	return (LP_PadEdges() & ~GAMEPAD_BTN_DETECT) != 0;
+}

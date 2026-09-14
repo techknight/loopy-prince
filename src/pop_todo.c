@@ -38,22 +38,12 @@ void quiz_potion_taken(void)
 	pop_todo_hit("1000:69B6's quiz_potion_taken");
 }
 
-void demo_controls(void)
-{
-	pop_todo_hit("1000:7E9D demo_controls");
-}
-
 void draw_potion_9650(int a, int b, int c)
 {
 	(void) a;
 	(void) b;
 	(void) c;
 	pop_todo_hit("1000:9650 draw_potion_9650");
-}
-
-void level0_end(void)
-{
-	pop_todo_hit("1000:09D0's level0_end");
 }
 
 void save_game_1f13(void)

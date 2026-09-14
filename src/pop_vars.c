@@ -8,7 +8,7 @@
 
 #include "pop_vars.h"
 
-int16_t current_level;
+int16_t current_level = -1;
 int16_t next_level;
 int16_t drawn_room;
 int16_t leveldoor_open;
