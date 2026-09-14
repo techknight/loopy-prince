@@ -102,6 +102,21 @@ void pop_level_slots(void)
 	pop_slots[7].bank = 6;
 	pop_slots[1].set = &pop_set_misc;
 	pop_slots[1].bank = 3;
+	// The characters: KID.DAT's set 400 in slot 2 (1000:1EFA, mask 0x80 =
+	// bank 7); the level's guard set in slot 5 (load_level: DS:392[level]
+	// names it, mask 0x100 = bank 8, the plain guard's palette from
+	// GUARD1.DAT / GUARD2.DAT by the level's type).
+	pop_slots[2].set = &pop_set_kid;
+	pop_slots[2].bank = 7;
+	switch (pop_guard_type_by_level[L->number]) {
+	case 0:  pop_slots[5].set = &pop_set_guard; break;
+	case 1:  pop_slots[5].set = &pop_set_fat; break;
+	case 2:  pop_slots[5].set = &pop_set_skel; break;
+	case 3:  pop_slots[5].set = &pop_set_vizier; break;
+	case 4:  pop_slots[5].set = &pop_set_shadow; break;
+	default: pop_slots[5].set = 0; break;
+	}
+	pop_slots[5].bank = 8;
 	for (k = 0; k < 8; ++k)
 		patch_enabled[k] = pop_patch_flags[16 * k + L->number];
 	pop_slot_patches(6, patch_enabled);
@@ -114,6 +129,9 @@ void pop_level_slots(void)
 		pop_dac[16 * 5 + i] = pop_slots[6].set->pal[i];
 		pop_dac[16 * 6 + i] = pop_slots[7].set->pal[i];
 		pop_dac[16 * 3 + i] = pop_slots[1].set->pal[i];
+		pop_dac[16 * 7 + i] = pop_slots[2].set->pal[i];
+		if (pop_slots[5].set)
+			pop_dac[16 * 8 + i] = (pop_guard_type_by_level[L->number] == 0 && L->palace) ? pop_pal_guard2[i] : pop_slots[5].set->pal[i];
 	}
 	pop_dac[12] = (uint16_t) (((0x38 >> 1) << 10) | ((0 >> 1) << 5) | (0x0C >> 1));
 	pop_dac[6] = (uint16_t) (((0x30 >> 1) << 10) | ((0x26 >> 1) << 5) | (0x14 >> 1));

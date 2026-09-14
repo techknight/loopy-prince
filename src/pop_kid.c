@@ -1859,8 +1859,8 @@ void kid_frame(void)
 			check_collisions();
 			check_bumped();
 			check_fall_and_land();
-			draw_char_823a();
-			draw_char_fore_82ed();
+			check_press_823a();
+			check_spikes_span_82ed();
 			if (frozen_frames == 0) {
 				check_loose_floor();
 				check_spikes_chompers();
@@ -1889,8 +1889,8 @@ void guard_frame(void)
 				char_extent();
 				guard_check_6077();
 				check_fall_and_land();
-				draw_char_823a();
-				draw_char_fore_82ed();
+				check_press_823a();
+				check_spikes_span_82ed();
 				check_loose_floor();
 				guard_after_613d();
 			}
@@ -2084,4 +2084,126 @@ void time_up_35ff(void)
 		game_over_35ff = 1;
 	start_level_arg = 0;
 	level_restart_0417 = 1;
+}
+
+// ---------------------------------------------------------------------------
+// The tile under the character (1000:823A) and the spikes it spans (1000:82ED)
+// ---------------------------------------------------------------------------
+
+// 1000:823A: buttons and loose floors under the feet (or above a
+// hanging kid).
+void check_press_823a(void)
+{
+	uint8_t f = Char.frame, a = Char.action;
+
+	if ((f < 0x57 || f > 99) && (f < 0x87 || f > 0x8C)) {
+		if (a != 7 && a != 5 && a > 1)
+			return;
+		if (f == 0x4F && tile_above() == 0xB) {
+			torch_flicker_set(1);           // 1000:98D2(1): the loose floor above shakes
+		} else {
+			if ((cur_frame.flags & 0x40) == 0)
+				return;
+			tile_at_feet();
+		}
+	} else {
+		tile_above();
+	}
+	if (tile_type == 0xF || tile_type == 6) {
+		if (Char.alive < 0)
+			button_pressed(-1, 0, 1);       // 1000:9650
+		else
+			button_breaks();                // 1000:96D6
+	} else if (tile_type == 0xB) {
+		sound_flag_456e = 1;
+		torch_flicker_set(1);
+	}
+}
+
+// 1000:82ED: spikes under the columns the image spans come out.
+void check_spikes_span_82ed(void)
+{
+	int right = x_to_col(char_x_right), col;
+
+	if (right >= 0) {
+		int8_t room = (int8_t) Char.room;
+
+		for (col = x_to_col(char_x_left); col <= right; ++col) {
+			int row = Char.curr_row;
+			int again;
+
+			do {
+				again = 0;
+				if (tile_get(row, col, room) == 2) {
+					spikes_trigger(tile_index, tile_room);      // 1000:92E0
+				} else if (tile_has_floor(tile_type) == 0 && tile_room != 0 && room == tile_room) {
+					++row;
+					again = 1;
+				}
+			} while (again);
+		}
+	}
+}
+
+// 1000:0AA3: the room is redrawn (this port composes it from the state:
+// only what the routine changes is here) and the message timers run.
+void room_redraw_0aa3(void)
+{
+	if (redraw_all_4ed2 == 0) {
+		if (room_changed_4f86 != 0) {
+			drawn_room = next_room_request;
+			// 1000:18FE on the palace levels (the wall shades), then 1000:4FF3(1)
+			room_changed_4f86 = 0;              // 1000:4FF3
+			room_change_delay_5d9a = 2;
+		} else if (need_redraw_4e06 != 0) {
+			need_redraw_4e06 = 0;
+			room_changed_4f86 = 0;
+			room_change_delay_5d9a = 2;
+		}
+	} else {
+		room_changed_4f86 = 0;
+		room_change_delay_5d9a = 2;
+		redraw_all_4ed2 = 0;
+	}
+	play_pending_sound_14bf();                  // 1000:14BF
+	if (text_frames2 == 1) {
+		if (text_frames == 0x24 || text_frames == 0x120) {
+			start_level_arg = 0;
+			level_restart_0417 = 1;             // 1000:0417: back to the title / the level
+			return;
+		}
+		text_show_c781(1);
+	} else {
+		if (text_frames2 == 0)
+			return;
+		if (text_frames == 0x4A4)
+			return;
+		--text_frames2;
+		if (text_frames != 0x120)
+			return;
+		if ((unsigned) text_frames2 > 0x47)
+			return;
+		if ((unsigned) text_frames2 % 0xC < 4) {
+			if ((unsigned) text_frames2 % 0xC != 3)
+				return;
+			text_show_c758(0xAA4);              // the death message blinks
+			// 1CC8:6698: the tune restarts
+			return;
+		}
+		text_show_c781(0);
+	}
+}
+
+// 1000:14BF: the frame's requested sound starts, if it may cut the
+// current one.
+void play_pending_sound_14bf(void)
+{
+	if (sound_pending >= 0) {
+		if (sound_playing() == 0
+		    || (pop_sound_interrupt[saved_state_451e] != 0 && pop_sound_prio[sound_pending] <= pop_sound_prio[saved_state_451e])) {
+			saved_state_451e = sound_pending;
+			sound_start(sound_pending);
+		}
+	}
+	sound_pending = -1;
 }

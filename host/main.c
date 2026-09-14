@@ -143,7 +143,7 @@ static int Selftest(void)
 #ifdef POP_HAVE_GEN
 // The cart gets the image blob from the assembler include; the host
 // reads the same bytes from the generated file.
-static int LoadBlob(void)
+int pophost_load_blob(void)
 {
 	static uint8_t *blob;
 	FILE *fh = fopen("src/pop_gen/pop_gfx.bin", "rb");
@@ -171,7 +171,7 @@ static int Rooms(int level, const char *out)
 	FILE *fh;
 	int r;
 
-	if (!LoadBlob())
+	if (!pophost_load_blob())
 		return 1;
 	fh = fopen(out, "wb");
 	if (!fh) {
@@ -195,6 +195,9 @@ int sound_loaded(int id)  { (void) id; return 1; }
 uint32_t rng_clock_seed(void) { return 0; }        // the host runs deterministic replays
 int sound_playing(void)   { return 0; }
 void sound_stop_all(void) { }
+void sound_start(int id)  { (void) id; }
+
+int Trace(int level, int frames, const char *keyfile, const char *seed);
 
 int main(int argc, char **argv)
 {
@@ -203,7 +206,9 @@ int main(int argc, char **argv)
 #ifdef POP_HAVE_GEN
 	if (argc >= 4 && strcmp(argv[1], "rooms") == 0)
 		return Rooms(atoi(argv[2]), argv[3]);
+	if (argc >= 4 && strcmp(argv[1], "trace") == 0)
+		return Trace(atoi(argv[2]), atoi(argv[3]), argc >= 5 ? argv[4] : NULL, argc >= 6 ? argv[5] : NULL);
 #endif
-	fprintf(stderr, "usage: pophost selftest | rooms LEVEL OUT.bin\n");
+	fprintf(stderr, "usage: pophost selftest | rooms LEVEL OUT.bin | trace LEVEL FRAMES [KEYS.txt] [SEEDHEX]\n");
 	return 2;
 }

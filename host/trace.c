@@ -1,0 +1,155 @@
+// Prince of Persia for the Casio Loopy
+// Copyright (C) 2026 Derek Quenneville
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// pophost trace LEVEL FRAMES [KEYS.txt] [SEED]: run the level's frames
+// on the host and print one row per game frame in the format of
+// notes/bizhawk/trace_align.py, so the two diff directly:
+//
+//   frame,kid,guard,room,ctrl,trobs,mobs,kidhp,guardhp,seed,range,next_room,fight
+//
+// KEYS.txt is trace.lua's "k KEY[,KEY]" list: the keys held from reset
+// k to reset k+1, which game frame k+1 reads. SEED is the hex random
+// seed the first frame starts with (the "start" line of the aligned
+// trace); the original seeds from the clock, so the host takes it from
+// the recording.
+//
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "pop_game.h"
+#include "pop_kid.h"
+#include "pop_char.h"
+#include "pop_vars.h"
+#include "pop_room.h"
+
+int pophost_load_blob(void);
+
+#define MAX_KEYS 4096
+
+static struct {
+	int frame;
+	int8_t x, y, shift;
+} keys[MAX_KEYS];
+static int nkeys;
+
+// input.md: the keys 1000:16C3 reads, as the scancodes of trace.lua's
+// key names.
+static void key_controls(const char *name, int8_t *x, int8_t *y, int8_t *shift)
+{
+	if (strcmp(name, "Up") == 0 || strcmp(name, "Home") == 0 || strcmp(name, "PageUp") == 0)
+		*y = -1;
+	if (strcmp(name, "Down") == 0 || strcmp(name, "Keypad5") == 0)
+		if (*y == 0)
+			*y = 1;
+	if (strcmp(name, "Left") == 0 || strcmp(name, "Home") == 0)
+		*x = -1;
+	if (strcmp(name, "Right") == 0 || strcmp(name, "PageUp") == 0)
+		if (*x == 0)
+			*x = 1;
+	if (strcmp(name, "LeftShift") == 0 || strcmp(name, "RightShift") == 0)
+		*shift = (int8_t) (*shift - 1);
+}
+
+static int load_keys(const char *path)
+{
+	FILE *fh = fopen(path, "r");
+	char line[256];
+
+	if (!fh) {
+		perror(path);
+		return 0;
+	}
+	while (fgets(line, sizeof line, fh) && nkeys < MAX_KEYS) {
+		char names[200];
+		int k;
+
+		if (sscanf(line, "%d %199s", &k, names) == 2) {
+			char *tok;
+			int8_t x = 0, y = 0, shift = 0;
+
+			for (tok = strtok(names, ","); tok; tok = strtok(NULL, ","))
+				key_controls(tok, &x, &y, &shift);
+			keys[nkeys].frame = k;
+			keys[nkeys].x = x;
+			keys[nkeys].y = y;
+			keys[nkeys].shift = shift;
+			++nkeys;
+		}
+	}
+	fclose(fh);
+	return 1;
+}
+
+static int trace_frame;
+
+// The core's input hook (1000:1650 through 1000:16C3): the controls
+// game frame `trace_frame` reads are the keys held during reset trace_frame-1.
+void input_read(void)
+{
+	int i;
+
+	next_room_request = 0;
+	control_shift = 0;
+	control_y = 0;
+	control_x = 0;
+	for (i = 0; i < nkeys; ++i) {
+		if (keys[i].frame == trace_frame - 1) {
+			control_x = keys[i].x;
+			control_y = keys[i].y;
+			control_shift = keys[i].shift;
+		}
+	}
+}
+
+static void hex16(const uint8_t *p)
+{
+	int i;
+
+	for (i = 0; i < 16; ++i)
+		printf("%02x", p[i]);
+}
+
+static void row(int frame)
+{
+	printf("%d,", frame);
+	hex16((const uint8_t *) &Kid);
+	printf(",");
+	hex16((const uint8_t *) &Guard);
+	printf(",%d,%02x%02x%02x,%d,%d,%d,%d,%08x,%d,%d,%d\n", drawn_room,
+	       (uint8_t) control_x, (uint8_t) control_y, (uint8_t) control_shift,
+	       trob_count, mob_count, kid_hp, guard_hp, rng_seed, guard_range, next_room_request, need_fight);
+}
+
+int Trace(int level, int frames, const char *keyfile, const char *seed)
+{
+	int f;
+
+	if (keyfile && !load_keys(keyfile))
+		return 1;
+	if (!pophost_load_blob())
+		return 1;
+	rng_seeded = 1;
+	cheats = 1;                                 // "prince improved N", as the recordings run
+	start_level_arg = level;
+	pop_game_new(level);
+	if (seed)
+		rng_seed = (uint32_t) strtoul(seed, NULL, 16);
+	printf("start %08x ", rng_seed);
+	hex16((const uint8_t *) &Kid);
+	printf(" ");
+	hex16((const uint8_t *) &Guard);
+	printf(" %d\n", drawn_room);
+	for (f = 1; f <= frames; ++f) {
+		trace_frame = f;
+		pop_level_frame();
+		row(f);
+		if (pop_level_exit() != 0) {
+			printf("exit at %d: level_end / next level %d\n", f, next_level);
+			break;
+		}
+	}
+	return 0;
+}

@@ -43,11 +43,6 @@ void demo_controls(void)
 	pop_todo_hit("1000:7E9D demo_controls");
 }
 
-void input_read(void)
-{
-	pop_todo_hit("1000:1650 input_read");
-}
-
 void draw_potion_9650(int a, int b, int c)
 {
 	(void) a;
@@ -56,24 +51,9 @@ void draw_potion_9650(int a, int b, int c)
 	pop_todo_hit("1000:9650 draw_potion_9650");
 }
 
-void draw_char_823a(void)
-{
-	pop_todo_hit("1000:823A draw_char_823a");
-}
-
-void draw_char_fore_82ed(void)
-{
-	pop_todo_hit("1000:82ED draw_char_fore_82ed");
-}
-
 void level0_end(void)
 {
 	pop_todo_hit("1000:09D0's level0_end");
-}
-
-void room_redraw_0aa3(void)
-{
-	pop_todo_hit("1000:0AA3 room_redraw_0aa3");
 }
 
 void time_message_c5bc(void)

@@ -29,7 +29,7 @@ int door_room(int i);                   // 1000:9623
 void button_pressed(int door, int type, int with_sound);   // 1000:9650
 void button_breaks(void);               // 1000:96D6
 void torch_flicker_set(int8_t v);       // 1000:98D2
-void loose_hit_by_mob(int index, int room);     // 1000:92E0
+void spikes_trigger(int index, int room);       // 1000:92E0
 
 int trob_find(void);                    // 1000:94C7
 

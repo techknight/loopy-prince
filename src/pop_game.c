@@ -215,7 +215,7 @@ void pop_level_begin(int level)
 	// 1000:4F9E
 	next_room_request = (int8_t) Kid.room;
 	room_enter_1178();
-	room_changed_4f86 = 1;                     // 1000:4FF3(0): the room's first draw
+	room_changed_4f86 = 0;                     // 1000:4FF3(0): the room's first draw, the flag cleared by it
 	room_change_delay_5d9a = 2;
 	// [34C8] = 5 and a spin: the frame driver's first period
 }

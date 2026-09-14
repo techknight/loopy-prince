@@ -21,7 +21,7 @@
 CC ?= cc
 BIN = ./pophost
 
-SRCS = $(wildcard src/*.c) $(wildcard src/pop_gen/*.c) platform/lp_band.c host/main.c
+SRCS = $(wildcard src/*.c) $(wildcard src/pop_gen/*.c) platform/lp_band.c host/main.c host/trace.c
 
 CFLAGS  = -O1 -g -std=c99
 CFLAGS += -Wall -Wextra -Wshadow -Wconversion -Wno-sign-conversion

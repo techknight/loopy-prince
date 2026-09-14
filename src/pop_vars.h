@@ -185,6 +185,7 @@ extern int16_t pickup_room_44c6;        // [44C6]
 extern int16_t pickup_index_44f8;       // [44F8]
 extern int16_t text_msg;                // the message on screen (a DS string offset), 0 none (1000:C758 / C781)
 extern int16_t level_restart_0417;      // set where the original calls 1000:0417 (the game restarts at the title)
+extern int16_t redraw_all_4ed2;         // [4ED2]
 extern int16_t game_over_35ff;          // the time ran out: back to the title (1000:35FF)
 
 #endif

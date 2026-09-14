@@ -97,10 +97,13 @@ class Emitted:
             hdr = ImageSet(dat.resource(base))
             count, palette = hdr.count, hdr.vga
         else:
-            # GUARD.DAT has no header resource (gfx.md): the images are
-            # 751.. and the palette comes from elsewhere (R9).
-            count = max(rid for rid in dat.ids() if base < rid < base + 200) - base
-            palette = [(0, 0, 0)] * 16
+            # GUARD.DAT has no header resource (gfx.md): load_level
+            # 1000:0E70 opens GUARD1.DAT (dungeon) or GUARD2.DAT (palace)
+            # first, whose only resource is the set's header 750, so the
+            # count and the palette come from there; the palace palette
+            # is emitted beside it as pop_pal_guard2.
+            hdr = ImageSet(Dat(self.files, 'GUARD1.DAT').resource(base))
+            count, palette = hdr.count, hdr.vga
         records = []
         for i in range(1, count + 1):
             body = dat.resource(base + i)
@@ -135,12 +138,14 @@ class Emitted:
 
 def build(files, names=None):
     e = Emitted()
+    e.files = files
     for name, arch, base, patch in SETS:
         if names and name not in names:
             continue
         e.add_set(name, Dat(files, arch), base, patch)
     prince = Dat(files, 'PRINCE.DAT')
     e.extra = {rid: prince.resource(rid) for rid in (10, 20)}
+    e.guard2 = ImageSet(Dat(files, 'GUARD2.DAT').resource(750)).vga
     return e
 
 
@@ -183,6 +188,9 @@ def emit(e, gen_dir, stamp):
             vals = [rgb555(tuple(body[k * 48 + 3 * i:k * 48 + 3 * i + 3])) for i in range(16)]
             c.append('  { ' + ', '.join(f'0x{v:04x}' for v in vals) + ' },')
         c.append('};')
+    # GUARD2.DAT's header 750: the guard set's palette on the palace levels.
+    h.append('extern const uint16_t pop_pal_guard2[16];')
+    c.append('const uint16_t pop_pal_guard2[16] = { ' + ', '.join(f'0x{rgb555(v):04x}' for v in e.guard2) + ' };')
     h.append('#endif')
     with open(os.path.join(gen_dir, 'pop_gfx.h'), 'w', encoding='utf-8', newline='\n') as fh:
         fh.write('\n'.join(h) + '\n')

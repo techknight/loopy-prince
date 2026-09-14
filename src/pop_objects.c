@@ -336,8 +336,8 @@ void torch_flicker_set(int8_t v)
 	}
 }
 
-// 1000:92E0: a loose floor hit from above starts falling.
-void loose_hit_by_mob(int index, int room)
+// 1000:92E0: spikes under a character come out.
+void spikes_trigger(int index, int room)
 {
 	int8_t m = (int8_t) cur_mods[index];
 

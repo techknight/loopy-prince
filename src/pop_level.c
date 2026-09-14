@@ -872,7 +872,7 @@ void guard_init_room(void)
 		Char.x = pop_level.guard[2][r];
 		Char.curr_col = (int8_t) x_to_col(Char.x);
 		Char.direction = (int8_t) pop_level.guard[1][r];
-		if (VIDEO_MODE == 5 && pop_guard_colour_flag[current_level] == 0)
+		if (VIDEO_MODE == 5 && pop_guard_type_by_level[current_level] == 0)
 			guard_colour = pop_level.guard[6][r];
 		else
 			guard_colour = 0;

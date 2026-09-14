@@ -73,6 +73,14 @@ void time_up_35ff(void);                // 1000:35FF
 
 void kid_start_finish(void);            // 1000:4F02
 
+// The platform's input (1000:1650 / 16C3): the controls of the frame.
+void input_read(void);
+
+void check_press_823a(void);            // 1000:823A
+void check_spikes_span_82ed(void);      // 1000:82ED
+void room_redraw_0aa3(void);            // 1000:0AA3
+void play_pending_sound_14bf(void);     // 1000:14BF
+
 // Helpers other modules share.
 int gate_high_enough(void);             // 1000:5E0B
 int tile_blocks(void);                  // 1000:5B32

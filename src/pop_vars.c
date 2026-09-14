@@ -145,10 +145,11 @@ int8_t ctrl_44b0, ctrl_4285, ctrl_4808, ctrl_425c, ctrl_44b1;
 int16_t flag_507e;
 int16_t loaded_game_5a78;
 int16_t loaded_game_44ae;
-int16_t quiz_after_level_12e = 2;      // DS:012E
+int16_t quiz_after_level_12e;
 int16_t quiz_passed_12a;
 int16_t pickup_room_44c6;
 int16_t pickup_index_44f8;
 int16_t text_msg;
 int16_t level_restart_0417;
+int16_t redraw_all_4ed2;
 int16_t game_over_35ff;

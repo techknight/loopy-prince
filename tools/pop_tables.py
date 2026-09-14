@@ -87,7 +87,7 @@ TABLES = {
     'guard_block_prob':    (0x0F74, 12 * 2, 'u16', 'skill -> block chance (1000:461D)', '1000:461D'),
     'guard_impblock_prob': (0x0F8C, 12 * 2, 'u16', 'skill -> block chance while the block timer runs (1000:461D)', '1000:461D'),
     'guard_advance_prob':  (0x0FA4, 12 * 2, 'u16', 'skill -> advance chance (1000:45F5)', '1000:45F5'),
-    'guard_colour_flag':   (0x0392, 16 * 2, 'u16', 'level -> nonzero: guards keep the default colour (1000:3C12)', '1000:3C12'),
+    'guard_type_by_level': (0x0392, 16 * 2, 's16', 'level -> the guard set: 0 GUARD, 1 FAT, 2 SKEL, 3 VIZIER, 4 SHADOW, -1 none (load_level 1000:0E70, 1000:3C12)', '1000:0E70'),
     'shadow_l6':           (0x0FFC, 8, 'u8', 'the shadow record prefix on level 6 (1000:3B64)', '1000:3B64'),
     'shadow_l5':           (0x1004, 8, 'u8', 'level 5 (1000:3B64)', '1000:3B64'),
     'shadow_l12':          (0x100C, 8, 'u8', 'level 12 (1000:3B64, 1000:4B82)', '1000:3B64'),

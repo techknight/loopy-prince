@@ -92,6 +92,7 @@ void sound_request(int id);             // 1000:1480
 int sound_loaded(int id);               // 1000:1480's test of the resource pointer table DS:5084
 int sound_playing(void);                // 1CC8:6723(0, 0): any of the three drivers busy
 void sound_stop_all(void);              // 1CC8:667F
+void sound_start(int id);               // 1CC8:6698 with the sound's resource: the platform plays it
 int take_damage(int amount);            // 1000:7805: 1 when it kills
 
 #endif

@@ -61,3 +61,8 @@ uint32_t rng_clock_seed(void)
 {
 	return LP_ClockTicks();
 }
+
+void sound_start(int id)
+{
+	LP_SfxPlay((unsigned) id);
+}
