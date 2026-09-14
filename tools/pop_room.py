@@ -651,6 +651,8 @@ def main(argv):
     ap.add_argument('--sheet', metavar='DIR')
     ap.add_argument('--selftest', action='store_true')
     ap.add_argument('--write-golden', action='store_true')
+    ap.add_argument('--bin', metavar='OUT', help='every room of LEVEL, squashed 4:5 to 256x200 bytes, '
+                    'as pophost rooms writes them')
     ap.add_argument('args', nargs='*', type=int)
     a = ap.parse_args(argv)
     try:
@@ -658,6 +660,20 @@ def main(argv):
     except FilesError as e:
         print(f'pop_room: {e}', file=sys.stderr)
         return 2
+    if a.bin:
+        level_no = a.args[0]
+        rd = RoomDrawer(files, level_no)
+        keep = [x for x in range(W) if x % 5 != 4]
+        with open(a.bin, 'wb') as fh:
+            for r in rd.level.used_rooms():
+                cv = rd.draw_room(r)
+                out = bytearray()
+                for y in range(H):
+                    row = cv.px[y * W:(y + 1) * W]
+                    out += bytes(row[x] for x in keep)
+                fh.write(out)
+        print(f'{a.bin}: level {level_no}, {len(list(rd.level.used_rooms()))} rooms')
+        return 0
     if a.png or a.sheet:
         level_no = a.args[0]
         rd = RoomDrawer(files, level_no)

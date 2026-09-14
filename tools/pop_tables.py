@@ -67,6 +67,10 @@ TABLES = {
     'wall_rows_y':      (0x28FE, 10, 'u16', 'wall pattern piece -> y (AFDE)', '1000:AFDE'),
     'wall_rows_y2':     (0x2908, 12, 'u16', 'wall pattern piece -> y (B05A)', '1000:B05A'),
     'hud_x':            (0x25BD, 12, 'u8', 'column -> x for the start/guard position (4E1B)', '1000:4E1B'),
+    # room_draw.md "Level patches"
+    'patch_flags':      (0x186, 128, 'u8', 'group k applies to the level when [16*k + level] is set', '1000:15BF'),
+    'patch_first':      (0x3DE, 8, 'u8', 'group k -> first replaced image (1-based)', '1000:15BF'),
+    'patch_last':       (0x3E6, 8, 'u8', 'group k -> last replaced image', '1000:15BF'),
 }
 
 
@@ -99,26 +103,28 @@ class Tables:
 
 
 def emit(t, path, stamp):
-    lines = [stamp, '#ifndef POP_TABLES_H', '#define POP_TABLES_H', '#include <stdint.h>', '']
+    """path is the .h; the definitions go to the .c beside it."""
+    types = {'u16': 'uint16_t', 's16': 'int16_t', 's8': 'int8_t', 'u8': 'uint8_t'}
+    h = [stamp, '#ifndef POP_TABLES_H', '#define POP_TABLES_H', '#include <stdint.h>', '']
+    c = [stamp, '#include "pop_tables.h"', '']
     for name in TABLES:
         off, n, el, what, cite = TABLES[name]
-        lines.append(f'/* DS:{off:04X}: {what} ({cite}) */')
         if el == 'u16':
-            vals = t.u16s(name)
-            lines.append(f'static const uint16_t pop_{name}[{len(vals)}] = {{ ' + ', '.join(str(v) for v in vals) + ' };')
+            vals = [str(v) for v in t.u16s(name)]
         elif el == 's16':
-            vals = t.s16s(name)
-            lines.append(f'static const int16_t pop_{name}[{len(vals)}] = {{ ' + ', '.join(str(v) for v in vals) + ' };')
+            vals = [str(v) for v in t.s16s(name)]
         elif el == 's8':
-            vals = t.s8s(name)
-            lines.append(f'static const int8_t pop_{name}[{len(vals)}] = {{ ' + ', '.join(str(v) for v in vals) + ' };')
+            vals = [str(v) for v in t.s8s(name)]
         else:
-            vals = list(t.get(name))
-            lines.append(f'static const uint8_t pop_{name}[{len(vals)}] = {{ ' + ', '.join(f'0x{v:02x}' for v in vals) + ' };')
-        lines.append('')
-    lines.append('#endif')
+            vals = [f'0x{v:02x}' for v in t.get(name)]
+        h.append(f'/* DS:{off:04X}: {what} ({cite}) */')
+        h.append(f'extern const {types[el]} pop_{name}[{len(vals)}];')
+        c.append(f'const {types[el]} pop_{name}[{len(vals)}] = {{ ' + ', '.join(vals) + ' };')
+    h.append('#endif')
     with open(path, 'w', encoding='utf-8', newline='\n') as fh:
-        fh.write('\n'.join(lines) + '\n')
+        fh.write('\n'.join(h) + '\n')
+    with open(path[:-2] + '.c', 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write('\n'.join(c) + '\n')
 
 
 def main(argv):

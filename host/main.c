@@ -4,13 +4,15 @@
 //
 // The host harness: runs the hardware-free core natively.
 //
-//   pophost selftest      the checks scripts/check.sh runs (exit 0 = pass)
+//   pophost selftest              the checks scripts/check.sh runs (exit 0 = pass)
+//   pophost rooms LEVEL OUT.bin   compose every room of LEVEL into OUT.bin
+//                                 (256x200 bytes per room, in room order), for
+//                                 tools/pop_room.py --bin to compare against
 //
-// Commands are added as the milestones land (replay, lockstep, gallery
-// dumps). For now the selftest covers the one backend file built here,
-// the band planner, with a model of the two VRAM pages: after any pattern
-// of touches and presents, every page the VDP could show must equal the
-// frame that was composed for it.
+// The selftest covers the band planner (the one backend file built here)
+// with a model of the two VRAM pages: after any pattern of touches and
+// presents, every page the VDP could show must equal the frame composed
+// for it.
 //
 
 #include <stdio.h>
@@ -19,6 +21,10 @@
 
 #include "pop_screen.h"
 #include "lp_band.h"
+#ifdef POP_HAVE_GEN
+#include "pop_room.h"
+#include "pop_draw.h"
+#endif
 
 // ---------------------------------------------------------------------------
 // Band planner model
@@ -98,23 +104,16 @@ static int TestBands(void)
 		unsigned kind = Rng() % 8;
 
 		if (kind == 0) {
-			// A room change: everything.
 			memset(fb, (uint8_t) Rng(), sizeof fb);
 			LP_FbTouchAll();
 		} else if (kind < 5) {
-			// A mover: a sprite-sized rectangle anywhere, including
-			// off the edges.
 			Paint((int) (Rng() % 300) - 20, (int) (Rng() % 230) - 15,
 			      (int) (Rng() % 48) + 1, (int) (Rng() % 64) + 1,
 			      (uint8_t) Rng());
 		} else if (kind == 5) {
-			// A thin thing crossing many bands.
 			Paint((int) (Rng() % 256), 0, 3, POP_SCREEN_H, (uint8_t) Rng());
 		}
-		// kind 6, 7: nothing drawn this frame -- the page must still be
-		// caught up on what the other page received.
 		Present(back);
-		// What the VDP shows now must be what was composed for it.
 		if (memcmp(page[back], shown[back], sizeof fb) != 0) {
 			printf("frame %d: page %d differs from the frame presented to it\n",
 			       frame, back);
@@ -140,10 +139,62 @@ static int Selftest(void)
 	return ok ? 0 : 1;
 }
 
+#ifdef POP_HAVE_GEN
+// The cart gets the image blob from the assembler include; the host
+// reads the same bytes from the generated file.
+static int LoadBlob(void)
+{
+	static uint8_t *blob;
+	FILE *fh = fopen("src/pop_gen/pop_gfx.bin", "rb");
+	size_t n;
+
+	if (!fh) {
+		perror("src/pop_gen/pop_gfx.bin");
+		return 0;
+	}
+	blob = malloc(POP_GFX_BLOB_SIZE);
+	n = fread(blob, 1, POP_GFX_BLOB_SIZE, fh);
+	fclose(fh);
+	if (n != POP_GFX_BLOB_SIZE) {
+		fprintf(stderr, "pop_gfx.bin: %zu bytes, expected %u\n", n, POP_GFX_BLOB_SIZE);
+		return 0;
+	}
+	pop_gfx_blob = blob;
+	return 1;
+}
+
+static int Rooms(int level, const char *out)
+{
+	FILE *fh;
+	int r;
+
+	if (!LoadBlob())
+		return 1;
+	fh = fopen(out, "wb");
+	if (!fh) {
+		perror(out);
+		return 1;
+	}
+	pop_level_load(level);
+	pop_level_slots();
+	for (r = 1; r <= pop_level.rooms; ++r) {
+		pop_room_draw(r);
+		fwrite(pop_canvas, 1, sizeof pop_canvas, fh);
+	}
+	fclose(fh);
+	printf("rooms: level %d, %d rooms -> %s\n", level, pop_level.rooms, out);
+	return 0;
+}
+#endif
+
 int main(int argc, char **argv)
 {
 	if (argc >= 2 && strcmp(argv[1], "selftest") == 0)
 		return Selftest();
-	fprintf(stderr, "usage: pophost selftest\n");
+#ifdef POP_HAVE_GEN
+	if (argc >= 4 && strcmp(argv[1], "rooms") == 0)
+		return Rooms(atoi(argv[2]), argv[3]);
+#endif
+	fprintf(stderr, "usage: pophost selftest | rooms LEVEL OUT.bin\n");
 	return 2;
 }

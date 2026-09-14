@@ -23,7 +23,7 @@ byte, so a variant is (w' + 1) / 2 * h bytes.
 Layout: one binary blob (pop_gfx.bin, `.incbin`'d by pop_gfx.s into
 .rodata) and a header of tables:
 
-    typedef struct { uint16_t h, w; uint8_t bpp, ws[5]; uint32_t off[5]; } pop_image_t;
+    typedef struct { uint16_t h, w; uint16_t ws[5]; uint8_t bpp; uint32_t off[5]; } pop_image_t;
     typedef struct { uint16_t count; const pop_image_t *img; const uint16_t *pal; } pop_set_t;
 
 A set's images are 1-based (img[0] is index 1) like the game's tables; an
@@ -147,32 +147,36 @@ def emit(e, gen_dir, stamp):
     with open(os.path.join(gen_dir, 'pop_gfx.bin'), 'wb') as fh:
         fh.write(e.blob)
     h = [stamp, '#ifndef POP_GFX_H', '#define POP_GFX_H', '#include <stdint.h>',
-         'typedef struct { uint16_t h, w; uint8_t bpp, ws[5]; uint32_t off[5]; } pop_image_t;',
+         'typedef struct { uint16_t h, w; uint16_t ws[5]; uint8_t bpp; uint32_t off[5]; } pop_image_t;',
          'typedef struct { uint16_t index; pop_image_t img; } pop_patch_t;',
          'typedef struct { uint16_t count, npatch; const pop_image_t *img; const pop_patch_t *patch; const uint16_t *pal; } pop_set_t;',
-         'extern const uint8_t pop_gfx_blob[];',
-         f'#define POP_GFX_BLOB_SIZE {len(e.blob)}u', '']
+         'extern const uint8_t *pop_gfx_blob;   /* the cart: the .incbin data; the host: the file, loaded at start */',
+         f'#define POP_GFX_BLOB_SIZE {len(e.blob)}u']
+    c = [stamp, '#include "pop_gfx.h"', '#ifndef POP_HOST', 'extern const uint8_t pop_gfx_blob_data[];', 'const uint8_t *pop_gfx_blob = pop_gfx_blob_data;', '#else', 'const uint8_t *pop_gfx_blob;', '#endif', '']
 
     def rec(r):
         hh, ww, bpp, ws, offs = r
-        return f'{{ {hh}, {ww}, {bpp}, {{ {", ".join(str(v) for v in ws)} }}, {{ {", ".join(str(v) for v in offs)} }} }}'
+        return f'{{ {hh}, {ww}, {{ {", ".join(str(v) for v in ws)} }}, {bpp}, {{ {", ".join(str(v) for v in offs)} }} }}'
     for name, count, records, pal, patches in e.sets:
-        h.append(f'static const pop_image_t pop_set_{name}_img[{count}] = {{')
-        h.append(',\n'.join('  ' + rec(r) for r in records))
-        h.append('};')
-        h.append(f'static const uint16_t pop_set_{name}_pal[16] = {{ ' + ', '.join(f'0x{v:04x}' for v in pal) + ' };')
+        h.append(f'extern const pop_set_t pop_set_{name};')
+        c.append(f'static const pop_image_t pop_set_{name}_img[{count}] = {{')
+        c.append(',\n'.join('  ' + rec(r) for r in records))
+        c.append('};')
+        c.append(f'static const uint16_t pop_set_{name}_pal[16] = {{ ' + ', '.join(f'0x{v:04x}' for v in pal) + ' };')
         if patches:
-            h.append(f'static const pop_patch_t pop_set_{name}_patch[{len(patches)}] = {{')
-            h.append(',\n'.join(f'  {{ {i}, {rec(r)} }}' for i, r in patches))
-            h.append('};')
-        h.append(f'static const pop_set_t pop_set_{name} = {{ {count}, {len(patches)}, pop_set_{name}_img, '
+            c.append(f'static const pop_patch_t pop_set_{name}_patch[{len(patches)}] = {{')
+            c.append(',\n'.join(f'  {{ {i}, {rec(r)} }}' for i, r in patches))
+            c.append('};')
+        c.append(f'const pop_set_t pop_set_{name} = {{ {count}, {len(patches)}, pop_set_{name}_img, '
                  f'{"pop_set_" + name + "_patch" if patches else "0"}, pop_set_{name}_pal }};')
-        h.append('')
+        c.append('')
     h.append('#endif')
     with open(os.path.join(gen_dir, 'pop_gfx.h'), 'w', encoding='utf-8', newline='\n') as fh:
         fh.write('\n'.join(h) + '\n')
+    with open(os.path.join(gen_dir, 'pop_gfx.c'), 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write('\n'.join(c) + '\n')
     s = [stamp.replace('//', '#'),
-         '\t.section .rodata.pop_gfx,"a"', '\t.balign 4', '\t.global _pop_gfx_blob', '_pop_gfx_blob:',
+         '\t.section .rodata.pop_gfx,"a"', '\t.balign 4', '\t.global _pop_gfx_blob_data', '_pop_gfx_blob_data:',
          '\t.incbin "src/pop_gen/pop_gfx.bin"', '\t.balign 4', '']
     with open(os.path.join(gen_dir, 'pop_gfx.s'), 'w', encoding='utf-8', newline='\n') as fh:
         fh.write('\n'.join(s))

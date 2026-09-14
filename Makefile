@@ -42,7 +42,7 @@ SRCS_S = $(wildcard boot/*.s) src/pop_gen/pop_gfx.s
 
 # platform/ holds the Loopy backend, platform/lps/ the sound library (the
 # MIDI driver, sequencer and effect engine).
-SRCS_C = $(wildcard boot/*.c) $(wildcard platform/*.c) $(wildcard platform/lps/*.c) $(wildcard src/*.c)
+SRCS_C = $(wildcard boot/*.c) $(wildcard platform/*.c) $(wildcard platform/lps/*.c) $(wildcard src/*.c) $(GEN_C)
 
 OBJS = $(patsubst %.s,$(OBJDIR)/%.o,$(SRCS_S)) \
        $(patsubst %.c,$(OBJDIR)/%.o,$(SRCS_C))
@@ -158,6 +158,7 @@ LIBS = -lc
 GEN_DIR     = src/pop_gen
 GEN_HEADERS = $(GEN_DIR)/pop_buildcfg.h $(GEN_DIR)/pop_levels.h $(GEN_DIR)/pop_tables.h $(GEN_DIR)/pop_gfx.h
 GEN_ASM     = $(GEN_DIR)/pop_gfx.s
+GEN_C       = $(GEN_DIR)/pop_gfx.c $(GEN_DIR)/pop_tables.c
 GEN_TOOLS   = tools/extract_pop.py tools/pop_files.py tools/pop_manifest.json tools/pop_dat.py tools/pop_gfx.py tools/pop_levels.py tools/pop_tables.py tools/pop_unpack.py tools/pop_emit_gfx.py
 
 .PHONY: all clean rom dump gen
@@ -166,7 +167,7 @@ all: rom
 
 gen: $(GEN_HEADERS)
 
-$(GEN_HEADERS) $(GEN_ASM) &: $(GEN_TOOLS) $(OBJDIR)/.flags
+$(GEN_HEADERS) $(GEN_ASM) $(GEN_C) &: $(GEN_TOOLS) $(OBJDIR)/.flags
 	python3 tools/extract_pop.py
 
 rom: $(ROM) $(ROMSWP)

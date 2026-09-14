@@ -1,0 +1,69 @@
+// Prince of Persia for the Casio Loopy
+// Copyright (C) 2026 Derek Quenneville
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// The composed frame and the original's draw lists, on the port's canvas.
+//
+// The original queues draws into three lists (list_add_back 1000:B0E3,
+// list_add_fore 1000:B174, list_add_sprite 1000:B206) and flushes them
+// through blit_by_mode 1000:B747 into the VGA driver (1CC8:6384,
+// 1CC8:619B). This is that, over a 256x200 byte canvas of palette indices:
+// an image drawn at original column x uses its phase variant x % 5 at
+// column x - x/5 (pop_emit_gfx.py, DIFFERENCES.md "Screen"), so the
+// canvas is the original's frame with every fifth column dropped.
+//
+// Hardware-free: the Loopy backend copies the canvas to its framebuffer,
+// the host harness compares it with tools/pop_room.py.
+//
+
+#ifndef POP_DRAW_H
+#define POP_DRAW_H
+
+#include <stdint.h>
+
+#include "pop_screen.h"
+#include "pop_gfx.h"
+
+// The blit modes of blit_by_mode 1000:B747, as the VGA driver performs them.
+#define POP_BLIT_COPY   0      // 1CC8:6459: opaque
+#define POP_BLIT_AND    1
+#define POP_BLIT_OR     2
+#define POP_BLIT_XOR    3
+#define POP_BLIT_PUNCH  9      // 1CC8:64B3: the image's shape in colour 0
+#define POP_BLIT_MASKED 0x10   // 1CC8:2270: zero pixels skipped
+#define POP_BLIT_COLOUR 0x40   // 1CC8:619B: the image's shape in colour (mode & 0xBF)
+
+extern uint8_t pop_canvas[POP_SCREEN_W * POP_SCREEN_H];
+
+// The image-set slots of DS:4534 (gfx.md): which set and which palette
+// bank (added to nonzero 4bpp pixels, vga_expand_4bpp 1CC8:77FC).
+typedef struct {
+	const pop_set_t *set;
+	uint8_t bank;
+} pop_slot_t;
+
+extern pop_slot_t pop_slots[10];
+
+// The image at a 1-based index of a slot, or 0 for none / empty; the
+// level patches (level_extra_images 1000:15BF) are looked up first.
+const pop_image_t *pop_slot_image(int slot, int index);
+void pop_slot_patches(int slot, const uint8_t *enabled8);   // which of the 8 groups apply
+
+// Draw an image at original x (0..319), top y, with a blit mode.
+void pop_blit(int mode, int x, int y, const pop_image_t *img, int bank);
+
+// The lists. An entry as the original keeps it: x_hi*8 + x_lo, the top y
+// (list_add_back stores y_bottom - height + 1), slot, 1-based image, mode.
+typedef struct {
+	int16_t x, y;
+	uint8_t slot, image, mode;
+} pop_draw_t;
+
+#define POP_LIST_BACK 0
+#define POP_LIST_FORE 1
+
+void pop_list_clear(void);
+void pop_list_add(int list, int mode, int ybottom, int xlo, int xhi, int image, int slot);
+void pop_list_flush(int list);
+
+#endif
