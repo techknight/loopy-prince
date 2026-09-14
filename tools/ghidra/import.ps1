@@ -14,12 +14,18 @@
 #   ./tools/ghidra/import.ps1            # first run: import + analyse + export
 #   ./tools/ghidra/import.ps1 -Export    # rerun the export on the saved project
 #   ./tools/ghidra/import.ps1 -Reseed    # re-run SeedEntries on the saved project, then export
+#   ./tools/ghidra/import.ps1 -Fix       # FixNearCalls on the saved project, re-analyse (then -Export)
+#
+# A first import is: import.ps1; import.ps1 -Fix; import.ps1 -Export --
+# the near-call fix changes the flow, and the export must follow the
+# re-analysis of what it exposed.
 #
 param(
     [string]$Ghidra = $env:GHIDRA_HOME,
     [string]$Jdk = $env:JAVA_HOME,
     [switch]$Export,
-    [switch]$Reseed
+    [switch]$Reseed,
+    [switch]$Fix
 )
 
 $repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
@@ -51,6 +57,9 @@ try {
     if ($Export) {
         & $headless $proj prince -process prince_unpacked.exe -noanalysis -scriptPath $scripts `
             -postScript ExportDecomp.java $decomp -postScript ExportGaps.java $decomp
+    } elseif ($Fix) {
+        & $headless $proj prince -process prince_unpacked.exe -scriptPath $scripts `
+            -postScript FixNearCalls.java
     } elseif ($Reseed) {
         & $headless $proj prince -process prince_unpacked.exe -scriptPath $scripts `
             -preScript SeedEntries.java $entries `

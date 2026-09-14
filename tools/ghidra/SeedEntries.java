@@ -35,6 +35,7 @@ public class SeedEntries extends GhidraScript {
 		String[] args = getScriptArgs();
 		String arg = args.length > 0 ? String.join(";", args) : "tools/x86_entries.txt";
 		int n = 0;
+		setSegmentContexts();
 		// Several files, as separate arguments or ';'-separated (the .bat
 		// launcher splits on ';'): the hand-written entries and the
 		// near-call targets tools/x86_seed.py found missing. A file that
@@ -77,6 +78,36 @@ public class SeedEntries extends GhidraScript {
 			}
 		}
 		return n;
+	}
+
+	//
+	// The CS context per block.
+	//
+	// Real-mode near calls and jumps are resolved against the CS value the
+	// analysis carries as a context register, and the MZ loader leaves it at
+	// the image base (0x1000) for every block. A block whose own segment is
+	// 0x1CC8 then has every near target computed relative to 0x1000 and
+	// wrapped to 16 bits: a call from 1cc8:0f30 to 1cc8:88da resolved to
+	// 1000:555a, 64 KiB too low, and the decompiler showed a wrong callee
+	// wherever that wrong address happened to hold code (FUN_1000_56b2 for
+	// the DAT loader 1cc8:8a32). Setting CS to each block's segment makes
+	// the arithmetic right for the whole block, since no block is longer
+	// than 64 KiB.
+	//
+	private void setSegmentContexts() throws Exception {
+		ghidra.program.model.listing.ProgramContext ctx = currentProgram.getProgramContext();
+		ghidra.program.model.lang.Register cs = ctx.getRegister("CS");
+		if (cs == null) {
+			println("SeedEntries: no CS register in this language");
+			return;
+		}
+		for (MemoryBlock b : currentProgram.getMemory().getBlocks()) {
+			if (!(b.getStart() instanceof ghidra.program.model.address.SegmentedAddress))
+				continue;
+			int seg = ((ghidra.program.model.address.SegmentedAddress) b.getStart()).getSegment();
+			ctx.setValue(cs, b.getStart(), b.getEnd(), java.math.BigInteger.valueOf(seg));
+			println(String.format("SeedEntries: CS=%04X over %s (%s..%s)", seg, b.getName(), b.getStart(), b.getEnd()));
+		}
 	}
 
 	private void markData(String where) throws Exception {
