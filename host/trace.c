@@ -119,6 +119,7 @@ static int trace_frame;
 // aligned recording): the host has no sound, so a replay follows the
 // recording's timing of the tunes the game waits on.
 static uint8_t playing_at[MAX_KEYS];
+static int cutscene_mode;               // pophost cutscene: the tune state is the frame's end
 static int nplaying = -1;
 
 static void load_playing(const char *path)
@@ -200,7 +201,13 @@ int sound_playing(void)
 		return sound_on && clock_ticks < sound_end_ticks;
 	if (nplaying < 0)
 		return 0;
-	return playing_at[trace_frame - 1 < nplaying ? trace_frame - 1 : nplaying - 1];
+	// a game frame's logic sees the state before it (row f - 1); the
+	// attract loop's silence checks come after the frame's work (row f)
+	{
+		int i = cutscene_mode ? trace_frame : trace_frame - 1;
+
+		return playing_at[i < nplaying ? i : nplaying - 1];
+	}
 }
 
 // The core's input hook (1000:1650 through 1000:16C3): the controls
@@ -274,6 +281,60 @@ static void dump_frame(void)
 	fwrite(pop_dac, 2, 256, fh);
 	fwrite(pop_canvas, 1, POP_SCREEN_W * POP_SCREEN_H, fh);
 	fclose(fh);
+}
+
+// The attract's intro cutscene (1000:2F3C) as notes/bizhawk/intro.lua
+// records it: one row per attract frame, the recording's tune state, the
+// seed it started with.
+int Cutscene(int frames, const char *seed, const char *playing, const char *out)
+{
+	int f;
+
+	frame_out = out;
+	if (playing)
+		load_playing(playing);
+	if (!pophost_load_blob())
+		return 1;
+	rng_seeded = 1;
+	if (seed)
+		rng_seed = (uint32_t) strtoul(seed, NULL, 16);
+	{
+		extern int pop_blit_debug;
+		const char *b = getenv("POP_TRACE_BLITS");
+
+		pop_blit_debug = b != NULL && *b != '0';
+	}
+	pop_cutscene_skip = 0;
+	cutscene_mode = 1;
+	pop_cutscene_begin(0);
+	// 1000:3638's wait for silence is no attract frame: the recording's
+	// reset 1 is the scene's first
+	trace_frame = 1;
+	while (pop_cutscene_waiting())
+		if (pop_cutscene_frame())
+			break;
+	printf("start %08x ", rng_seed);
+	hex16((const uint8_t *) &Kid);
+	printf(" ");
+	hex16((const uint8_t *) &Guard);
+	printf(" 0\n");
+	for (f = 1; f <= frames; ++f) {
+		int done;
+
+		trace_frame = f;
+		pop_render_debug = (f == frames && frame_out != NULL);
+		if (getenv("POP_TRACE_BLITS"))
+			fprintf(stderr, "== frame %d\n", f);
+		done = pop_cutscene_frame();
+		row(f);
+		if (done) {
+			printf("done at %d\n", f);
+			break;
+		}
+	}
+	if (frame_out)
+		dump_frame();
+	return 0;
 }
 
 int Trace(int level, int frames, const char *keyfile, const char *seed, const char *playing, const char *out)

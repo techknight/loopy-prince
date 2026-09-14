@@ -43,6 +43,7 @@ void pop_level_load(int n);
 // "Palette banks"): 256 RGB555 entries.
 void pop_level_slots(void);
 extern uint16_t pop_dac[256];
+void pop_dac_bank0_ega(void);           // bank 0: the BIOS's EGA colours
 
 // Compose room r of the loaded level into pop_canvas as 1000:4FF3 draws
 // it afresh (static: objects at their loaded states, no characters): the

@@ -93,6 +93,24 @@ void pop_level_load(int n)
 
 static uint8_t patch_enabled[8];
 
+// Bank 0 as the BIOS leaves it in mode 13h: the sixteen EGA colours
+// (6-bit). Never written as a bank by the game (1000:02FE sets entries
+// 6 and 12), so the cutscenes' stars (1000:378B, colours 7, 8, 15) and
+// the text (15) show in it too.
+void pop_dac_bank0_ega(void)
+{
+	static const uint8_t ega[16][3] = {
+		{ 0, 0, 0 }, { 0, 0, 42 }, { 0, 42, 0 }, { 0, 42, 42 },
+		{ 42, 0, 0 }, { 42, 0, 42 }, { 42, 21, 0 }, { 42, 42, 42 },
+		{ 21, 21, 21 }, { 21, 21, 63 }, { 21, 63, 21 }, { 21, 63, 63 },
+		{ 63, 21, 21 }, { 63, 21, 63 }, { 63, 63, 21 }, { 63, 63, 63 },
+	};
+	int i;
+
+	for (i = 0; i < 16; ++i)
+		pop_dac[i] = (uint16_t) (((ega[i][0] >> 1) << 10) | ((ega[i][1] >> 1) << 5) | (ega[i][2] >> 1));
+}
+
 void pop_level_slots(void)
 {
 	POP_DRAW_TAG("pop_level_slots");
@@ -136,16 +154,8 @@ void pop_level_slots(void)
 	// mode 13h: the sixteen EGA colours (6-bit; 15 is the white the text
 	// engine draws with, DS:3126's colour). The game writes only entries
 	// 6 and 12 of it (1000:02FE), below.
+	pop_dac_bank0_ega();
 	{
-		static const uint8_t ega[16][3] = {
-			{ 0, 0, 0 }, { 0, 0, 42 }, { 0, 42, 0 }, { 0, 42, 42 },
-			{ 42, 0, 0 }, { 42, 0, 42 }, { 42, 21, 0 }, { 42, 42, 42 },
-			{ 21, 21, 21 }, { 21, 21, 63 }, { 21, 63, 21 }, { 21, 63, 63 },
-			{ 63, 21, 21 }, { 63, 21, 63 }, { 63, 63, 21 }, { 63, 63, 63 },
-		};
-
-		for (i = 0; i < 16; ++i)
-			pop_dac[i] = (uint16_t) (((ega[i][0] >> 1) << 10) | ((ega[i][1] >> 1) << 5) | (ega[i][2] >> 1));
 	}
 	for (i = 0; i < 16; ++i) {
 		pop_dac[16 * 5 + i] = pop_slots[6].set->pal[i];

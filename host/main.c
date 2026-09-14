@@ -216,6 +216,7 @@ void pop_storage_write(int what, const void *src, int len)
 }
 
 int Trace(int level, int frames, const char *keyfile, const char *seed, const char *playing, const char *out);
+int Cutscene(int frames, const char *seed, const char *playing, const char *out);
 
 int main(int argc, char **argv)
 {
@@ -224,6 +225,8 @@ int main(int argc, char **argv)
 #ifdef POP_HAVE_GEN
 	if (argc >= 4 && strcmp(argv[1], "rooms") == 0)
 		return Rooms(atoi(argv[2]), argv[3]);
+	if (argc >= 3 && strcmp(argv[1], "cutscene") == 0)
+		return Cutscene(atoi(argv[2]), argc >= 4 ? argv[3] : NULL, argc >= 5 ? argv[4] : NULL, argc >= 6 ? argv[5] : NULL);
 	if (argc >= 4 && strcmp(argv[1], "trace") == 0)
 		return Trace(atoi(argv[2]), atoi(argv[3]), argc >= 5 ? argv[4] : NULL, argc >= 6 ? argv[5] : NULL, argc >= 7 ? argv[6] : NULL, argc >= 8 ? argv[7] : NULL);
 #endif

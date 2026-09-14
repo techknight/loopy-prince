@@ -47,7 +47,7 @@ from pop_unpack import unpack  # noqa: E402
 # files and list_draw_sprite 1000:B4D8 flips them (DS:269A per slot) to
 # face right, so both directions are pre-scaled (a flipped image drops
 # other columns than the unflipped one at the same x).
-FLIPPED = {'font', 'kid', 'guard', 'fat', 'skel', 'shadow', 'vizier'}
+FLIPPED = {'font', 'kid', 'guard', 'fat', 'skel', 'shadow', 'vizier', 'pv800', 'pv850', 'pv900'}   # the cutscenes' princess, vizier and mouse are characters too (slots 3 and 4, DS:269A)
 
 SETS = [
     ('dungeon', 'VDUNGEON.DAT', 200, 1200),

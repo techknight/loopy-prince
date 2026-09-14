@@ -24,6 +24,7 @@ void pop_cutscene_begin(int level);     // level 0: the attract's intro scene (1
 #define POP_CUTSCENE_ENDING  (-1)       // 1000:2D64: the prince and the princess (1000:333A)
 #define POP_CUTSCENE_TIMEOUT (-2)       // 1000:2E1F: the hourglass run out (1000:35FF)
 int pop_cutscene_pending_level(void);   // which
+int pop_cutscene_waiting(void);         // 1 while 1000:3638 still waits for silence before the scene (no attract frame yet)
 int pop_cutscene_frame(void);
 void pop_cutscene_end(void);
 void pop_cutscene_request(int level);   // pop_level_begin: a cutscene is due before this level

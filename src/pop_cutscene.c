@@ -156,6 +156,7 @@ static const step_t *script;
 static int step_at;
 static int phase;
 static int fade_step;
+static int fade_credit;                 // retraces owed to the cutscene's fade (PH_FADE_IN / OUT)
 static unsigned fade_mask;              // the banks the fade moves
 static uint16_t fade_target[256];       // the palette the fade goes to (1CC8:1A47 keeps the DAC it found)
 static uint8_t fade_cur[256][3];        // the working 6-bit components (1B7E / 1DE7 move them by one a frame)
@@ -163,6 +164,27 @@ static int16_t flame_phase[6];          // DS:0ED8 + 6 i: each flame's colour ph
 static int16_t sand_frame[2];           // DS:0F0E: each sand stream's frame
 
 #define FADE_MASK 0x6689                // the banks 1000:3998 / 3A9C fade: 0, 3, 7, 9, 10, 13, 14
+
+static int room_drawn;
+static void flame(int paint, int i);
+
+// 1000:3638's picture on the page: set 950's image 1 from the top, set
+// 980's OR-ed from row 0x8E, the six flames (378B(0, i)).
+static void draw_room(void)
+{
+	int i;
+
+	if (room_drawn)
+		return;
+	room_drawn = 1;
+	pop_canvas_clear(POP_SCREEN_H);
+	pop_blit(0, 0, 0, pop_slot_image(8, 1), 13);
+	pop_blit(2, 0, 0x8E, pop_slot_image(9, 1), 14);
+	for (i = 0; i < 6; ++i) {
+		flame_phase[i] = (int16_t) pop_cutscene_flames[i * 3 + 2];
+		flame(0, i);
+	}
+}
 
 // 1000:313D: the sand level from the minutes left against DS:0EFE.
 static int hourglass_level(void)
@@ -358,6 +380,11 @@ int pop_cutscene_pending_level(void)
 	return pending_level;
 }
 
+int pop_cutscene_waiting(void)
+{
+	return phase == PH_WAIT_SOUND && step_at == 0;
+}
+
 // The setting: 1000:3638 up to the routine.
 void pop_cutscene_begin(int level)
 {
@@ -377,22 +404,27 @@ void pop_cutscene_begin(int level)
 	pop_slots[9].bank = 14;
 	pop_slots[3].set = &pop_set_pv800;
 	pop_slots[3].bank = 9;
+	// PRINCE.DAT's set 700 stays in slot 1 from the program's start
+	// (1000:02FE), mask 8 = bank 3: the torches' flames (1000:316B draws
+	// its images 1..9) and the hourglass' sand come from it
+	pop_slots[1].set = &pop_set_misc;
+	pop_slots[1].bank = 3;
 	pop_slots[4].set = level > 2 || level < 0 ? &pop_set_pv900 : &pop_set_pv850;   // 3638's last argument
 	pop_slots[4].bank = 10;
+	pop_dac_bank0_ega();                        // the stars' colours (bank 0, as the BIOS left it)
 	for (i = 0; i < 16; ++i) {                  // 1CC8:8572: each set's palette to its bank
 		pop_dac[16 * 13 + i] = pop_set_pv950.pal[i];
 		pop_dac[16 * 14 + i] = pop_set_pv980.pal[i];
 		pop_dac[16 * 9 + i] = pop_set_pv800.pal[i];
+		pop_dac[16 * 3 + i] = pop_set_misc.pal[i];
 		pop_dac[16 * 10 + i] = pop_slots[4].set->pal[i];
 	}
-	// the room: set 950's image 1 from the top, set 980's OR-ed from row 0x8E
-	pop_canvas_clear(POP_SCREEN_H);
-	pop_blit(0, 0, 0, pop_slot_image(8, 1), 13);
-	pop_blit(2, 0, 0x8E, pop_slot_image(9, 1), 14);
-	for (i = 0; i < 6; ++i) {
-		flame_phase[i] = (int16_t) pop_cutscene_flames[i * 3 + 2];
-		flame(0, i);
-	}
+	// the room goes on the page (draw_room); the screen shows it when
+	// the fade-in copies the page (1CC8:1A47) or, in the ending, at once
+	// (1000:1730). Until then it keeps what it had.
+	room_drawn = 0;
+	if (level == POP_CUTSCENE_ENDING)
+		draw_room();
 	sand_frame[0] = (int16_t) pop_sand_streams[4];
 	sand_frame[1] = (int16_t) pop_sand_streams[5];
 	// attract_init 1000:322D
@@ -540,7 +572,9 @@ static void run_script(void)
 			phase = PH_WAIT_SOUND;
 			return;
 		case S_FADE_IN:
+			draw_room();
 			pop_fade_start(FADE_MASK, 1);
+			fade_credit = 0;
 			phase = PH_FADE_IN;
 			return;
 		case S_WAIT:
@@ -549,6 +583,7 @@ static void run_script(void)
 			return;
 		case S_FADE_OUT:
 			pop_fade_start(FADE_MASK, 0);
+			fade_credit = 0;
 			phase = PH_FADE_OUT;
 			return;
 		default:
@@ -571,9 +606,20 @@ int pop_cutscene_frame(void)
 		attract_countdown = 1;
 		if (attract_frame())
 			return 1;
-		if (pop_fade_advance(phase == PH_FADE_IN)) {
-			run_script();
-			return phase == PH_NONE;
+		// 1000:3998 / 3A9C: the fade object steps in attract_loop's spin
+		// as fast as it can, and each step's dac_write waits for the
+		// vertical retrace twice (the mask's banks 0 and 10: 1CC8:7B4F
+		// with 1B7E's `(i & 3) == 0`): 2 of the VGA's 70 Hz retraces a
+		// step, 7 an attract frame of 6 ticks -- 3 or 4 steps a frame,
+		// 64 in 18 (the recording: 18 frames)
+		fade_credit += 7;
+		while (fade_credit >= 2) {
+			fade_credit -= 2;
+			if (pop_fade_advance(phase == PH_FADE_IN)) {
+				fade_credit = 0;
+				run_script();
+				return phase == PH_NONE;
+			}
 		}
 		return 0;
 	case PH_WAIT:
