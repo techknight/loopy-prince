@@ -48,7 +48,7 @@ extern uint16_t pop_dac[256];
 // it afresh (static: objects at their loaded states, no characters): the
 // play area cleared, every tile queued, the redraw marks cleared
 // (1000:9507), the lists flushed.
-void pop_room_draw(int r);
+void pop_room_draw(int r, int clear);   // 1000:4FF3(clear): the play area cleared first only on a room change and at a level's start
 
 // The tile scan of a frame (1000:BBD2): the marked tiles' pieces into
 // the lists, each mark consumed, with the objects hook (1000:C033) called

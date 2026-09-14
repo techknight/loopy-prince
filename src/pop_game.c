@@ -250,7 +250,7 @@ void pop_level_begin(int level)
 	// room's first draw, 1000:4FF3(0); the kid's hit points, 1000:12A5
 	pop_canvas_clear(POP_SCREEN_H);
 	level_message_c6bc();
-	pop_render_room();
+	pop_render_room(1);                    // 1000:4FCC: 4FF3(0)... after the whole screen's clear at 4F9E
 	hud_kid_draw(kid_hp_max, kid_hp);
 	// [34C8] = 5 and a spin: the frame driver's first period
 }

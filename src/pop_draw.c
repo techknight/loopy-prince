@@ -12,6 +12,15 @@
 #include "pop_vars.h"
 
 uint8_t pop_canvas[POP_SCREEN_W * POP_SCREEN_H];
+
+#ifdef POP_HOST
+#include <stdio.h>
+int pop_blit_debug;                     // the host: every blit and fill on stderr (POP_TRACE_BLITS=1)
+const char *pop_draw_tag = "-";
+#define BLITLOG(...) do { if (pop_blit_debug) fprintf(stderr, __VA_ARGS__); } while (0)
+#else
+#define BLITLOG(...) do { } while (0)
+#endif
 pop_slot_t pop_slots[10];
 void (*pop_canvas_touch)(int x, int y, int w, int h);
 
@@ -228,6 +237,8 @@ void pop_blit(int mode, int x, int y, const pop_image_t *img, int bank)
 	yb = y + img->h > clip_y1 ? clip_y1 : y + img->h;
 	if (xa >= xb || ya >= yb)
 		return;
+	BLITLOG("blit mode %02x x %d y %d w %d h %d bpp %d bank %d off %lu clip %d..%d [%s]\n", mode, x, y, img->w, img->h, img->bpp, bank,
+	        (unsigned long) img->off[0], clip_x0, clip_x1, pop_draw_tag);
 	// the pixel values: vga_expand_4bpp 1CC8:77FC adds the bank to the
 	// nonzero pixels; a 1bpp image is a mask
 	for (i = 0; i < 16; ++i) {
@@ -397,6 +408,9 @@ int pop_list_add(int list, int mode, int ybottom, int xlo, int xhi, int image, i
 	e->image = (uint8_t) image;
 	e->mode = (uint8_t) mode;
 	e->rect = 0;
+#ifdef POP_HOST
+	e->tag = pop_draw_tag;
+#endif
 	return 1;
 }
 
@@ -420,6 +434,9 @@ void pop_list_add_rect(int list, int colour, int w, int h, int ybottom, int xhi)
 	e->slot = (uint8_t) h;
 	e->mode = (uint8_t) colour;
 	e->rect = 1;
+#ifdef POP_HOST
+	e->tag = pop_draw_tag;
+#endif
 }
 
 // The VGA fill (1CC8:62B9) on the canvas: original columns x0..x1-1
@@ -441,6 +458,7 @@ static void fill_rect(int colour, int x0, int y0, int w, int h)
 		return;
 	px0 = POP_DROP5_X(x0);
 	px1 = POP_DROP5_X(x1 - 1) + 1;
+	BLITLOG("fill colour %d x %d..%d y %d h %d\n", colour, x0, x1, y0, h);
 	for (y = y0; y < y0 + h; ++y) {
 		if (y < 0 || y >= POP_SCREEN_H)
 			continue;
@@ -503,8 +521,12 @@ void pop_list_flush(int list)
 	for (i = 0; i < list_n[list]; ++i) {
 		const pop_draw_t *e = &lists[list][i];
 
-		if (!e->rect)
+		if (!e->rect) {
+#ifdef POP_HOST
+			pop_draw_tag = e->tag;
+#endif
 			pop_blit(e->mode, e->x, e->y, pop_slot_image(e->slot, e->image), pop_slots[e->slot].bank);
+		}
 	}
 	list_n[list] = 0;
 }

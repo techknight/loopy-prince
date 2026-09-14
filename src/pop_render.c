@@ -59,6 +59,7 @@ static int8_t obj_tile;                  // [451C]
 // eighths (the original's odd rounding for negatives is reproduced).
 static void split_x(int8_t *hi, int8_t *lo, int x)
 {
+	POP_DRAW_TAG("split_x");
 	if (x < 0) {
 		int u = -x;
 
@@ -73,6 +74,7 @@ static void split_x(int8_t *hi, int8_t *lo, int x)
 // 1000:C537
 static void obj_mark(int i)
 {
+	POP_DRAW_TAG("obj_mark");
 	objs[i].tile = (uint8_t) obj_tile;
 	if ((uint8_t) obj_tile < 0x1E)
 		obj_tiles_3680[obj_tile] = 1;
@@ -81,6 +83,7 @@ static void obj_mark(int i)
 // 1000:C49C: the drawn character as an object.
 static void obj_add_char(int type)
 {
+	POP_DRAW_TAG("obj_add_char");
 	obj_t *o;
 
 	if (nobjs >= OBJ_MAX)
@@ -124,6 +127,7 @@ static int tile_index_7234(int row, int col)
 // 1000:9135 / 9163: the marks of the pieces drawn over a character.
 static void mark_45de(int flag, int index)
 {
+	POP_DRAW_TAG("mark_45de");
 	if (index < 0x1E) {
 		if (index < 0)
 			redraw_tiles_neg[-(index + 1)] = (uint8_t) flag;
@@ -134,6 +138,7 @@ static void mark_45de(int flag, int index)
 
 static void mark_4e18(int flag, int index)
 {
+	POP_DRAW_TAG("mark_4e18");
 	if (index < 0x1E) {
 		if (index < 0)
 			redraw_tiles_neg[-(index + 1)] = (uint8_t) flag;
@@ -145,6 +150,7 @@ static void mark_4e18(int flag, int index)
 // 1000:91BF
 static void mark_60ee(int flag, int index)
 {
+	POP_DRAW_TAG("mark_60ee");
 	if (index < 0x1E && index >= 0)
 		redraw_tiles_60ee[index] = (uint8_t) flag;
 }
@@ -152,6 +158,7 @@ static void mark_60ee(int flag, int index)
 // 1000:8547: the tile the character's picture belongs to.
 static void char_obj_tile(void)
 {
+	POP_DRAW_TAG("char_obj_tile");
 	uint8_t f = Char.frame, a = Char.action;
 	int row, col;
 
@@ -170,6 +177,7 @@ static void char_obj_tile(void)
 // 1000:853A: a stuck button lifts the picture a line.
 static void char_on_button(void)
 {
+	POP_DRAW_TAG("char_on_button");
 	if (tile_at_feet() == 5)
 		++Char.y;
 }
@@ -180,6 +188,7 @@ static void char_on_button(void)
 // the tiles he left are cleaned up.
 static void mark_tiles_51f6(void)
 {
+	POP_DRAW_TAG("mark_tiles_51f6");
 	int top, left, right, row, col;
 
 	if (Char.sword > 1) {
@@ -218,6 +227,7 @@ static void mark_tiles_51f6(void)
 // 1000:BF81, the climb itself (0x89..0x90) for 1000:BF06.
 static void mark_tiles_52c5(void)
 {
+	POP_DRAW_TAG("mark_tiles_52c5");
 	uint8_t f = Char.frame, a = Char.action;
 	void (*mark)(int, int) = mark_45de;
 
@@ -242,6 +252,7 @@ static void mark_tiles_52c5(void)
 // 1000:8385: the clip rectangle: behind a wall, a doortop, a mirror.
 static void char_clip(void)
 {
+	POP_DRAW_TAG("char_clip");
 	uint8_t f = Char.frame, a = Char.action;
 	int room = (int8_t) Char.room, row = Char.curr_row;
 	int t, col;
@@ -295,6 +306,7 @@ static void char_clip(void)
 // 1000:882E: the blood of a hit.
 static void obj_add_blood(void)
 {
+	POP_DRAW_TAG("obj_add_blood");
 	uint8_t f = Char.frame;
 	int dx;
 
@@ -332,6 +344,7 @@ static void obj_add_blood(void)
 // sword frame index).
 static void obj_add_sword(void)
 {
+	POP_DRAW_TAG("obj_add_sword");
 	uint8_t f = Char.frame;
 	unsigned k;
 
@@ -361,6 +374,7 @@ static void obj_add_sword(void)
 // 1000:C404 / C438: a character's objects.
 static void obj_add_character(int guard)
 {
+	POP_DRAW_TAG("obj_add_character");
 	int type;
 
 	if (guard)
@@ -412,6 +426,7 @@ static void obj_add_character(int guard)
 // 1000:54DF: the reflection's record from the kid's.
 static void mirror_kid(void)
 {
+	POP_DRAW_TAG("mirror_kid");
 	int8_t x = (int8_t) (pop_col_to_x[Char.curr_col + 5] + 0xA);
 	int d = char_dist_to_front();
 
@@ -425,6 +440,7 @@ static void mirror_kid(void)
 // 1000:541C: the kid's reflection in a mirror.
 static void obj_add_mirror(void)
 {
+	POP_DRAW_TAG("obj_add_mirror");
 	if (flag_449a == -1) {
 		// 1000:548E: the shadow steps out of the mirror (level 4): the
 		// guard record becomes the reflection; state work, done in the
@@ -458,6 +474,7 @@ static void obj_add_mirror(void)
 // over the floor and its foreground again (1000:9135 / 91BF).
 static void obj_add_mob(const uint8_t *m)
 {
+	POP_DRAW_TAG("obj_add_mob");
 	unsigned y = m[1], room = m[2];
 	int row, row2, col, t;
 	obj_t *o;
@@ -528,6 +545,7 @@ static int obj_after(int b, int a)
 // state): the object into the sprite list, peeled.
 static void queue_object(int i)
 {
+	POP_DRAW_TAG("queue_object");
 	const obj_t *o = &objs[i];
 	int type = o->type;
 	int mode = 0x10;
@@ -574,6 +592,7 @@ static int norder;
 
 static void queue_tile_objects(int tile)
 {
+	POP_DRAW_TAG("queue_tile_objects");
 	int i, swapped;
 
 	if (nobjs == 0)
@@ -608,6 +627,7 @@ static void queue_tile_objects(int tile)
 // 0xDA, the slot entry at +0x36A) then the full (0xD9, at +0x366).
 void hud_kid_draw(int max, int hp)
 {
+	POP_DRAW_TAG("hud_kid_draw");
 	int i;
 
 	for (i = hp; i < max; ++i)
@@ -619,6 +639,7 @@ void hud_kid_draw(int max, int hp)
 // 1000:1314: the guard's, bottom right, for a guard that shows them.
 void hud_hitpoints_draw(int max, int hp)
 {
+	POP_DRAW_TAG("hud_hitpoints_draw");
 	int id = (int8_t) Guard.charid, i;
 
 	if (id == 4 || id == 0x18 || (id == 1 && current_level != 0xC))
@@ -632,6 +653,7 @@ void hud_hitpoints_draw(int max, int hp)
 // 1000:13C6: on a change, and the last point blinking with the clock.
 static void hud_13c6(void)
 {
+	POP_DRAW_TAG("hud_13c6");
 	if (kid_hp_delta != 0)
 		hud_kid_draw(kid_hp_max, kid_hp);
 	if (kid_hp == 1 && current_level != 0xF) {
@@ -655,6 +677,7 @@ static void hud_13c6(void)
 // 1000:C39E: the mirror, the kid, the guard; the clip reset; the hit points.
 static void objects_c39e(void)
 {
+	POP_DRAW_TAG("objects_c39e");
 	obj_add_mirror();
 	if (Kid.room != 0 && (int8_t) Kid.room == drawn_room)
 		obj_add_character(0);
@@ -669,6 +692,7 @@ static void objects_c39e(void)
 
 void pop_render_frame(void)
 {
+	POP_DRAW_TAG("pop_render_frame");
 	int i;
 
 	// 1000:0AA3: the list counts cleared; 1000:BBC4: the falling floors
@@ -726,10 +750,11 @@ void pop_render_cutscene_frame(void (*extras)(void))
 	pop_list_flush(POP_LIST_FORE);
 }
 
-void pop_render_room(void)
+void pop_render_room(int clear)
 {
+	POP_DRAW_TAG("pop_render_room");
 	room_changed_4f86 = 0;                      // 1000:4FF3
-	pop_room_draw(drawn_room);
+	pop_room_draw(drawn_room, clear);
 	if (blind_4eb2 != 0) {
 		room_change_delay_5d9a = 2;             // 1000:5163: nothing else
 		return;

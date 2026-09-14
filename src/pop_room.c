@@ -28,6 +28,7 @@ uint16_t pop_dac[256];
 
 void pop_level_load(int n)
 {
+	POP_DRAW_TAG("pop_level_load");
 	const uint8_t *b = pop_level_data[n];
 	pop_level_t *L = &pop_level;
 	int r, i;
@@ -94,6 +95,7 @@ static uint8_t patch_enabled[8];
 
 void pop_level_slots(void)
 {
+	POP_DRAW_TAG("pop_level_slots");
 	const pop_level_t *L = &pop_level;
 	int k, i;
 
@@ -201,6 +203,7 @@ static int s8(int v)
 // door-state remaps of types 6 and 15.
 static void draw_tile_get(int def, int row, int col, int room, int *type, int *mod)
 {
+	POP_DRAW_TAG("draw_tile_get");
 	int t, m;
 
 	if (col == -1) {
@@ -249,6 +252,7 @@ static int a606(void)
 
 static void a626(void)
 {
+	POP_DRAW_TAG("a626");
 	int bt = below_t[c.col], bm = below_m[c.col];
 	int img, slot;
 
@@ -269,6 +273,7 @@ static void a626(void)
 
 static void a5c6(void)
 {
+	POP_DRAW_TAG("a5c6");
 	if (a606()) {
 		a626();
 		if (tt(c.ltype)[4] != 0)
@@ -278,6 +283,7 @@ static void a5c6(void)
 
 static void a69d(void)
 {
+	POP_DRAW_TAG("a69d");
 	int bt = below_t[c.col], bm = below_m[c.col];
 
 	if ((c.type == 0 || c.type == 9 || c.type == 0xC) && bt == 4) {
@@ -290,6 +296,7 @@ static void a69d(void)
 
 static void a736(void)
 {
+	POP_DRAW_TAG("a736");
 	int lt = c.ltype, lm = c.lmod;
 	int img;
 
@@ -358,6 +365,7 @@ static int b0c2(int m)
 
 static void b85a(void)
 {
+	POP_DRAW_TAG("b85a");
 	int m = c.lmod > 0xBC ? 0xBC : c.lmod;
 
 	c.v507c = c.y2 - 0x3E;
@@ -369,6 +377,7 @@ static void b85a(void)
 // (draw_tile_foreground's first test).
 static void b98a(void)
 {
+	POP_DRAW_TAG("b98a");
 	int y;
 
 	b85a();
@@ -386,6 +395,7 @@ static void ab5a(void);
 
 static void b883(void)
 {
+	POP_DRAW_TAG("b883");
 	int y, k;
 
 	b85a();
@@ -414,6 +424,7 @@ static void b883(void)
 
 static void bdf5(void)
 {
+	POP_DRAW_TAG("bdf5");
 	int y = c.y, y3 = y - 0xD, yy;
 
 	add(POP_LIST_BACK, 0, y3, 0, c.xh + 1, 99, 6);
@@ -431,6 +442,7 @@ static void bdf5(void)
 
 static void a981(void)
 {
+	POP_DRAW_TAG("a981");
 	int lt = c.ltype, lm = c.lmod;
 
 	if (lt == 2) {
@@ -449,6 +461,7 @@ static void a981(void)
 
 static void afde(int a, int b, int piece)
 {
+	POP_DRAW_TAG("afde");
 	int img = (piece % 2) ? 0xF : 0xE;
 	int xlo = 0;
 	int xh = c.xh + ((piece == 2 || piece == 3) ? 1 : 0);
@@ -462,6 +475,7 @@ static void afde(int a, int b, int piece)
 
 static void b05a(int a, int piece)
 {
+	POP_DRAW_TAG("b05a");
 	int img = (piece % 2) ? 0x11 : 0x10;
 	int xlo = piece < 2 ? 0x18 : a - 3;
 	int xh = c.xh + (piece > 1 ? 1 : 0);
@@ -477,6 +491,7 @@ static uint8_t wall[3][4][11];
 
 static void wall_init(int room)
 {
+	POP_DRAW_TAG("wall_init");
 	int row, g, i;
 
 	uint32_t saved = rng_seed;          // 1000:1905: the seed is put back at the end (1000:19AC)
@@ -509,6 +524,7 @@ static void wall_init(int room)
 // the dungeon pattern is slot-7 pieces picked by the seeded rand.
 static void c7a3(int fore, int full)
 {
+	POP_DRAW_TAG("c7a3");
 	int saved = hook_list;
 	int list = fore ? POP_LIST_FORE : POP_LIST_BACK;
 	int i6, i7, i8, i9, m;
@@ -590,16 +606,17 @@ static void c7a3(int fore, int full)
 
 static void aa3d(int force)
 {
+	POP_DRAW_TAG("aa3d");
 	int t = c.type, m = c.mod;
 	int img = 0, slot = 6, mode = 0;
 
-	if (t == 0xC) {
-		mode = 2;
-	} else if (t == 0x14) {
+	if (t == 0x14) {
 		if (!pop_level.palace)
 			img = pop_wall_lower[m & 0x7F];
 		slot = 7;
 	} else {
+		if (t == 0xC)
+			mode = 2;                       // the tapestry top's lower piece OR-ed
 		img = tt(t)[8];
 	}
 	// the row above's lower piece goes to the front list too (1000:A38D)
@@ -611,6 +628,7 @@ static void aa3d(int force)
 
 static void ab04(void)
 {
+	POP_DRAW_TAG("ab04");
 	if (c.type == 0xB) {
 		int img = pop_loose_front[b0c2(c.mod)];
 
@@ -621,6 +639,7 @@ static void ab04(void)
 
 static void ab5a(void)
 {
+	POP_DRAW_TAG("ab5a");
 	int t = c.type, y = c.y, img;
 
 	if (c.ltype == 0x1A && t == 0xC) {
@@ -638,6 +657,7 @@ static void ab5a(void)
 
 static void abf7(void)
 {
+	POP_DRAW_TAG("abf7");
 	int t = c.type, m = c.mod;
 
 	if (t == 2) {
@@ -672,6 +692,7 @@ static void abf7(void)
 
 static void ade1(void)
 {
+	POP_DRAW_TAG("ade1");
 	int t = c.type, m = c.mod, img, x, y;
 
 	// the kid in the gate to the left, not in the room to the right
@@ -708,7 +729,7 @@ static void ade1(void)
 	if (t == 0xA) {
 		if (pop_level.palace)
 			img += 2;
-		add(POP_LIST_FORE, 6, y, 0, x, img, 1);
+		add(POP_LIST_FORE, 0x10, y, 6, x, img, 1);   // 1000:AFD1: x_lo 6, slot 1, masked
 	} else if ((t == 3 && !pop_level.palace) || (t > 0x1A && t < 0x1E)) {
 		add(POP_LIST_FORE, 0, y, 0, x, img, 6);
 	} else {
@@ -719,6 +740,7 @@ static void ade1(void)
 // tile_draw_all 1000:A293 / tile_draw_top_row 1000:A2BE
 static void draw_tile(int top_row)
 {
+	POP_DRAW_TAG("draw_tile");
 	a5c6();
 	a69d();
 	a736();
@@ -736,6 +758,7 @@ static void draw_tile(int top_row)
 // row_below_cache 1000:A52C
 static void row_below(int row, int room)
 {
+	POP_DRAW_TAG("row_below");
 	const pop_level_t *L = &pop_level;
 	int r, rl, brow, i, t, m;
 
@@ -763,6 +786,7 @@ static void row_below(int row, int room)
 
 static void context(int row, int col, int room, int y, int y2)
 {
+	POP_DRAW_TAG("context");
 	int def = row == 2 ? 1 : 0x14;
 
 	c.row = row;
@@ -777,6 +801,7 @@ static void context(int row, int col, int room, int y, int y2)
 
 static void left_cache(int left)
 {
+	POP_DRAW_TAG("left_cache");
 	int r, t, m;
 
 	for (r = 0; r < 3; ++r) {
@@ -795,6 +820,7 @@ void (*pop_room_objects_hook)(int tile);
 
 static void objects(int tile)
 {
+	POP_DRAW_TAG("objects");
 	if (pop_room_objects_hook)
 		pop_room_objects_hook(tile);
 }
@@ -802,12 +828,14 @@ static void objects(int tile)
 // 1000:BC97: a black rectangle the tile's width, h tall, above its bottom.
 static void bc97(int h)
 {
+	POP_DRAW_TAG("bc97");
 	pop_list_add_rect(POP_LIST_BACK, 0, 4, h, c.y2, c.xh);
 }
 
 // 1000:C014: the pieces of a tile a character stands in, drawn over him.
 static void c014(void)
 {
+	POP_DRAW_TAG("c014");
 	a736();
 	a981();
 	ab5a();
@@ -822,6 +850,7 @@ static void c014(void)
 // are drawn with this one's ([3680] = 0xFF).
 static void bf81(void)
 {
+	POP_DRAW_TAG("bf81");
 	if (c.ltype == 0) {
 		hook_list = POP_LIST_SPRITE;
 		c014();
@@ -848,6 +877,7 @@ static void bf81(void)
 // read the error strings around them, which the port does not carry.
 static void bf06(void)
 {
+	POP_DRAW_TAG("bf06");
 	if (c.ltype != 0)
 		return;
 	if (c.type == 1 || c.type == 3 || c.type == 5 || c.type == 0x13) {
@@ -866,6 +896,7 @@ static void bf06(void)
 // 1000:A2DD: the marked pieces of a tile.
 static void a2dd(int tile)
 {
+	POP_DRAW_TAG("a2dd");
 	if (redraw_flags[tile]) {
 		--redraw_flags[tile];
 		bc97((int8_t) redraw_timers[tile]);
@@ -901,6 +932,7 @@ static void a2dd(int tile)
 // 1000:A38D: a marked tile of the row above.
 static void a38d(int col)
 {
+	POP_DRAW_TAG("a38d");
 	if (redraw_tiles_neg[col]) {
 		--redraw_tiles_neg[col];
 		bc97(3);
@@ -915,6 +947,7 @@ static void a38d(int col)
 
 static void scan(int room, int full)
 {
+	POP_DRAW_TAG("scan");
 	const pop_level_t *L = &pop_level;
 	int left = L->links[room][0], up = L->links[room][2], down = L->links[room][3];
 	int row, col;
@@ -967,6 +1000,7 @@ static void scan(int room, int full)
 // 1000:9507
 void pop_room_marks_clear(void)
 {
+	POP_DRAW_TAG("pop_room_marks_clear");
 	memset(redraw_tiles, 0, 30);
 	memset(redraw_flags, 0, 30);
 	memset(redraw_timers, 0, 30);
@@ -983,11 +1017,13 @@ void pop_room_marks_clear(void)
 // the marks cleared, the lists drawn. The peels of the page before are
 // void (the original puts them back onto the cleared page and paints
 // the room over them).
-void pop_room_draw(int room)
+void pop_room_draw(int room, int clear)
 {
+	POP_DRAW_TAG("pop_room_draw");
 	pop_list_clear();
 	pop_peel_drop();
-	pop_canvas_clear(POP_PLAY_H);
+	if (clear)
+		pop_canvas_clear(POP_PLAY_H);           // 1000:4FF3(1): 1CC8:3790(0, DS:1098)
 	if (blind_4eb2 != 0)
 		return;                                 // 1000:4FF3: only the clear
 	if (pop_level.palace)
@@ -1002,5 +1038,6 @@ void pop_room_draw(int room)
 // 1000:BBD2
 void pop_room_scan_marked(int room)
 {
+	POP_DRAW_TAG("pop_room_scan_marked");
 	scan(room, 0);
 }

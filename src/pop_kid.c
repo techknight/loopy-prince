@@ -2209,15 +2209,15 @@ void room_redraw_0aa3(void)
 			drawn_room = next_room_request;
 			// 1000:18FE on the palace levels (the wall shades, in
 			// pop_room_draw), then 1000:4FF3(1)
-			pop_render_room();
+			pop_render_room(1);
 		} else if (need_redraw_4e06 != 0) {
 			need_redraw_4e06 = 0;
-			pop_render_room();                  // 1000:4FF3(0)
+			pop_render_room(0);                 // 1000:4FF3(0): no clear, the tiles cover
 		} else {
 			pop_render_frame();                 // 1000:BBC4 / BCB7
 		}
 	} else {
-		pop_render_room();                      // 1000:4FF3(0)
+		pop_render_room(0);                     // 1000:4FF3(0)
 		redraw_all_4ed2 = 0;
 	}
 	play_pending_sound_14bf();                  // 1000:14BF

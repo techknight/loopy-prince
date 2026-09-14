@@ -28,7 +28,7 @@ static void Compose(void)
 {
 	int i;
 
-	pop_room_draw(room_no);                 // into the framebuffer itself
+	pop_room_draw(room_no, 1);                 // into the framebuffer itself
 	LP_FbTouchAll();
 	// The DAC as the game set it, into the Loopy's palette (RGB555).
 	for (i = 0; i < 256; ++i)

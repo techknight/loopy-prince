@@ -181,7 +181,7 @@ static int Rooms(int level, const char *out)
 	pop_level_load(level);
 	pop_level_slots();
 	for (r = 1; r <= pop_level.rooms; ++r) {
-		pop_room_draw(r);
+		pop_room_draw(r, 1);
 		fwrite(pop_canvas, 1, sizeof pop_canvas, fh);
 	}
 	fclose(fh);

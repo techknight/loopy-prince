@@ -291,6 +291,12 @@ int Trace(int level, int frames, const char *keyfile, const char *seed, const ch
 		return 1;
 	rng_seeded = 1;
 	cheats = 1;                                 // "prince improved N", as the recordings run
+	{
+		extern int pop_blit_debug;
+		const char *b = getenv("POP_TRACE_BLITS");
+
+		pop_blit_debug = b != NULL && *b != '0';
+	}
 	pop_cutscene_skip = 1;                      // the recordings begin after the cutscene
 	start_level_arg = level;
 	pop_game_new(level);
@@ -327,6 +333,8 @@ int Trace(int level, int frames, const char *keyfile, const char *seed, const ch
 		pop_render_debug = (f == frames && frame_out != NULL);
 		// 1000:5176: the frame's period, from the sword's state at its start
 		clock_ticks += Kid.sword == 2 ? 6u : 5u;
+		if (getenv("POP_TRACE_BLITS"))
+			fprintf(stderr, "== frame %d\n", f);
 		pop_level_frame();
 		e = pop_level_exit();
 		if (e == 1) {

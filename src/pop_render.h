@@ -18,7 +18,7 @@
 // 1000:4FF3: the room afresh (pop_room_draw), then this frame's objects
 // over it; clears the room-changed flag and sets the change delay as the
 // original does.
-void pop_render_room(void);
+void pop_render_room(int clear);        // 1000:4FF3(clear)
 
 // 1000:0AA3's frame: the objects, the marked tiles, the peels, the flush.
 void pop_render_frame(void);

@@ -41,6 +41,15 @@
 
 extern uint8_t pop_canvas[POP_SCREEN_W * POP_SCREEN_H];
 
+// The host's blit log (POP_TRACE_BLITS=1) names the routine each blit
+// came from: the drawers set the tag on entry.
+#ifdef POP_HOST
+extern const char *pop_draw_tag;
+#define POP_DRAW_TAG(name) (pop_draw_tag = (name))
+#else
+#define POP_DRAW_TAG(name) ((void) 0)
+#endif
+
 // Called with every canvas rectangle a draw changed (canvas columns),
 // when set: the backend's dirty-band bookkeeping.
 extern void (*pop_canvas_touch)(int x, int y, int w, int h);
@@ -83,6 +92,9 @@ typedef struct {
 	int16_t x, y;
 	uint8_t slot, image, mode;
 	uint8_t rect;           // a filled rectangle: x, y its top-left, image its width, slot its height, mode its colour
+#ifdef POP_HOST
+	const char *tag;        // the drawer that queued it (the blit log)
+#endif
 } pop_draw_t;
 
 #define POP_LIST_BACK   0
