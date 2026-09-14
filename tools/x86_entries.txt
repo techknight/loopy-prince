@@ -1,0 +1,37 @@
+# Entry points for tools/ghidra/SeedEntries.java (SEG:OFF [name]); the
+# MZ loader already seeds the header entry. Addresses are as Ghidra prints
+# them after the MZ loader relocates the image (see notes/docs/disasm.md).
+1000:0000 main          # called from the C runtime entry (1cc8:8eac) with argc, argv, envp
+!data 2ba3:0000         # DGROUP (the program's segment 0x1BA3 + the loader base 0x1000): volatile from here
+
+# The DAT resource module (notes/docs/dat.md, R1) and its C callers
+1cc8:8aa5 dat_lookup          # AX=id -> CF, AL=checksum, CX=size, file at the body
+1cc8:8b41 dat_read_verify     # DS:SI buffer, CX size, DL checksum
+1cc8:8b78 dat_open_handle     # open the record's path; close others on the same drive
+1cc8:8840 dat_load            # AX=id -> DX:AX far buffer (_fmalloc)
+1cc8:8a32 dat_load_into       # into the caller's buffer, size capped
+1cc8:8a68 dat_size            # AX=id -> CX
+1cc8:8a7e dat_error           # close, call the disk callback at DS:3500, retry
+1cc8:88da dat_read_index      # open, read the 6-byte header, allocate index_len+0x52, read the index to +0x52
+1cc8:0ef7 dat_build_record
+1cc8:0f56 dat_open            # -> record; links it as the list head at DS:3504
+1cc8:87f4 dat_close
+1cc8:8c9b fmalloc             # C runtime far heap
+1cc8:8c5a ffree
+1cc8:8e50 nmalloc
+1cc8:97aa sprintf
+1cc8:989c strcmp
+1cc8:9136 open                # C runtime open()
+1cc8:92da read
+1cc8:93b8 write
+1cc8:9116 close
+1000:213a disk_prompt         # the disk callback: "Prince of Persia Disk %s"
+1000:21c6 disk_name           # which disk a file lives on (tables DS:0582, 05B4, 057C)
+1000:1f13 save_game           # PRINCE.SAV (R17)
+1000:1ff3 load_game
+1000:0c63 load_sounds_a       # sound archives by configuration; resources 10000+n into DS:5084
+1000:0d7b load_sounds_b
+1000:0e70 load_level          # level tables, image sets, guard archive, palette (R2, R3)
+1000:152d load_chtab          # open archive, 1cc8:104a, store at DS:4534+2*slot
+1cc8:7392 timer_install       # PIT/INT 8 callback service (R4 lead)
+1cc8:743b timer_remove
