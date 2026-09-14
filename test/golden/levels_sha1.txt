@@ -1,0 +1,2 @@
+# SHA-1 over the level records (tools/pop_levels.py)
+levels 1c8e3cf1e52e8e526007fcf8e04aa4aaba02b15e (16 levels, rooms 25,24,25,24,25,25,25,25,25,25,21,25,25,25,7,9)

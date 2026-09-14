@@ -57,3 +57,19 @@
 1cc8:7b4f dac_write           # out 3C8h start, 3C9h rgb x count
 1cc8:7ba5 dac_write_one
 1cc8:ae7e frealloc_trim       # C runtime far-heap block shrink
+
+# Levels (notes/docs/levels.md, R3)
+1000:1027 load_level_data     # levels.dat resource 2000+level into DS:5174
+1000:ba03 level_fixup_all     # every room's tiles through 1000:ba5a
+1000:ba5a level_fixup_tile
+1000:bed8 room_select         # [677a] tiles, [6178] modifiers of the room
+1000:71a5 room_normalise_pos  # col/row out of range -> neighbour room via links
+1000:a101 room_neighbours     # [4eb0] L [4ebe] R [4e90] U [4e94] D and diagonals
+1000:3f86 room_change_dir     # 0 left 1 right 2 up 3 down
+1000:4e1b level_start_pos
+1000:3c12 guard_init_room
+1000:02fe game_init_data      # door tables, PRINCE.DAT 10/20, chtabs 0/1, kid/title sets
+1000:0540 chtab_load_named    # bank mask, base id, archive name
+1000:15bf level_extra_images  # per-level patches into the room set (1cc8:12e8, base 1200)
+1000:1314 hud_hitpoints_draw  # 1cc8:3a74 with slot-5 images at y 0xc2, x 314-7i
+1cc8:3a74 image_draw          # (?, ?, y, x, image lo, image hi, mode)
