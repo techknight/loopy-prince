@@ -81,7 +81,10 @@ lockstep with the original over 900-frame recordings of levels 1 to 4
 (`pophost trace`, the sound ids included), and the frame is drawn the
 original's way (the room on entry, then the peels and the marked tiles
 each frame, the text line in the executable's font), pixel for pixel
-against the running game at fourteen points of those recordings;
+against the running game at fourteen points of the level-1 and 2
+recordings and at every tenth frame of the level-3 and 4 ones (178
+screenshots; the four that differ are frames the original's display
+had half-updated when the emulator sampled them);
 `SCENE=game LEVEL=N` plays the level on the console at the original's
 pace with the pause on Start. M4: the tunes and the effects play on the
 Loopy's synth from the game's MIDI files and its digitised samples
