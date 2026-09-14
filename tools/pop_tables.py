@@ -52,6 +52,7 @@ TABLES = {
     'chomper_y':        (0x2866, 6, 'u8', 'frame -> y offset', '1000:ABF7'),
     'chomper_fore':     (0x286C, 6, 'u8', 'frame -> foreground image', '1000:ADE1'),
     'spikes_back':      (0x2872, 10, 'u8', 'spikes state -> image (ABF7)', '1000:ABF7'),
+    'climb_ledge_img':  (0x297C, 16, 'u16', 'kid frame 0x89..0x90 (climbing) -> the ledge image drawn over him: the word table at DS:286A indexed by the frame, whose only entries used lie here between the error strings', '1000:BF06, 1000:52C5'),
     'spikes_left':      (0x287C, 10, 'u8', 'spikes state -> image (A981)', '1000:A981'),
     'spikes_fore':      (0x2886, 10, 'u8', 'spikes state -> foreground image (ADE1)', '1000:ADE1'),
     'gate_frames':      (0x2890, 8, 'u8', 'open gate bars frame (A69D)', '1000:A69D'),

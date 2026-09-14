@@ -44,11 +44,18 @@ void pop_level_load(int n);
 void pop_level_slots(void);
 extern uint16_t pop_dac[256];
 
-// Compose room r of the loaded level into pop_canvas (static: objects at
-// their loaded states, no characters). The hook, when set, is called
-// between the back and the front lists: pop_render.c draws the sprites
-// there (the original's list order: back, sprites, front).
+// Compose room r of the loaded level into pop_canvas as 1000:4FF3 draws
+// it afresh (static: objects at their loaded states, no characters): the
+// play area cleared, every tile queued, the redraw marks cleared
+// (1000:9507), the lists flushed.
 void pop_room_draw(int r);
-extern void (*pop_room_sprites_hook)(void);
+
+// The tile scan of a frame (1000:BBD2): the marked tiles' pieces into
+// the lists, each mark consumed, with the objects hook (1000:C033) called
+// for the objects of no tile, of each tile as it is reached, and of the
+// row above, in that order.
+void pop_room_scan_marked(int r);
+extern void (*pop_room_objects_hook)(int tile);
+void pop_room_marks_clear(void);        // 1000:9507
 
 #endif

@@ -61,13 +61,11 @@ static void Palette(void)
 		LP_PalSet(0, pop_dac[flash_colour & 0xFF]);
 }
 
+// The frame's picture is already in the framebuffer (the core draws
+// into it as the original draws into its page, pop_render.c, and every
+// changed rectangle went through LP_FbTouch); publish it.
 static void Show(void)
 {
-	uint8_t *fb = LP_Fb();
-
-	pop_render_frame();
-	memcpy(fb, pop_canvas, POP_SCREEN_W * POP_SCREEN_H);
-	LP_FbTouchAll();
 	Palette();
 	LP_Present();
 }
@@ -76,6 +74,7 @@ int LP_SceneGame(void)
 {
 	int level = LP_LEVEL;
 
+	pop_canvas_touch = LP_FbTouch;
 	start_level_arg = level;
 	pop_game_new(level);
 	Show();

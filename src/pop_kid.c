@@ -18,6 +18,7 @@
 #include "pop_todo.h"
 #include "pop_draw.h"
 #include "pop_objects.h"
+#include "pop_render.h"
 
 // ---------------------------------------------------------------------------
 // Animated tiles (the parts the kid's routines need)
@@ -2153,17 +2154,17 @@ void room_redraw_0aa3(void)
 	if (redraw_all_4ed2 == 0) {
 		if (room_changed_4f86 != 0) {
 			drawn_room = next_room_request;
-			// 1000:18FE on the palace levels (the wall shades), then 1000:4FF3(1)
-			room_changed_4f86 = 0;              // 1000:4FF3
-			room_change_delay_5d9a = 2;
+			// 1000:18FE on the palace levels (the wall shades, in
+			// pop_room_draw), then 1000:4FF3(1)
+			pop_render_room();
 		} else if (need_redraw_4e06 != 0) {
 			need_redraw_4e06 = 0;
-			room_changed_4f86 = 0;
-			room_change_delay_5d9a = 2;
+			pop_render_room();                  // 1000:4FF3(0)
+		} else {
+			pop_render_frame();                 // 1000:BBC4 / BCB7
 		}
 	} else {
-		room_changed_4f86 = 0;
-		room_change_delay_5d9a = 2;
+		pop_render_room();                      // 1000:4FF3(0)
 		redraw_all_4ed2 = 0;
 	}
 	play_pending_sound_14bf();                  // 1000:14BF

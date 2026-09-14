@@ -4,8 +4,10 @@
 //
 // See pop_render.h. The object list and its drawing are the original's
 // (1000:C49C, C537, C033, C0AA, C108, C196, C33C; the characters' entries
-// from 1000:C404 / C438 with 8385's clipping, the sword 88F8, the blood
-// 882E, the mirror 541C, the falling floors 9DE2 / 9EDB), cited inline.
+// from 1000:C404 / C438 with 51F6 / 52C5's marks and 8385's clipping, the
+// sword 88F8, the blood 882E, the mirror 541C, the falling floors 9DE2 /
+// 9EDB), the frame's flush 1000:BCB7, the hit points 1000:13C6; cited
+// inline.
 //
 
 #include <string.h>
@@ -42,7 +44,6 @@ typedef struct {
 #define OBJ_MAX 50
 static obj_t objs[OBJ_MAX];
 static int nobjs;                        // [44AC]
-static uint8_t obj_tile_mark[30];        // [3680]: a tile with objects
 static int8_t obj_tile;                  // [451C]
 
 // 1000:7664: a 320-grid x as (x / 8, x % 8) with the sign kept on the
@@ -65,7 +66,7 @@ static void obj_mark(int i)
 {
 	objs[i].tile = (uint8_t) obj_tile;
 	if ((uint8_t) obj_tile < 0x1E)
-		obj_tile_mark[obj_tile] = 1;
+		obj_tiles_3680[obj_tile] = 1;
 }
 
 // 1000:C49C: the drawn character as an object.
@@ -74,7 +75,7 @@ static void obj_add_char(int type)
 	obj_t *o;
 
 	if (nobjs >= OBJ_MAX)
-		return;                                 // 1CC8:0C40 "Objects Overflow" in the original
+		return;                                 // 1CC8:0C40 "ObjTable Overflow" in the original
 	o = &objs[nobjs];
 	o->type = (uint8_t) type;
 	split_x(&o->xhi, &o->xlo, char_x2);
@@ -102,6 +103,43 @@ static int tile_index_of(int row, int col)
 	return i < 0 ? 0x1E : i;
 }
 
+// 1000:7234: the same with the row above kept negative (-(col + 1)), for
+// the marks.
+static int tile_index_7234(int row, int col)
+{
+	if (row < 3 && col < 10 && col >= 0)
+		return row < 0 ? -(col + 1) : pop_row_tilebase[row] + col;
+	return 0x1E;
+}
+
+// 1000:9135 / 9163: the marks of the pieces drawn over a character.
+static void mark_45de(int flag, int index)
+{
+	if (index < 0x1E) {
+		if (index < 0)
+			redraw_tiles_neg[-(index + 1)] = (uint8_t) flag;
+		else
+			redraw_tiles_45de[index] = (uint8_t) flag;
+	}
+}
+
+static void mark_4e18(int flag, int index)
+{
+	if (index < 0x1E) {
+		if (index < 0)
+			redraw_tiles_neg[-(index + 1)] = (uint8_t) flag;
+		else
+			redraw_tiles_4e18[index] = (uint8_t) flag;
+	}
+}
+
+// 1000:91BF
+static void mark_60ee(int flag, int index)
+{
+	if (index < 0x1E && index >= 0)
+		redraw_tiles_60ee[index] = (uint8_t) flag;
+}
+
 // 1000:8547: the tile the character's picture belongs to.
 static void char_obj_tile(void)
 {
@@ -125,6 +163,71 @@ static void char_on_button(void)
 {
 	if (tile_at_feet() == 5)
 		++Char.y;
+}
+
+// 1000:51F6: the foreground of the tiles the character covers is drawn
+// again over him each frame: a drawn sword widens the range a column on
+// its side; for the kid the range of the frame before is merged in, so
+// the tiles he left are cleaned up.
+static void mark_tiles_51f6(void)
+{
+	int top, left, right, row, col;
+
+	if (Char.sword > 1) {
+		if (Char.direction < 0) {
+			int v = char_col_left - 1;
+
+			char_col_left = (int16_t) (v < 0 ? 0 : v);
+		} else {
+			int v = char_col_right + 1;
+
+			char_col_right = (int16_t) (v > 9 ? 9 : v);
+		}
+	}
+	if (Char.charid == 0) {
+		top = char_top_row < prev_top_row_4548 ? char_top_row : prev_top_row_4548;
+		right = char_col_right > prev_col_right_4528 ? char_col_right : prev_col_right_4528;
+		left = char_col_left < prev_col_left_44c8 ? char_col_left : prev_col_left_44c8;
+	} else {
+		top = char_top_row;
+		right = char_col_right;
+		left = char_col_left;
+	}
+	for (row = top; row <= char_bottom_row; ++row)
+		for (col = left; col <= right; ++col)
+			mark_60ee(1, tile_index_7234(row, col));
+	if (Char.charid == 0) {
+		prev_top_row_4548 = char_top_row;
+		prev_col_right_4528 = char_col_right;
+		prev_col_left_44c8 = char_col_left;
+	}
+}
+
+// 1000:52C5: the frames drawn behind a tile's pieces: hanging / climbing
+// (frames 0x4E, 0x4F, 0x89..0x90, the actions 2, 3, 4, 6, and 5 with
+// frames 0x66..0x6A) mark the tiles of the character's rows for
+// 1000:BF81, the climb itself (0x89..0x90) for 1000:BF06.
+static void mark_tiles_52c5(void)
+{
+	uint8_t f = Char.frame, a = Char.action;
+	void (*mark)(int, int) = mark_45de;
+
+	if (f == 0x4E || f == 0x4F) {
+		;
+	} else if (f >= 0x89 && f <= 0x90) {
+		mark = mark_4e18;
+	} else if (a != 2 && a != 3 && a != 4 && a != 6) {
+		if (a != 5)
+			return;
+		if (f < 0x66 || f > 0x6A)
+			return;
+	}
+	for (tile_col = char_col_right; tile_col >= char_col_left; --tile_col) {
+		if (a != 2)
+			mark(1, tile_index_7234(char_bottom_row, tile_col));
+		if (char_top_row != char_bottom_row)
+			mark(1, tile_index_7234(char_top_row, tile_col));
+	}
 }
 
 // 1000:8385: the clip rectangle: behind a wall, a doortop, a mirror.
@@ -216,12 +319,6 @@ static void obj_add_blood(void)
 	obj_add_char(5);
 }
 
-// 1000:C716: the character's x from its 280-wide grid to the screen's 320.
-static int x_scale_c716(int x)
-{
-	return (int) (((long) x * 0x140) / 0x118);
-}
-
 // 1000:88F8: the sword the frame holds (DS:1824: image, dx, dy per
 // sword frame index).
 static void obj_add_sword(void)
@@ -237,7 +334,7 @@ static void obj_add_sword(void)
 	char_image = pop_sword_table[k * 3];
 	if ((int8_t) char_image == -1)
 		return;
-	char_x2 = (int16_t) x_scale_c716(char_x2);
+	char_x2 = (int16_t) pop_x_scale_c716(char_x2);
 	{
 		int dx = (int8_t) pop_sword_table[k * 3 + 1];
 
@@ -264,7 +361,8 @@ static void obj_add_character(int guard)
 	char_on_button();
 	char_extent();
 	char_obj_tile();
-	// 1000:51F6 and 52C5 mark tiles for the partial redraw: not needed
+	mark_tiles_51f6();
+	mark_tiles_52c5();
 	char_clip();
 	if (guard) {
 		if (Char.charid == 1) {
@@ -340,11 +438,13 @@ static void obj_add_mirror(void)
 	}
 }
 
-// 1000:9DE2 / 9EDB: a falling floor as an object.
+// 1000:9DE2 / 9EDB: a falling floor as an object; the tile to its right
+// (this row and the row the floor's top is in) gets its pieces drawn
+// over the floor and its foreground again (1000:9135 / 91BF).
 static void obj_add_mob(const uint8_t *m)
 {
 	unsigned y = m[1], room = m[2];
-	int row, col;
+	int row, row2, col, t;
 	obj_t *o;
 
 	if (room == (unsigned) drawn_room) {
@@ -368,7 +468,15 @@ static void obj_add_mob(const uint8_t *m)
 	col = m[0] >> 2;
 	row = y_to_row((int) y);
 	obj_tile = (int8_t) tile_index_of(row, col);
-	// 1000:9135 / 91BF mark the tiles beside it for the redraw
+	t = tile_index_7234(row, col + 1);
+	mark_45de(1, t);
+	mark_60ee(1, t);
+	row2 = y_to_row((int) y - 0x12);
+	if (row2 != row) {
+		t = tile_index_7234(row2, col + 1);
+		mark_45de(1, t);
+		mark_60ee(1, t);
+	}
 	if (nobjs >= OBJ_MAX)
 		return;
 	o = &objs[nobjs];
@@ -381,6 +489,7 @@ static void obj_add_mob(const uint8_t *m)
 	o->clip_top = 0;
 	o->clip_left = 0;
 	o->clip_right = 0x28;
+	o->direction = -1;
 	obj_mark(nobjs);
 	++nobjs;
 }
@@ -400,13 +509,55 @@ static int obj_after(int b, int a)
 	return ob->y < oa->y;
 }
 
-// 1000:C033 / C0AA: the objects of one tile, sorted, drawn.
+// 1000:C196 (with 1000:C33C's unpacking of the entry into the drawing
+// state): the object into the sprite list, peeled.
+static void queue_object(int i)
+{
+	const obj_t *o = &objs[i];
+	int type = o->type;
+	int mode = 0x10;
+	int xlo = o->xlo, xhi = o->xhi, y = o->y, image = o->image + 1, slot = o->slot;
+
+	char_direction_copy = o->direction;         // 1000:C33C
+	clip_44c0 = o->clip_top;
+	clip_427e = o->clip_bottom;
+	clip_44a0 = o->clip_left;
+	clip_44ba = o->clip_right;
+	if (type == 0 || type == 4) {
+		if ((int8_t) o->image == -1)
+			return;
+		if (counter_5080 != 0 && counter_5080 % 2 == 0)
+			goto shadow;
+		if (type == 0 && counter_5080 == 2)
+			sound_request(0x29);
+	} else if (type == 1) {
+shadow:
+		pop_list_add_sprite(1, 2, y, xlo, xhi, image, slot);
+		pop_list_add_sprite(1, 3, y, xlo + 1, xhi, image, slot);
+		return;
+	} else if (type == 3) {
+		mode = 0x10;
+		if (pop_guard_type_by_level[current_level] == 2 && Kid.direction != o->direction)
+			mode = 0x4F;                        // the skeleton's sword in white
+	} else if (type == 2 || type == 5) {
+		mode = 0x10;
+	} else if (type == 0x80) {
+		// a falling floor: its three pieces (DS:2822 / 283A / 282E by state)
+		pop_list_add_sprite(1, 0x10, y - 3, xlo, xhi, pop_loose_top[o->image] + 0, 6);
+		pop_list_add_sprite(1, 0, y, xlo, xhi, pop_loose_front[o->image] + 0, 6);
+		pop_list_add_sprite(1, 0x10, y - 1, xlo, xhi + 4, pop_loose_back[o->image] + 0, 6);
+		return;
+	} else {
+		return;
+	}
+	pop_list_add_sprite(1, mode, y, xlo, xhi, image, slot);
+}
+
+// 1000:C033 / C0AA: the objects of one tile, sorted, queued.
 static int order[OBJ_MAX];
 static int norder;
 
-static void draw_object(int i);
-
-static void draw_tile_objects(int tile)
+static void queue_tile_objects(int tile)
 {
 	int i, swapped;
 
@@ -431,93 +582,23 @@ static void draw_tile_objects(int tile)
 		}
 	} while (swapped);
 	for (i = 0; i < norder; ++i)
-		draw_object(order[i]);
-}
-
-// The sprite blit with the entry's clip rectangle and direction
-// (list_add_sprite 1000:B206 / list_draw_sprite 1000:B4D8).
-static void sprite(int mode, int y, int xlo, int xhi, int image, int slot, int direction, const obj_t *o)
-{
-	const pop_set_t *set = pop_slots[slot].set;
-	const pop_image_t *img;
-	int x = xhi * 8 + xlo;
-	int flip = 0;
-
-	if (!set || image <= 0 || image > set->count)
-		return;
-	img = &set->img[image - 1];
-	if (img->h == 0)
-		return;
-	if (direction == 0 && pop_slot_faces_left[slot]) {
-		flip = 1;                               // list_add_sprite: mode |= 0x80
-		if (set->flip)
-			img = &set->flip[image - 1];
-	}
-	if (pop_slot_faces_left[slot]) {
-		pop_clip_set(o->clip_left, o->clip_top, o->clip_right, o->clip_bottom);   // 1CC8:35AE
-		if (slot != 0)
-			x = x_scale_c716(x);
-	}
-	if (flip)
-		x -= img->w;                            // the flipped image hangs left of x
-	pop_blit(mode, x, y - img->h + 1, img, pop_slots[slot].bank);
-	pop_clip_reset();                           // 1CC8:3614
-}
-
-// 1000:C196 (with 1000:C33C's unpacking of the entry)
-static void draw_object(int i)
-{
-	const obj_t *o = &objs[i];
-	int type = o->type;
-	int mode = 0x10;
-	int xlo = o->xlo, xhi = o->xhi, y = o->y, image = o->image + 1, slot = o->slot;
-
-	if (type == 0 || type == 4) {
-		if ((int8_t) o->image == -1)
-			return;
-		if (counter_5080 != 0 && counter_5080 % 2 == 0)
-			goto shadow;
-		if (type == 0 && counter_5080 == 2)
-			sound_request(0x29);
-	} else if (type == 1) {
-shadow:
-		sprite(2, y, xlo, xhi, image, slot, o->direction, o);
-		sprite(3, y, xlo + 1, xhi, image, slot, o->direction, o);
-		return;
-	} else if (type == 3) {
-		mode = 0x10;
-		if (pop_guard_type_by_level[current_level] == 2 && Kid.direction != o->direction)
-			mode = 0x4F;                        // the skeleton's sword in white
-	} else if (type == 2 || type == 5) {
-		mode = 0x10;
-	} else if (type == 0x80) {
-		// a falling floor: its three pieces (DS:2822 / 283A / 282E by state)
-		obj_t t = *o;
-
-		t.direction = -1;
-		sprite(0x10, y - 3, xlo, xhi, pop_loose_top[o->image] + 0, 6, -1, &t);
-		sprite(0, y, xlo, xhi, pop_loose_front[o->image] + 0, 6, -1, &t);
-		sprite(0x10, y - 1, xlo, xhi + 4, pop_loose_back[o->image] + 0, 6, -1, &t);
-		return;
-	} else {
-		return;
-	}
-	sprite(mode, y, xlo, xhi, image, slot, o->direction, o);
+		queue_object(order[i]);
 }
 
 // ---------------------------------------------------------------------------
-// The frame
+// The hit points (drawn at once, below the play area)
 // ---------------------------------------------------------------------------
 
-// 1000:12A5: the kid's hit points, bottom left (empty then full).
-static void hud_kid(int max, int hp)
+// 1000:12A5: the kid's, bottom left: the empty ones (the kid set's image
+// 0xDA, the slot entry at +0x36A) then the full (0xD9, at +0x366).
+void hud_kid_draw(int max, int hp)
 {
 	int i;
 
 	for (i = hp; i < max; ++i)
-		pop_blit(0, i * 7, 0xC2, pop_slot_image(2, 0xD8 + 1), pop_slots[2].bank);
+		pop_blit(0, i * 7, 0xC2, pop_slot_image(2, 0xDA), pop_slots[2].bank);
 	for (i = 0; i < hp; i++)
-		pop_blit(0, i * 7, 0xC2, pop_slot_image(2, 0xD9 + 1), pop_slots[2].bank);
+		pop_blit(0, i * 7, 0xC2, pop_slot_image(2, 0xD9), pop_slots[2].bank);
 }
 
 // 1000:1314: the guard's, bottom right, for a guard that shows them.
@@ -533,44 +614,76 @@ void hud_hitpoints_draw(int max, int hp)
 		pop_blit(0, 0x13A - i * 7, 0xC2, pop_slot_image(5, 1), pop_slots[5].bank);
 }
 
-static void sprites_between(void)
+// 1000:13C6: on a change, and the last point blinking with the clock.
+static void hud_13c6(void)
 {
-	int tile;
+	if (kid_hp_delta != 0)
+		hud_kid_draw(kid_hp_max, kid_hp);
+	if (kid_hp == 1 && current_level != 0xF) {
+		int b = (remaining_frames & 1) == 0;
 
-	// 1000:BBD2's tile scan runs rows 2, 1, 0 then the row above; the
-	// objects of each tile go out when its tile is reached (1000:A2DD ->
-	// C033), which the flat list order reproduces tile by tile.
-	for (tile = 20; tile < 30; ++tile)
-		draw_tile_objects(tile);
-	for (tile = 10; tile < 20; ++tile)
-		draw_tile_objects(tile);
-	for (tile = 0; tile < 10; ++tile)
-		draw_tile_objects(tile);
-	for (tile = -1; tile >= -10; --tile)
-		draw_tile_objects(tile);
-	draw_tile_objects(0x1E);
+		hud_kid_draw(b, !b);
+	}
+	if (guard_hp_delta != 0)
+		hud_hitpoints_draw(guard_hp_max, guard_hp);
+	if (guard_hp == 1) {
+		int b = (remaining_frames & 1) == 0;
+
+		hud_hitpoints_draw(b, !b);
+	}
+}
+
+// ---------------------------------------------------------------------------
+// The frame
+// ---------------------------------------------------------------------------
+
+// 1000:C39E: the mirror, the kid, the guard; the clip reset; the hit points.
+static void objects_c39e(void)
+{
+	obj_add_mirror();
+	if (Kid.room != 0 && (int8_t) Kid.room == drawn_room)
+		obj_add_character(0);
+	if (Guard.direction != NO_GUARD && (int8_t) Guard.room == drawn_room)
+		obj_add_character(1);
+	clip_44a0 = 0;                              // 1000:764F
+	clip_44c0 = 0;
+	clip_44ba = 0x140;
+	clip_427e = 0xC0;
+	hud_13c6();
 }
 
 void pop_render_frame(void)
 {
 	int i;
 
+	// 1000:0AA3: the list counts cleared; 1000:BBC4: the falling floors
+	// (9DAB), the characters (C39E), the tile scan (BBD2)
+	pop_list_clear();
 	nobjs = 0;
-	memset(obj_tile_mark, 0, sizeof obj_tile_mark);
-	// 1000:BBC4: the falling floors (9DAB), the characters (C39E: the
-	// mirror 541C, the kid C3B6, the guard C3DD)
 	for (i = 0; i < mob_count; ++i)
 		obj_add_mob(mobs[i]);
-	obj_add_mirror();
-	if (Kid.room != 0 && (int8_t) Kid.room == drawn_room)
-		obj_add_character(0);
-	if (Guard.direction != NO_GUARD && (int8_t) Guard.room == drawn_room)
-		obj_add_character(1);
-	pop_room_sprites_hook = sprites_between;
+	objects_c39e();
+	pop_room_objects_hook = queue_tile_objects;
+	pop_room_scan_marked(drawn_room);
+	pop_room_objects_hook = 0;
+	// 1000:BCB7: the peels back, then the lists
+	pop_peel_restore();
+	pop_list_flush(POP_LIST_BACK);
+	pop_list_flush(POP_LIST_SPRITE);
+	pop_list_flush(POP_LIST_FORE);
+	// The original stops with "Peels OverFlow" past 0x32 peels; the port's
+	// store is sized for far more than a frame holds, and should it ever
+	// fill, the next frame draws the room afresh (DIFFERENCES.md).
+	if (pop_peel_overflow) {
+		pop_peel_overflow = 0;
+		need_redraw_4e06 = 1;
+	}
+}
+
+void pop_render_room(void)
+{
+	room_changed_4f86 = 0;                      // 1000:4FF3
 	pop_room_draw(drawn_room);
-	pop_room_sprites_hook = 0;
-	// the hit points (1000:12A5 at the level's start, 13C6 on changes)
-	hud_kid(kid_hp_max, kid_hp);
-	if (Guard.direction != NO_GUARD)
-		hud_hitpoints_draw(guard_hp_max, guard_hp);
+	pop_render_frame();
+	room_change_delay_5d9a = 2;
 }

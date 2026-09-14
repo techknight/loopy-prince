@@ -194,8 +194,10 @@ static void row(int frame)
 }
 
 // pophost trace LEVEL FRAMES KEYS SEED ORIGINAL OUT.bin: the frame after
-// FRAMES game frames, composed and written as the palette (256 RGB555
-// words) followed by the 256x200 canvas, for tools/pop_frame_png.py.
+// FRAMES game frames (the canvas as the frames left it, drawn the
+// original's way: the room on entry, then the marked tiles and the
+// sprites each frame), written as the palette (256 RGB555 words)
+// followed by the 256x200 canvas, for tools/pop_frame_png.py.
 static const char *frame_out;
 
 static void dump_frame(void)
@@ -206,7 +208,6 @@ static void dump_frame(void)
 		perror(frame_out);
 		return;
 	}
-	pop_render_frame();
 	fwrite(pop_dac, 2, 256, fh);
 	fwrite(pop_canvas, 1, POP_SCREEN_W * POP_SCREEN_H, fh);
 	fclose(fh);

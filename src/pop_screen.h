@@ -20,6 +20,10 @@
 #define POP_SCREEN_W 256
 #define POP_SCREEN_H 200
 
+// The play surface (DS:1098, 320x192): the rows the room drawer clears
+// and paints; the hit points live in the 8 rows below it.
+#define POP_PLAY_H 192
+
 // The 4:5 column map: source column x lands at POP_DROP5_X(x) when it is
 // kept, and the columns 4, 9, 14, ... are the dropped ones.
 #define POP_DROP5_X(x) ((x) - (x) / 5)

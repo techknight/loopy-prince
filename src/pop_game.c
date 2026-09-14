@@ -16,6 +16,8 @@
 #include "pop_objects.h"
 #include "pop_vars.h"
 #include "pop_room.h"
+#include "pop_render.h"
+#include "pop_draw.h"
 #include "pop_tables.h"
 #include "pop_todo.h"
 
@@ -234,9 +236,13 @@ void pop_level_begin(int level)
 	// 1000:4F9E
 	next_room_request = (int8_t) Kid.room;
 	room_enter_1178();
+	// 1000:18FE on the palace levels (in pop_room_draw); the whole screen
+	// cleared (1CC8:3790 on DS:2A70, 320x200); the level's message; the
+	// room's first draw, 1000:4FF3(0); the kid's hit points, 1000:12A5
+	pop_canvas_clear(POP_SCREEN_H);
 	level_message_c6bc();
-	room_changed_4f86 = 0;                     // 1000:4FF3(0): the room's first draw, the flag cleared by it
-	room_change_delay_5d9a = 2;
+	pop_render_room();
+	hud_kid_draw(kid_hp_max, kid_hp);
 	// [34C8] = 5 and a spin: the frame driver's first period
 }
 

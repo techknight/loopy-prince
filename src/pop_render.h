@@ -2,26 +2,31 @@
 // Copyright (C) 2026 Derek Quenneville
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// The frame's picture from the state: the room (pop_room.c's lists),
-// the objects between its back and front pieces (the characters, the
-// sword, the blood, the falling floors, the mirror's reflection: the
-// list 1000:C49C keeps, drawn by 1000:C196 in 1000:C033's order), and
-// the hit points (1000:12A5, 1000:1314). notes/docs/render.md.
-//
-// The original redraws only the tiles that changed and the tiles the
-// objects touched (1000:0AA3 -> 4FF3 / BBC4 / BCB7 / A2DD); its picture
-// is what a full draw gives, so the port draws the whole frame from the
-// state and lets the backend's dirty bands limit what reaches the VDP.
+// The frame's picture from the state, the way the original paints it
+// (notes/docs/render.md): the objects (the characters, the sword, the
+// blood, the falling floors, the mirror's reflection: the list 1000:C49C
+// keeps) are queued into the sprite list tile by tile as the tile scan
+// 1000:BBD2 reaches their tiles, between the pieces of the tiles that
+// changed or that the characters touch (1000:A2DD's marks); then the
+// peels of the frame before are put back and the lists flushed
+// (1000:BCB7). A room change (1000:4FF3) draws the room whole first.
 //
 
 #ifndef POP_RENDER_H
 #define POP_RENDER_H
 
-// Compose the whole frame into pop_canvas.
+// 1000:4FF3: the room afresh (pop_room_draw), then this frame's objects
+// over it; clears the room-changed flag and sets the change delay as the
+// original does.
+void pop_render_room(void);
+
+// 1000:0AA3's frame: the objects, the marked tiles, the peels, the flush.
 void pop_render_frame(void);
 
 // hud_hitpoints_draw 1000:1314: the guard's hit points, as the level
-// routines call it when a guard goes (its drawing is part of the frame).
+// routines call it when a guard goes (its drawing is part of the frame);
+// 1000:12A5 the kid's, as the level's start draws them (1000:4F9E).
 void hud_hitpoints_draw(int max, int hp);
+void hud_kid_draw(int max, int hp);
 
 #endif

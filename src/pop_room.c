@@ -17,6 +17,7 @@
 #include "pop_levels.h"
 #include "pop_tables.h"
 #include "pop_gfx.h"
+#include "pop_objects.h"
 
 pop_level_t pop_level;
 uint16_t pop_dac[256];
@@ -178,11 +179,6 @@ static int s8(int v)
 
 // tile_get 1000:A3CA: a tile of a room with the out-of-room default; the
 // door-state remaps of types 6 and 15.
-static int door_state(int mod)
-{
-	return pop_level.doors2[mod] & 0x1F;        // door_state 1000:95B3
-}
-
 static void draw_tile_get(int def, int row, int col, int room, int *type, int *mod)
 {
 	int t, m;
@@ -208,14 +204,14 @@ static void draw_tile_get(int def, int row, int col, int room, int *type, int *m
 	*mod = m;
 }
 
-static void add(int list, int mode, int ybottom, int xlo, int xhi, int image, int slot)
+static int add(int list, int mode, int ybottom, int xlo, int xhi, int image, int slot)
 {
-	pop_list_add(list, mode, ybottom, xlo, xhi, image, slot);
+	return pop_list_add(list, mode, ybottom, xlo, xhi, image, slot);
 }
 
-static void hook(int mode, int ybottom, int xlo, int xhi, int image, int slot)
+static int hook(int mode, int ybottom, int xlo, int xhi, int image, int slot)
 {
-	pop_list_add(hook_list, mode, ybottom, xlo, xhi, image, slot);
+	return pop_list_add(hook_list, mode, ybottom, xlo, xhi, image, slot);
 }
 
 static int a606(void)
@@ -341,6 +337,21 @@ static void b85a(void)
 	c.v456a = c.y - c.v4ea6;
 }
 
+// draw_gate_front 1000:B98A: the gate's bars over the kid standing in it
+// (draw_tile_foreground's first test).
+static void b98a(void)
+{
+	int y;
+
+	b85a();
+	add(POP_LIST_FORE, 0x10, c.v456a - 2, 0, c.xh, 0x33, 6);
+	y = c.v456a - 0xC;
+	if (y < 0xC0) {
+		for (; y >= 0 && y > 7 && c.v507c < y - 7; y -= 8)
+			add(POP_LIST_FORE, 0x10, y, 0, c.xh, 0x34, 6);
+	}
+}
+
 static void aa3d(int force);
 static void ab04(void);
 static void ab5a(void);
@@ -441,6 +452,7 @@ static void wall_init(int room)
 	int row, g, i;
 
 	uint32_t saved = rng_seed;          // 1000:1905: the seed is put back at the end (1000:19AC)
+	uint32_t draws_saved = rng_draws;   // (the host's count of the game's draws excludes these)
 
 	rng_seed = (uint32_t) room;
 	prandom(1);
@@ -461,6 +473,7 @@ static void wall_init(int room)
 		}
 	}
 	rng_seed = saved;
+	rng_draws = draws_saved;
 }
 
 // draw_wall_pattern 1000:C7A3: the palace pattern is rectangles of the
@@ -474,6 +487,7 @@ static void c7a3(int fore, int full)
 
 	hook_list = list;
 	uint32_t seed_saved = rng_seed;     // 1000:C7D7: put back at 1000:CC6C
+	uint32_t draws_saved = rng_draws;
 
 	rng_seed = (uint32_t) (pop_level_row_base[c.row] + c.room + c.col);
 	prandom(1);
@@ -496,6 +510,7 @@ static void c7a3(int fore, int full)
 		hook(0x46, c.y2, 0, c.xh, prandom(2) + 0xF, 7);
 		hook_list = saved;
 		rng_seed = seed_saved;
+		rng_draws = draws_saved;
 		return;
 	}
 	i6 = prandom(1);
@@ -542,6 +557,7 @@ static void c7a3(int fore, int full)
 	}
 	hook_list = saved;
 	rng_seed = seed_saved;
+	rng_draws = draws_saved;
 }
 
 static void aa3d(int force)
@@ -549,7 +565,6 @@ static void aa3d(int force)
 	int t = c.type, m = c.mod;
 	int img = 0, slot = 6, mode = 0;
 
-	(void) force;
 	if (t == 0xC) {
 		mode = 2;
 	} else if (t == 0x14) {
@@ -559,7 +574,9 @@ static void aa3d(int force)
 	} else {
 		img = tt(t)[8];
 	}
-	hook(mode, c.y2, 0, c.xh, img, slot);
+	// the row above's lower piece goes to the front list too (1000:A38D)
+	if (hook(mode, c.y2, 0, c.xh, img, slot) && force)
+		add(POP_LIST_FORE, mode, c.y2, 0, c.xh, img, slot);
 	if (slot == 7)
 		c7a3(0, 0);
 }
@@ -605,7 +622,8 @@ static void abf7(void)
 			add(POP_LIST_BACK, 0x4C, c.y - 6, 4, c.xh + 1, i + 0x72, 6);
 		add(POP_LIST_BACK, 0x10, c.y - pop_chomper_y[i], 0, c.xh, pop_chomper_top[i], 6);
 	} else if (t == 0x16) {
-		// a sprite-list entry (the mirror): to read
+		// the mirror: a sprite-list entry, peeled when its state is 1
+		pop_list_add_sprite(m == 1, 0x10, c.y - 3, 0, c.xh, (m == 1) + 10, 1);
 	} else if (t == 0xA) {
 		int hi = m & 0xE0, raised = 0, colour = 12;
 
@@ -628,6 +646,12 @@ static void ade1(void)
 {
 	int t = c.type, m = c.mod, img, x, y;
 
+	// the kid in the gate to the left, not in the room to the right
+	// (1000:A1F1's row-above pass recomputes the neighbours, so the tile's
+	// own room's right link)
+	if (c.ltype == 4 && (int) Kid.curr_row == c.row && c.col - 1 == (int) Kid.curr_col
+	    && (int) Kid.room != (int) pop_level.links[c.room][1])
+		b98a();
 	if (t == 2) {
 		add(POP_LIST_FORE, 0x10, c.y - 2, 0, c.xh, pop_spikes_fore[a96c(m)], 6);
 		return;
@@ -734,28 +758,153 @@ static void left_cache(int left)
 	}
 }
 
-void (*pop_room_sprites_hook)(void);
+// ---------------------------------------------------------------------------
+// The tile scan: the room's rows 2..0 then the row above (room_draw
+// 1000:A1F1 for the whole room, 1000:BBD2 for the marked tiles)
+// ---------------------------------------------------------------------------
 
-void pop_room_draw(int room)
+void (*pop_room_objects_hook)(int tile);
+
+static void objects(int tile)
+{
+	if (pop_room_objects_hook)
+		pop_room_objects_hook(tile);
+}
+
+// 1000:BC97: a black rectangle the tile's width, h tall, above its bottom.
+static void bc97(int h)
+{
+	pop_list_add_rect(POP_LIST_BACK, 0, 4, h, c.y2, c.xh);
+}
+
+// 1000:C014: the pieces of a tile a character stands in, drawn over him.
+static void c014(void)
+{
+	a736();
+	a981();
+	ab5a();
+	abf7();
+	aa3d(0);
+	ab04();
+}
+
+// 1000:BF81: a tile whose pieces go over the character (the mark [45DE]):
+// into the sprite list when the tile to the left is empty; when the tile
+// two to the left is, into both lists and the objects of the left tile
+// are drawn with this one's ([3680] = 0xFF).
+static void bf81(void)
+{
+	if (c.ltype == 0) {
+		hook_list = POP_LIST_SPRITE;
+		c014();
+	} else if (c.type != 0 && c.col > 0) {
+		int t, m;
+
+		draw_tile_get(0, c.row, c.col - 2, c.room, &t, &m);
+		if (t == 0) {
+			hook_list = POP_LIST_SPRITE;
+			c014();
+			hook_list = POP_LIST_BACK;
+			c014();
+			obj_tiles_3680[pop_row_tilebase[c.row] + c.col] = 0xFF;
+		}
+	}
+	hook_list = POP_LIST_BACK;
+}
+
+// 1000:BF06: the ledge the kid climbs (the mark [4E18], set for frames
+// 0x89..0x90 by 1000:52C5): a floor, a button or a ledge with nothing to
+// its left draws the climbing image of the kid's frame and its lower
+// piece over him. DS:286A is indexed by the frame; only the eight words
+// for those frames exist (pop_climb_ledge_img), another frame here would
+// read the error strings around them, which the port does not carry.
+static void bf06(void)
+{
+	if (c.ltype != 0)
+		return;
+	if (c.type == 1 || c.type == 3 || c.type == 5 || c.type == 0x13) {
+		unsigned f = Kid.frame;
+		int img = (f >= 0x89 && f <= 0x90) ? pop_climb_ledge_img[f - 0x89] : 0;
+
+		pop_list_add_sprite(0, 0x10, c.y + (c.type == 5), 0, c.xh, img, 6);
+		hook_list = POP_LIST_SPRITE;
+		aa3d(0);
+		hook_list = POP_LIST_BACK;
+	} else {
+		bf81();
+	}
+}
+
+// 1000:A2DD: the marked pieces of a tile.
+static void a2dd(int tile)
+{
+	if (redraw_flags[tile]) {
+		--redraw_flags[tile];
+		bc97((int8_t) redraw_timers[tile]);
+	}
+	if (redraw_tiles[tile]) {
+		--redraw_tiles[tile];
+		draw_tile(0);
+	} else if (redraw_tiles_36a8[tile]) {
+		--redraw_tiles_36a8[tile];
+		a69d();
+		a981();
+		abf7();
+	}
+	if (redraw_tiles_45de[tile]) {
+		--redraw_tiles_45de[tile];
+		bf81();
+	} else if (redraw_tiles_4e18[tile]) {
+		--redraw_tiles_4e18[tile];
+		bf06();
+	}
+	if (obj_tiles_3680[tile]) {
+		if (obj_tiles_3680[tile] == 0xFF)
+			objects(tile - 1);
+		objects(tile);
+		obj_tiles_3680[tile] = 0;
+	}
+	if (redraw_tiles_60ee[tile]) {
+		--redraw_tiles_60ee[tile];
+		ade1();
+	}
+}
+
+// 1000:A38D: a marked tile of the row above.
+static void a38d(int col)
+{
+	if (redraw_tiles_neg[col]) {
+		--redraw_tiles_neg[col];
+		bc97(3);
+		a5c6();
+		a69d();
+		a736();
+		aa3d(1);
+		ab04();
+		ade1();
+	}
+}
+
+static void scan(int room, int full)
 {
 	const pop_level_t *L = &pop_level;
 	int left = L->links[room][0], up = L->links[room][2], down = L->links[room][3];
 	int row, col;
 
-	pop_list_clear();
 	hook_list = POP_LIST_BACK;
-	memset(pop_canvas, 0, sizeof pop_canvas);
-	if (L->palace)
-		wall_init(room);
-
 	// room_neighbours 1000:A101: the diagonal below-left.
 	diag_dl = down ? L->links[down][0] : (left ? L->links[left][3] : 0);
 	left_cache(left);
+	if (!full)
+		objects(0x1E);                          // 1000:BBD2: the objects of no tile first
 	for (row = 2; row >= 0; --row) {
 		row_below(row, room);
 		for (col = 0; col < 10; ++col) {
 			context(row, col, room, row * 63 + 62, row * 63 + 65);
-			draw_tile(0);
+			if (full)
+				draw_tile(0);
+			else
+				a2dd(pop_row_tilebase[row] + col);
 		}
 	}
 	// The room above's bottom row along the top edge.
@@ -778,10 +927,50 @@ void pop_room_draw(int room)
 	}
 	for (col = 0; col < 10; ++col) {
 		context(2, col, up, -1, 2);
-		draw_tile(1);
+		if (full)
+			draw_tile(1);
+		else
+			a38d(col);
 	}
+	if (!full)
+		objects(-1);
+}
+
+// 1000:9507
+void pop_room_marks_clear(void)
+{
+	memset(redraw_tiles, 0, 30);
+	memset(redraw_flags, 0, 30);
+	memset(redraw_timers, 0, 30);
+	memset(redraw_tiles_36a8, 0, 30);
+	memset(redraw_tiles_60ee, 0, 30);
+	memset(redraw_tiles_45de, 0, 30);
+	memset(redraw_tiles_4e18, 0, 30);
+	memset(obj_tiles_3680, 0, 30);
+	memset(redraw_tiles_neg, 0, 10);
+}
+
+// 1000:4FF3's room_draw_all 1000:A0D2 and the flush 1000:BCB7 that
+// follows it: the play area cleared (1CC8:3790), every tile queued,
+// the marks cleared, the lists drawn. The peels of the page before are
+// void (the original puts them back onto the cleared page and paints
+// the room over them).
+void pop_room_draw(int room)
+{
+	pop_list_clear();
+	pop_peel_drop();
+	pop_canvas_clear(POP_PLAY_H);
+	if (pop_level.palace)
+		wall_init(room);
+	scan(room, 1);
+	pop_room_marks_clear();
 	pop_list_flush(POP_LIST_BACK);
-	if (pop_room_sprites_hook)
-		pop_room_sprites_hook();
+	pop_list_flush(POP_LIST_SPRITE);
 	pop_list_flush(POP_LIST_FORE);
+}
+
+// 1000:BBD2
+void pop_room_scan_marked(int room)
+{
+	scan(room, 0);
 }

@@ -150,7 +150,13 @@ extern int16_t redraw_priority;         // [4518]
 extern uint8_t redraw_timers[30];       // [4E70]   1000:91DC
 extern uint8_t redraw_flags[30];        // [675C]
 extern uint8_t redraw_tiles[30];        // [4260]   1000:9191
-extern uint8_t redraw_tiles_neg[30];    // [4E62 - i - 1] for negative indices
+extern uint8_t redraw_tiles_neg[30];    // [4E62 + i] for tile index -(i + 1): the row above (1000:9191 / 9107 / 9135 / 9163; 10 used)
+extern uint8_t redraw_tiles_45de[30];   // [45DE]   1000:9135: the tile's pieces routed over the character (1000:BF81)
+extern uint8_t redraw_tiles_4e18[30];   // [4E18]   1000:9163: the ledge the kid climbs, over him (1000:BF06)
+extern uint8_t obj_tiles_3680[30];      // [3680]   1000:C537: a tile with objects (0xFF: the tile to its left too, 1000:BF81)
+extern int16_t prev_top_row_4548;       // [4548]   1000:51F6: the kid's tile range of the frame before
+extern int16_t prev_col_right_4528;     // [4528]
+extern int16_t prev_col_left_44c8;      // [44C8]
 
 // ---- the random numbers ----
 extern uint32_t rng_seed;               // [4280]: the C runtime's holdrand

@@ -18,6 +18,11 @@ extern uint8_t tile_cur_type;           // [4EBD]
 
 void tile_cur_load(int index);          // 1000:9A3E
 
+// The redraw marks the trobs and the falling floors set for the frame
+// drawer (the rest are pop_vars.h's).
+extern uint8_t redraw_tiles_36a8[30];   // [36A8] 1000:9107: the tile's animated pieces
+extern uint8_t redraw_tiles_60ee[30];   // [60EE] 1000:91BF: the tile's foreground
+
 // Doors (the level record's two 256-byte tables, [4E58] / [4E5A]).
 int door_state(int i);                  // 1000:95B3: doors2[i] & 0x1F
 int door_state_set(int v, int i);       // 1000:95CA

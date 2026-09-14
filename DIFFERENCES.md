@@ -29,10 +29,12 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
 - The original's clock is the PC timer reprogrammed to 60 Hz (19886
   counts of 1193181.67 Hz = 16.6667 ms) and a game frame is 5 of its
   ticks, 6 while the kid's sword is out (notes: frame.md). The port
-  keeps those periods from its own hardware timer (F_CPU/8 counts, so
-  a 5-tick frame is 166666.7 counts); the display shows each frame at
-  the next 60 Hz field, so a frame can appear up to 16.7 ms later than
-  it would have on a PC.
+  keeps those periods from its own 2 ms hardware tick, counted in
+  thirds (a 60 Hz tick is exactly 8 1/3 of them, a 5-tick frame 41 2/3),
+  so the long-run rate is the original's and each frame ends within
+  2 ms of where it would have; the display shows each frame at the
+  next 60 Hz field, so a frame can appear up to 16.7 ms later than it
+  would have on a PC.
 - A frame whose work takes longer than its ticks runs late and the
   next one starts its countdown afresh, as in the original (no
   catch-up). Whether any frame on the console is that slow is measured
@@ -61,4 +63,14 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
 
 ## Not confirmed
 
-- Nothing yet.
+- The picture is drawn the original's way (the room on entry, then
+  each frame the peels of the sprites put back and the marked tiles and
+  the sprites drawn again, notes: render.md) and matches it pixel for
+  pixel on the level-1 walk. Two edges are the port's own: the original
+  stops with "Peels OverFlow" past 50 peels in a frame, the port keeps
+  a 32 KB store and draws the room afresh on the next frame should it
+  ever fill; and the ledge image drawn over a climbing kid (1000:BF06)
+  is looked up only for the climbing frames 0x89..0x90, where the
+  original indexes a table whose other entries are the error strings
+  around it (a shadow climbing while the kid is in another frame would
+  read them; the port draws nothing there).

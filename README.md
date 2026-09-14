@@ -75,7 +75,15 @@ time; `SCENE=gallery` composes every room on the console with the
 original's tile drawers (dungeon and palace, with the per-level
 palettes), and every room of levels 1 and 4 matches the running game
 pixel for pixel apart from the animated things (guards, flames,
-bubbles). Next: M2, the timer, the input and the kid.
+bubbles). M2 in progress: the timer, the input, the sequence tables,
+the kid, the guards, the traps and the level flow run in lockstep with
+the original over 900-frame recordings of levels 1 and 2 (`pophost
+trace`), and the frame is drawn the original's way (the room on entry,
+then the peels and the marked tiles each frame), pixel for pixel
+against the running game on the level-1 walk; `SCENE=game LEVEL=N`
+plays the level on the console at the original's pace. Next: the
+remaining stubs (the cutscenes, the title, the save file, the pause),
+then M3's verification on more levels and M4's audio.
 
 ## Layout
 

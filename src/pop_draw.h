@@ -12,8 +12,14 @@
 // column x - x/5 (pop_emit_gfx.py, DIFFERENCES.md "Screen"), so the
 // canvas is the original's frame with every fifth column dropped.
 //
-// Hardware-free: the Loopy backend copies the canvas to its framebuffer,
-// the host harness compares it with tools/pop_room.py.
+// The canvas persists between frames as the original's page does: a
+// sprite drawn with the peel flag saves what it covers (1000:B2D4), and
+// the next frame puts the peels back first (1000:BD1A) before the marked
+// tiles and the sprites are drawn again (pop_render.c).
+//
+// Hardware-free: the Loopy backend shows the canvas as its framebuffer
+// and learns what changed through pop_canvas_touch; the host harness
+// compares the canvas with tools/pop_room.py.
 //
 
 #ifndef POP_DRAW_H
@@ -34,6 +40,14 @@
 #define POP_BLIT_COLOUR 0x40   // 1CC8:619B: the image's shape in colour (mode & 0xBF)
 
 extern uint8_t pop_canvas[POP_SCREEN_W * POP_SCREEN_H];
+
+// Called with every canvas rectangle a draw changed (canvas columns),
+// when set: the backend's dirty-band bookkeeping.
+extern void (*pop_canvas_touch)(int x, int y, int w, int h);
+
+// Rows 0..rows-1 to colour 0 (1CC8:3790 on the play surface DS:1098,
+// 320x192: the hit points below it stay).
+void pop_canvas_clear(int rows);
 
 // The image-set slots of DS:4534 (gfx.md): which set and which palette
 // bank (added to nonzero 4bpp pixels, vga_expand_4bpp 1CC8:77FC).
@@ -56,6 +70,9 @@ void pop_blit(int mode, int x, int y, const pop_image_t *img, int bank);
 void pop_clip_set(int x0, int y0, int x1, int y1);
 void pop_clip_reset(void);
 
+// 1000:C716: a character's x from its 280-wide grid to the screen's 320.
+int pop_x_scale_c716(int x);
+
 // The lists. An entry as the original keeps it: x_hi*8 + x_lo, the top y
 // (list_add_back stores y_bottom - height + 1), slot, 1-based image, mode.
 typedef struct {
@@ -64,15 +81,34 @@ typedef struct {
 	uint8_t rect;           // a filled rectangle: x, y its top-left, image its width, slot its height, mode its colour
 } pop_draw_t;
 
-#define POP_LIST_BACK 0
-#define POP_LIST_FORE 1
+#define POP_LIST_BACK   0
+#define POP_LIST_FORE   1
+#define POP_LIST_SPRITE 2
 
 void pop_list_clear(void);
-void pop_list_add(int list, int mode, int ybottom, int xlo, int xhi, int image, int slot);
+// Queue an image; returns 1 when the image index is not 0 (list_add_back's
+// result, which draw_tile_lower 1000:AA3D reads). The sprite list takes
+// the character-drawing state of the moment: the direction [4EA8] decides
+// the flip, the clip rectangle [44A0]/[44C0]/[44BA]/[427E] is copied in.
+int pop_list_add(int list, int mode, int ybottom, int xlo, int xhi, int image, int slot);
+// list_add_sprite 1000:B206 with its peel flag (1 for the objects,
+// 1000:C196; 0 for the tile pieces routed there, 1000:BF06 / BF81).
+int pop_list_add_sprite(int save, int mode, int ybottom, int xlo, int xhi, int image, int slot);
 // list_add_rect 1000:B320 -> list_draw_rect 1000:B7FC: a filled rectangle
 // of DAC colour `colour`, `w` and `h` in 8-pixel and pixel units, its
 // bottom row at ybottom, its left edge at xhi*8.
 void pop_list_add_rect(int list, int colour, int w, int h, int ybottom, int xhi);
+// Draw a list and empty it: rectangles first, then images (1000:BCB7's
+// order B3CA then B387); the sprite list in its order (list_draw_sprite
+// 1000:B4D8), peeling the flagged entries.
 void pop_list_flush(int list);
+
+// The peels: put back in reverse order (1000:BD1A), or forgotten when the
+// page is redrawn whole. pop_peel_overflow is set when the store could
+// not keep one (the original errors out at 0x32); a full redraw clears
+// the picture.
+void pop_peel_restore(void);
+void pop_peel_drop(void);
+extern int pop_peel_overflow;
 
 #endif

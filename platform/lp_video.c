@@ -27,6 +27,8 @@
 #include "lp_band.h"
 #include "lp_video.h"
 
+#include "pop_draw.h"
+
 // The 200-row frame centred in the 224-line field.
 #define PRESENT_Y ((224 - LP_FB_H) / 2)
 
@@ -35,7 +37,10 @@
 #define VRAM_PAGE_STRIDE 0x10000
 #define PAGE_SCROLLY(p)  ((p) ? 256 : 0)
 
-static uint8_t framebuffer[LP_FB_W * LP_FB_H];
+// The frame under construction is the core's canvas itself: the game
+// paints into it the original's way (peels and marked tiles, pop_draw.h)
+// and reports every changed rectangle through pop_canvas_touch.
+#define framebuffer pop_canvas
 static int back_page;
 static uint32_t frame_count;
 

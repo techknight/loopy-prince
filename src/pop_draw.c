@@ -9,9 +9,11 @@
 
 #include "pop_draw.h"
 #include "pop_tables.h"
+#include "pop_vars.h"
 
 uint8_t pop_canvas[POP_SCREEN_W * POP_SCREEN_H];
 pop_slot_t pop_slots[10];
+void (*pop_canvas_touch)(int x, int y, int w, int h);
 
 static int clip_x0, clip_y0, clip_x1 = POP_SRC_W, clip_y1 = POP_SCREEN_H;
 
@@ -29,6 +31,18 @@ void pop_clip_reset(void)
 	clip_y0 = 0;
 	clip_x1 = POP_SRC_W;
 	clip_y1 = POP_SCREEN_H;
+}
+
+static void touch(int x, int y, int w, int h)
+{
+	if (pop_canvas_touch && w > 0 && h > 0)
+		pop_canvas_touch(x, y, w, h);
+}
+
+void pop_canvas_clear(int rows)
+{
+	memset(pop_canvas, 0, (size_t) rows * POP_SCREEN_W);
+	touch(0, 0, POP_SCREEN_W, rows);
 }
 
 // Which patch groups the current level enables per slot (only slot 6 has
@@ -66,106 +80,260 @@ const pop_image_t *pop_slot_image(int slot, int index)
 	return img->h ? img : 0;
 }
 
+// The canvas column of original column x: the kept columns before it
+// (x - floor(x / 5); a dropped x gives its right neighbour's). Floor
+// division, so a column left of the screen counts the same way.
+static int drop5_x(int x)
+{
+	return x - (x >= 0 ? x / 5 : -((4 - x) / 5));
+}
+
+static int phase_of(int x)
+{
+	int p = x % 5;
+
+	return p < 0 ? p + 5 : p;
+}
+
 //
 // The blit. `x` is the original's column; the variant and the canvas
-// column follow from it. Rows outside the canvas are skipped, as the
-// VGA driver clips to its window.
+// column follow from it. The visible span is cut once: the clip
+// rectangle's original columns are canvas columns too (the kept columns
+// map one to one, in order), as the VGA driver clips to its window.
 //
 void pop_blit(int mode, int x, int y, const pop_image_t *img, int bank)
 {
-	int phase, dx, w, rowbytes, yy;
+	int dx, w, rowbytes, yy, xa, xb, ya, yb, cx0, cx1, i;
 	const uint8_t *src;
-	int colour = mode & 0xBF;
-	int bank16 = bank << 4;
+	uint8_t lut[16];
+	uint8_t colour = (uint8_t) (mode & 0xBF);
 
 	if (!img || img->h == 0)
 		return;
-	phase = x % 5;
-	if (phase < 0)
-		phase += 5;
-	dx = POP_DROP5_X(x);
-	w = img->ws[phase];
+	dx = drop5_x(x);
+	w = img->ws[phase_of(x)];
 	rowbytes = (w + 1) >> 1;
-	src = pop_gfx_blob + img->off[phase];
-	for (yy = 0; yy < img->h; ++yy, src += rowbytes) {
-		int py = y + yy;
-		uint8_t *dst;
+	src = pop_gfx_blob + img->off[phase_of(x)];
+	cx0 = drop5_x(clip_x0);
+	cx1 = drop5_x(clip_x1);
+	if (cx0 < 0)
+		cx0 = 0;
+	if (cx1 > POP_SCREEN_W)
+		cx1 = POP_SCREEN_W;
+	xa = cx0 - dx;
+	if (xa < 0)
+		xa = 0;
+	xb = cx1 - dx;
+	if (xb > w)
+		xb = w;
+	ya = y < clip_y0 ? clip_y0 : y;
+	yb = y + img->h > clip_y1 ? clip_y1 : y + img->h;
+	if (xa >= xb || ya >= yb)
+		return;
+	// the pixel values: vga_expand_4bpp 1CC8:77FC adds the bank to the
+	// nonzero pixels; a 1bpp image is a mask
+	for (i = 0; i < 16; ++i) {
+		if (img->bpp == 4)
+			lut[i] = (uint8_t) (i ? i + (bank << 4) : 0);
+		else if (img->bpp == 1)
+			lut[i] = (uint8_t) (i ? 0xFF : 0);
+		else
+			lut[i] = (uint8_t) i;
+	}
+	src += (ya - y) * rowbytes;
+#define PIX(xx) lut[((xx) & 1) ? (src[(xx) >> 1] & 0xF) : (src[(xx) >> 1] >> 4)]
+	for (yy = ya; yy < yb; ++yy, src += rowbytes) {
+		uint8_t *dst = pop_canvas + yy * POP_SCREEN_W + dx;
 		int xx;
-		int ox = x;                         // the original column of canvas column dx + xx
+		uint8_t v;
 
-		if (py < clip_y0 || py >= clip_y1)
-			continue;
-		dst = pop_canvas + py * POP_SCREEN_W;
-		for (xx = 0; xx < w; ++xx, ++ox) {
-			int px = dx + xx;
-			uint8_t v;
-
-			if (POP_DROP5_DROPPED(ox))
-				++ox;                       // the variant skipped this source column
-			if (px < 0 || px >= POP_SCREEN_W || ox < clip_x0 || ox >= clip_x1)
-				continue;
-			v = (xx & 1) ? (src[xx >> 1] & 0xF) : (src[xx >> 1] >> 4);
-			if (img->bpp == 4) {
+		switch (mode) {
+		case POP_BLIT_COPY:
+			for (xx = xa; xx < xb; ++xx)
+				dst[xx] = PIX(xx);
+			break;
+		case POP_BLIT_AND:
+			for (xx = xa; xx < xb; ++xx)
+				dst[xx] &= PIX(xx);
+			break;
+		case POP_BLIT_OR:
+			for (xx = xa; xx < xb; ++xx)
+				dst[xx] |= PIX(xx);
+			break;
+		case POP_BLIT_XOR:
+			for (xx = xa; xx < xb; ++xx)
+				dst[xx] ^= PIX(xx);
+			break;
+		case POP_BLIT_PUNCH:
+			for (xx = xa; xx < xb; ++xx)
+				if (PIX(xx))
+					dst[xx] = 0;
+			break;
+		case POP_BLIT_MASKED:
+			for (xx = xa; xx < xb; ++xx) {
+				v = PIX(xx);
 				if (v)
-					v += bank16;
-			} else if (img->bpp == 1) {
-				v = v ? 0xFF : 0;
+					dst[xx] = v;
 			}
-			switch (mode) {
-			case POP_BLIT_COPY:
-				dst[px] = v;
-				break;
-			case POP_BLIT_AND:
-				dst[px] &= v;
-				break;
-			case POP_BLIT_OR:
-				dst[px] |= v;
-				break;
-			case POP_BLIT_XOR:
-				dst[px] ^= v;
-				break;
-			case POP_BLIT_PUNCH:
-				if (v)
-					dst[px] = 0;
-				break;
-			case POP_BLIT_MASKED:
-				if (v)
-					dst[px] = v;
-				break;
-			default:
-				if (v)
-					dst[px] = (uint8_t) colour;
-				break;
-			}
+			break;
+		default:
+			for (xx = xa; xx < xb; ++xx)
+				if (PIX(xx))
+					dst[xx] = colour;
+			break;
 		}
 	}
+#undef PIX
+	touch(dx + xa, ya, xb - xa, yb - ya);
+}
+
+// 1000:C716: a character's x from its 280-wide grid to the screen's 320.
+int pop_x_scale_c716(int x)
+{
+	return (int) (((long) x * 0x140) / 0x118);
+}
+
+// ---------------------------------------------------------------------------
+// The peels: what a sprite covered, put back before the next frame
+// (peel_save 1000:B2D4 / 1CC8:3B81, peels_restore 1000:BD1A / 1CC8:3B52)
+// ---------------------------------------------------------------------------
+
+// The original keeps 0x32 ("Peels OverFlow" past it) as allocated
+// copies; here a fixed store. On the reference VGA set-up (1CC8:0463
+// aligns to the pixel) a peel is the image's whole rectangle, clipped to
+// the screen only.
+#define PEEL_MAX   50
+#define PEEL_BYTES 32768
+
+static struct {
+	int16_t x, y, w, h;
+	uint32_t off;
+} peels[PEEL_MAX];
+static int npeels;
+static uint32_t peel_used;
+static uint8_t peel_store[PEEL_BYTES];
+int pop_peel_overflow;
+
+static void peel_save(int x, int y, int w, int h)
+{
+	int x1 = x + w, y1 = y + h, r;
+	uint8_t *dst;
+
+	if (x < 0)
+		x = 0;
+	if (y < 0)
+		y = 0;
+	if (x1 > POP_SCREEN_W)
+		x1 = POP_SCREEN_W;
+	if (y1 > POP_SCREEN_H)
+		y1 = POP_SCREEN_H;
+	w = x1 - x;
+	h = y1 - y;
+	if (w <= 0 || h <= 0)
+		return;
+	if (npeels >= PEEL_MAX || peel_used + (uint32_t) (w * h) > PEEL_BYTES) {
+		pop_peel_overflow = 1;
+		return;
+	}
+	peels[npeels].x = (int16_t) x;
+	peels[npeels].y = (int16_t) y;
+	peels[npeels].w = (int16_t) w;
+	peels[npeels].h = (int16_t) h;
+	peels[npeels].off = peel_used;
+	dst = peel_store + peel_used;
+	for (r = 0; r < h; ++r, dst += w)
+		memcpy(dst, pop_canvas + (y + r) * POP_SCREEN_W + x, (size_t) w);
+	peel_used += (uint32_t) (w * h);
+	++npeels;
+}
+
+void pop_peel_restore(void)
+{
+	while (npeels > 0) {
+		int i = --npeels, r;
+		const uint8_t *src = peel_store + peels[i].off;
+
+		for (r = 0; r < peels[i].h; ++r, src += peels[i].w)
+			memcpy(pop_canvas + (peels[i].y + r) * POP_SCREEN_W + peels[i].x, src, (size_t) peels[i].w);
+		touch(peels[i].x, peels[i].y, peels[i].w, peels[i].h);
+	}
+	peel_used = 0;
+}
+
+void pop_peel_drop(void)
+{
+	npeels = 0;
+	peel_used = 0;
 }
 
 // ---------------------------------------------------------------------------
 // The lists
 // ---------------------------------------------------------------------------
 
-// The original caps its lists at 200 (list_add_back 1000:B0E3 errors past
-// it) but draws a full room immediately ([3F0E] set), so its lists never
-// fill; this drawer queues the whole room, and a wall-heavy palace room
-// queues over 300 entries.
+// The original caps its back and front lists at 200 (list_add_back
+// 1000:B0E3 errors past it) and its rectangles at 300; a wall-heavy palace
+// room queues over 300 entries here because the port keeps the rectangles
+// in the same list.
 #define LIST_MAX 512
+#define SPRITE_MAX 50           // [44AA] caps at 0x32 ("MidTable Overflow")
 
 static pop_draw_t lists[2][LIST_MAX];
 static int list_n[2];
 
+// A sprite entry (16 bytes at DS:3F34): the draw with its clip rectangle
+// and the peel flag.
+typedef struct {
+	int16_t x, y;
+	uint8_t slot, image, mode, save;
+	int16_t clip_top, clip_bottom, clip_left, clip_right;
+} sprite_t;
+
+static sprite_t sprites[SPRITE_MAX];
+static int nsprites;
+
 void pop_list_clear(void)
 {
 	list_n[0] = list_n[1] = 0;
+	nsprites = 0;
 }
 
-void pop_list_add(int list, int mode, int ybottom, int xlo, int xhi, int image, int slot)
+int pop_list_add_sprite(int save, int mode, int ybottom, int xlo, int xhi, int image, int slot)
 {
-	const pop_image_t *img = pop_slot_image(slot, image);
+	const pop_image_t *img;
+	sprite_t *s;
+
+	if (image == 0)
+		return 0;
+	img = pop_slot_image(slot, image);
+	if (!img || nsprites >= SPRITE_MAX)
+		return 1;
+	s = &sprites[nsprites++];
+	s->x = (int16_t) (xhi * 8 + xlo);
+	s->y = (int16_t) (ybottom - img->h + 1);
+	s->slot = (uint8_t) slot;
+	s->image = (uint8_t) image;
+	// facing right flips a set drawn facing left ([4EA8] = 0, DS:269A)
+	s->mode = (uint8_t) (mode | ((char_direction_copy == 0 && pop_slot_faces_left[slot]) ? 0x80 : 0));
+	s->save = (uint8_t) save;
+	s->clip_top = clip_44c0;
+	s->clip_bottom = clip_427e;
+	s->clip_left = clip_44a0;
+	s->clip_right = clip_44ba;
+	return 1;
+}
+
+int pop_list_add(int list, int mode, int ybottom, int xlo, int xhi, int image, int slot)
+{
+	const pop_image_t *img;
 	pop_draw_t *e;
 
+	if (list == POP_LIST_SPRITE)
+		return pop_list_add_sprite(0, mode, ybottom, xlo, xhi, image, slot);
+	if (image == 0)
+		return 0;
+	img = pop_slot_image(slot, image);
 	if (!img || list_n[list] >= LIST_MAX)
-		return;
+		return 1;
 	e = &lists[list][list_n[list]++];
 	e->x = (int16_t) (xhi * 8 + xlo);
 	e->y = (int16_t) (ybottom - img->h + 1);
@@ -173,6 +341,7 @@ void pop_list_add(int list, int mode, int ybottom, int xlo, int xhi, int image, 
 	e->image = (uint8_t) image;
 	e->mode = (uint8_t) mode;
 	e->rect = 0;
+	return 1;
 }
 
 void pop_list_add_rect(int list, int colour, int w, int h, int ybottom, int xhi)
@@ -194,7 +363,7 @@ void pop_list_add_rect(int list, int colour, int w, int h, int ybottom, int xhi)
 // become canvas columns by the drop rule.
 static void fill_rect(int colour, int x0, int y0, int w, int h)
 {
-	int y, x;
+	int y, x, px0 = POP_SCREEN_W, px1 = 0, py0 = POP_SCREEN_H, py1 = 0;
 
 	for (y = y0; y < y0 + h; ++y) {
 		uint8_t *dst;
@@ -209,20 +378,67 @@ static void fill_rect(int colour, int x0, int y0, int w, int h)
 				continue;
 			px = POP_DROP5_X(x);
 			dst[px] = (uint8_t) colour;
+			if (px < px0)
+				px0 = px;
+			if (px + 1 > px1)
+				px1 = px + 1;
 		}
+		if (y < py0)
+			py0 = y;
+		py1 = y + 1;
 	}
+	if (px0 < px1 && py0 < py1)
+		touch(px0, py0, px1 - px0, py1 - py0);
 }
 
+// list_draw_sprite 1000:B4D8: the clip rectangle and the 280-grid scaling
+// for the character sets (DS:269A), the flip, the peel, the blit.
+static void draw_sprite(const sprite_t *s)
+{
+	const pop_set_t *set = pop_slots[s->slot].set;
+	const pop_image_t *img = pop_slot_image(s->slot, s->image);
+	int x = s->x, mode = s->mode & 0x7F;
+
+	if (!img)
+		return;
+	if ((s->mode & 0x80) && set && set->flip)
+		img = &set->flip[s->image - 1];
+	if (pop_slot_faces_left[s->slot]) {
+		pop_clip_set(s->clip_left, s->clip_top, s->clip_right, s->clip_bottom);   // 1CC8:35AE
+		if (s->slot != 0)
+			x = pop_x_scale_c716(x);
+	}
+	if (s->mode & 0x80)
+		x -= img->w;                            // the flipped image hangs left of x
+	if (s->save)
+		peel_save(drop5_x(x), s->y, img->ws[phase_of(x)], img->h);
+	pop_blit(mode, x, s->y, img, pop_slots[s->slot].bank);
+	if (pop_slot_faces_left[s->slot])
+		pop_clip_reset();                       // 1CC8:3614
+}
+
+// The flush of one list as 1000:BCB7 orders it: a list's rectangles
+// (1000:B3CA) before its images (1000:B387); the sprites in their order.
 void pop_list_flush(int list)
 {
 	int i;
 
+	if (list == POP_LIST_SPRITE) {
+		for (i = 0; i < nsprites; ++i)
+			draw_sprite(&sprites[i]);
+		nsprites = 0;
+		return;
+	}
 	for (i = 0; i < list_n[list]; ++i) {
 		const pop_draw_t *e = &lists[list][i];
 
 		if (e->rect)
 			fill_rect(e->mode, e->x, e->y, e->image, e->slot);
-		else
+	}
+	for (i = 0; i < list_n[list]; ++i) {
+		const pop_draw_t *e = &lists[list][i];
+
+		if (!e->rect)
 			pop_blit(e->mode, e->x, e->y, pop_slot_image(e->slot, e->image), pop_slots[e->slot].bank);
 	}
 	list_n[list] = 0;
