@@ -45,6 +45,12 @@ enum {
 	S_FLASH,                // [454E] = a frames of DAC entry 0 in colour b (1000:326B)
 	S_SAND,                 // [5B54] = a
 	S_SAND_ON,              // [4568] = 0
+	S_KEYS_OFF,             // [5A7C] = 1: keys do not end the scene
+	S_VOLUME_ON,            // 1CC8:66D5(0xF) when [3188] is 0: the ending is heard
+	S_PRINCESS_END,         // 1000:2C00: the princess (2C2C) then at (0x88, 0xA4), sequence 0x6D stepped
+	S_PRINCE,               // 1000:2C72: charid 0 at (0xC6, 0xA4) facing left, sequence 1 stepped
+	S_MOUSE_END,            // 1000:2C1D: the mouse (2B72) then x - 2, y 0xA4
+	S_WAIT_SILENCE,         // the loop on 1CC8:6723 without frames (the screen is dark)
 };
 
 typedef struct {
@@ -115,6 +121,32 @@ static const step_t script_intro[] = {
 	{ S_SAND, 2, 0 }, { S_WAIT, 9, 0 },
 	{ S_GUARD_SEQ, 0x71, 0 }, { S_WAIT, 0x1C, 0 },
 	{ S_FADE_OUT, 0, 0 }, { S_END, 0, 0 },
+};
+
+// cutscene_ending 1000:2D64 (1000:333A -> 3638(1, 2D64, 1)): the prince
+// comes to the princess; no fade in (1000:1730 shows the page as it is)
+static const step_t script_ending[] = {
+	{ S_KEYS_OFF, 0, 0 }, { S_VOLUME_ON, 0, 0 },
+	{ S_SOUND, 0x1A, 0 },
+	{ S_PRINCESS_END, 0, 0 }, { S_TO_GUARD, 0, 0 },
+	{ S_PRINCE, 0, 0 }, { S_TO_KID, 0, 0 },
+	{ S_WAIT, 8, 0 },
+	{ S_GUARD_SEQ, 0x6C, 0 }, { S_WAIT, 5, 0 },
+	{ S_KID_SEQ, 0xD, 0 }, { S_WAIT, 2, 0 },
+	{ S_KID_FRAME0, 0, 0 }, { S_WAIT, 0x27, 0 },
+	{ S_MOUSE_END, 0, 0 }, { S_TO_KID, 0, 0 }, { S_WAIT, 9, 0 },
+	{ S_KID_SEQ, 0x65, 0 }, { S_WAIT, 0x29, 0 },
+	{ S_FADE_OUT, 0, 0 }, { S_WAIT_SILENCE, 0, 0 }, { S_END, 0, 0 },
+};
+
+// 1000:2E1F (1000:35FF -> 3638(1, 2E1F, 1)): the hourglass run out
+static const step_t script_timeout[] = {
+	{ S_KEYS_OFF, 0, 0 },
+	{ S_SAND, 7, 0 }, { S_SAND_ON, 0, 0 },      // 1000:312A(7)
+	{ S_SOUND, 0x24, 0 },
+	{ S_FADE_IN, 0, 0 },
+	{ S_WAIT, 2, 0 }, { S_WAIT, 0x64, 0 },
+	{ S_FADE_OUT, 0, 0 }, { S_WAIT_SILENCE, 0, 0 }, { S_END, 0, 0 },
 };
 
 enum { PH_NONE, PH_WAIT_SOUND, PH_SCRIPT, PH_FADE_IN, PH_WAIT, PH_FADE_OUT, PH_WAIT_SOUND_FRAMES };
@@ -304,7 +336,14 @@ int pop_fade_advance(int in)
 		}
 		pop_dac[i] = (uint16_t) (((fade_cur[i][0] >> 1) << 10) | ((fade_cur[i][1] >> 1) << 5) | (fade_cur[i][2] >> 1));
 	}
-	return in ? fade_step == 0 : !moving;
+	if (!in && !moving) {
+		// 1CC8:1DA2: the fade-out's end clears the screen and puts the
+		// DAC back as it was
+		pop_canvas_clear(POP_SCREEN_H);
+		memcpy(pop_dac, fade_target, sizeof fade_target);
+		return 1;
+	}
+	return in ? fade_step == 0 : 0;
 }
 
 static void run_script(void);
@@ -312,6 +351,11 @@ static void run_script(void);
 int pop_cutscene_pending(void)
 {
 	return pending_level != 0;
+}
+
+int pop_cutscene_pending_level(void)
+{
+	return pending_level;
 }
 
 // The setting: 1000:3638 up to the routine.
@@ -333,7 +377,7 @@ void pop_cutscene_begin(int level)
 	pop_slots[9].bank = 14;
 	pop_slots[3].set = &pop_set_pv800;
 	pop_slots[3].bank = 9;
-	pop_slots[4].set = level > 2 ? &pop_set_pv900 : &pop_set_pv850;
+	pop_slots[4].set = level > 2 || level < 0 ? &pop_set_pv900 : &pop_set_pv850;   // 3638's last argument
 	pop_slots[4].bank = 10;
 	for (i = 0; i < 16; ++i) {                  // 1CC8:8572: each set's palette to its bank
 		pop_dac[16 * 13 + i] = pop_set_pv950.pal[i];
@@ -364,7 +408,8 @@ void pop_cutscene_begin(int level)
 	drawn_room = 0;
 	pop_peel_drop();
 	in_cutscene_44c4 = 1;
-	script = level == 0 ? script_intro : level == 4 ? script_l4 : level == 8 ? script_l8 : level == 9 ? script_l9
+	script = level == POP_CUTSCENE_ENDING ? script_ending : level == POP_CUTSCENE_TIMEOUT ? script_timeout
+	         : level == 0 ? script_intro : level == 4 ? script_l4 : level == 8 ? script_l8 : level == 9 ? script_l9
 	         : level == 12 && hourglass_level() >= 6 ? script_l12 : script_l2_l6;
 	step_at = 0;
 	phase = PH_WAIT_SOUND;                      // 1000:3638: the tune before the scene plays out
@@ -454,6 +499,46 @@ static void run_script(void)
 		case S_SAND_ON:
 			hourglass_top_4568 = 0;
 			break;
+		case S_KEYS_OFF:
+			demo_keys_5a7c = 1;
+			break;
+		case S_VOLUME_ON:
+			if (sound_flag_3188 == 0)
+				sound_volume_66d5(0xF);
+			break;
+		case S_PRINCESS_END:
+			Char.charid = 5;                    // 1000:2C00: 2C2C then
+			Char.x = 0x78;
+			Char.y = 0xA6;
+			Char.direction = -1;
+			seq_start(0x5E);
+			seq_step();
+			Char.x = 0x88;
+			Char.y = 0xA4;
+			seq_start(0x6D);
+			seq_step();
+			break;
+		case S_PRINCE:
+			Char.charid = 0;                    // 1000:2C72
+			Char.x = 0xC6;
+			Char.y = 0xA4;
+			Char.direction = -1;
+			seq_start(1);
+			seq_step();
+			break;
+		case S_MOUSE_END:
+			Char.charid = 0x18;                 // 1000:2C1D: 2B72 then
+			Char.x = 199;
+			Char.y = 0xA7;
+			Char.direction = -1;
+			seq_start(0x69);
+			seq_step();
+			Char.x = (uint8_t) (Char.x - 2);
+			Char.y = 0xA4;
+			break;
+		case S_WAIT_SILENCE:
+			phase = PH_WAIT_SOUND;
+			return;
 		case S_FADE_IN:
 			pop_fade_start(FADE_MASK, 1);
 			phase = PH_FADE_IN;

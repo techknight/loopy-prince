@@ -60,6 +60,7 @@ TABLES = {
     'cutscene_flame_colours': (0xEF8, 5, 'u8', 'the flames\' colour cycle (1000:378B)', '1000:378B'),
     'hourglass_minutes': (0xEFE, 8, 'u16', 'minutes-left thresholds of the hourglass\'s sand level (1000:313D)', '1000:313D'),
     'sand_streams':     (0xF06, 12, 'u16', 'the two sand streams: x / 8 [2], x % 8 [2], first frame [2] (1000:316B)', '1000:316B'),
+    'hof_rects':        (0xEA4, 6 * 8, 's16', 'the hall of fame\'s six text rects: top, left, bottom, right (1000:3803, 333A)', '1000:3803, 1000:333A'),
     'climb_ledge_img':  (0x297C, 16, 'u16', 'kid frame 0x89..0x90 (climbing) -> the ledge image drawn over him: the word table at DS:286A indexed by the frame, whose only entries used lie here between the error strings', '1000:BF06, 1000:52C5'),
     'spikes_left':      (0x287C, 10, 'u8', 'spikes state -> image (A981)', '1000:A981'),
     'spikes_fore':      (0x2886, 10, 'u8', 'spikes state -> foreground image (ADE1)', '1000:ADE1'),

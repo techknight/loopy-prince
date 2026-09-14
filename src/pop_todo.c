@@ -45,13 +45,3 @@ void draw_potion_9650(int a, int b, int c)
 	(void) c;
 	pop_todo_hit("1000:9650 draw_potion_9650");
 }
-
-void save_game_1f13(void)
-{
-	pop_todo_hit("1000:1F13 save_game_1f13");
-}
-
-void level14_room5_333a(void)
-{
-	pop_todo_hit("1000:333A level14_room5_333a");
-}

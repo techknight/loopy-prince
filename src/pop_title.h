@@ -25,10 +25,24 @@ enum {
 	POP_TITLE_WAIT_SOUND,   // show the canvas, wait until sound_playing() is 0, step again
 	POP_TITLE_CUTSCENE,     // run the intro cutscene (pop_cutscene_begin(0) .. end), step again
 	POP_TITLE_DEMO,         // over: the demo, 1000:4C70(0)
+	POP_TITLE_WAIT_SOUND_OR_KEY,    // show; wait until nothing plays or a key (the ending's last wait), step again
+	POP_TITLE_ENTER_NAME,   // the hall of fame's name entry (1CC8:0538): the platform reads it, then step again
+	POP_TITLE_OVER,         // the ending is over: the title (1000:0417 with [44B2] = 0)
 };
 
 void pop_title_begin(void);
 int pop_title_step(int *ticks);
 int pop_title_fade(void);               // one step of the pending fade: 1 when done
+
+// The ending after the scene (1000:333A after cutscene_run): the last
+// story page, the palace, the hall of fame with the name entry, the
+// title. The same answers; the name entry draws through
+// pop_ending_name_draw (the entry box in colour 0xB7, the letters in
+// 0xBE, the cursor '_' when `cursor`) and ends with pop_ending_name_done.
+void pop_ending_begin(void);
+int pop_ending_step(int *ticks);
+int pop_ending_rank(void);              // the entry's rank (POP_HOF_MAX: none)
+void pop_ending_name_draw(const char *name, int cursor);
+void pop_ending_name_done(const char *name);
 
 #endif

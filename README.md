@@ -86,10 +86,11 @@ against the running game at fourteen points of those recordings;
 pace with the pause on Start. M4: the tunes and the effects play on the
 Loopy's synth from the game's MIDI files and its digitised samples
 (`tools/pop_audio.py`, `assets/audio/*.toml`: chosen by numbers, not
-yet by ear). M5 begun: the cutscenes before the levels, the title
-with its story and its attract demo (the ROM boots into it; `LEVEL=N`
-starts in a level instead). Next: the save file, the ending, the
-hardware checklist.
+yet by ear). M5: the cutscenes before the levels, the title with its
+story and its attract demo (the ROM boots into it; `LEVEL=N` starts
+in a level instead), the ending with the hall of fame, the save game
+and the hall of fame in the cart's SRAM (C while paused saves, C at
+the title loads). Next: the hardware checklist, the sound maps by ear.
 
 ## Layout
 

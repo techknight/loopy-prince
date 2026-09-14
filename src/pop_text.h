@@ -16,6 +16,7 @@
 // 0 centred, -1 at the top; halign 1 right, 0 centred, -1 left; in the
 // surface's colour 15 (DS:3126's template).
 void pop_text_draw(const char *s, int x0, int y0, int x1, int y1, int valign, int halign);
+void pop_text_colour(int c);            // the surface's colour (DS:3126's, 15; 1CC8:04FB sets another for a call)
 
 // 1CC8:3790(0, DS:10A8): the message band (69..256 x 193..201) to black.
 void pop_text_band_clear(void);

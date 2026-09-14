@@ -197,6 +197,24 @@ void sound_volume(int v)  { (void) v; }
 int pop_cutscene_key(void) { return 0; }
 int pop_demo_key(void)     { return 0; }
 
+// The storage: in memory for the run (no file on the host).
+static uint8_t storage[2][256];
+static int storage_len[2];
+
+int pop_storage_read(int what, void *dst, int len)
+{
+	if (storage_len[what] != len)
+		return 0;
+	memcpy(dst, storage[what], (size_t) len);
+	return 1;
+}
+
+void pop_storage_write(int what, const void *src, int len)
+{
+	memcpy(storage[what], src, (size_t) len);
+	storage_len[what] = len;
+}
+
 int Trace(int level, int frames, const char *keyfile, const char *seed, const char *playing, const char *out);
 
 int main(int argc, char **argv)

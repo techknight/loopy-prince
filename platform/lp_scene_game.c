@@ -30,6 +30,7 @@
 #include "pop_render.h"
 #include "pop_cutscene.h"
 #include "pop_title.h"
+#include "pop_save.h"
 
 // One 60 Hz tick = 19886 / 1193181.67 s = 16.66667 ms = 8 1/3 of the
 // clock's 2 ms ticks; in thirds: 25 per tick. (The fine counter would
@@ -77,13 +78,13 @@ void LP_SceneGameShow(void)
 	Show();
 }
 
-// pop_level_begin with the cutscene before the level, when there is one:
-// each attract-loop frame is [3F10] ticks (six), shown as it is drawn.
-static void RunCutscene(int level)
+// A cutscene (pop_cutscene.h): each attract-loop frame is [3F10] ticks
+// (six), shown as it is drawn.
+static void RunScene(int which)
 {
 	int done;
 
-	pop_cutscene_begin(level);
+	pop_cutscene_begin(which);
 	do {
 		Deadline(attract_ticks_3f10);
 		done = pop_cutscene_frame();
@@ -91,51 +92,95 @@ static void RunCutscene(int level)
 		Spin();
 	} while (!done);
 	pop_cutscene_end();
+}
+
+// pop_level_begin with the cutscene before the level, when there is one.
+static void RunCutscene(int level)
+{
+	RunScene(level);
 	pop_level_begin(level);
 }
 
-// The title 1000:19B8 (pop_title.h): its waits are [34C6] ticks spun
-// out with the key read (wait_ticks_or_key), its fades 2 ticks a step,
-// its intro the cutscene driver with the scene 2F3C. Any button starts
-// the game (1000:1650 -> 05A1). Returns 1 for the game, 0 for the demo.
-static int KeyPressed(void)
+// The hall of fame's name entry (1CC8:0538 reads the keyboard: up to
+// 0x18 printable characters, Backspace, Enter; the cursor blinks every
+// 6 ticks). The pad: Up / Down pick the letter under the cursor, Right
+// or A takes it and moves on, Left or B takes one back, Start ends.
+static const char name_chars[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ .-'0123456789";
+
+static void EnterName(void)
 {
-	return (LP_PadEdges() & ~GAMEPAD_BTN_DETECT) != 0;
+	char name[POP_HOF_NAME];
+	int n = 0, pick = 0, blink = 0, on = 1;
+
+	name[0] = 0;
+	(void) LP_PadEdges();
+	for (;;) {
+		uint16_t e;
+		char cur[POP_HOF_NAME + 1];
+		int i;
+
+		Deadline(1);
+		e = LP_PadEdges() & ~GAMEPAD_BTN_DETECT;
+		if (e & GAMEPAD_BTN_START)
+			break;
+		if (e & GAMEPAD_BTN_UP)
+			pick = pick == 0 ? (int) sizeof name_chars - 2 : pick - 1;
+		if (e & GAMEPAD_BTN_DOWN)
+			pick = pick == (int) sizeof name_chars - 2 ? 0 : pick + 1;
+		if ((e & (GAMEPAD_BTN_RIGHT | GAMEPAD_BTN_A)) && n < 0x18) {
+			name[n++] = name_chars[pick];
+			name[n] = 0;
+		}
+		if ((e & (GAMEPAD_BTN_LEFT | GAMEPAD_BTN_B)) && n > 0)
+			name[--n] = 0;
+		if (++blink == 6) {
+			blink = 0;
+			on = !on;
+		}
+		for (i = 0; i < n; ++i)
+			cur[i] = name[i];
+		cur[i] = name_chars[pick];              // the letter under the cursor
+		cur[i + 1] = 0;
+		pop_ending_name_draw(cur, on);
+		Show();
+		Spin();
+	}
+	pop_ending_name_done(name);
 }
 
-static int RunTitle(void)
+// The step machines of pop_title.h: the title and the ending. Returns
+// 1 when a key started the game (the title), 0 when the steps ran out.
+static int KeyPressed(void);
+
+static int RunSteps(int (*stepper)(int *), int keys_start)
 {
 	int ticks;
 
-	pop_canvas_touch = LP_FbTouch;
-	pop_title_begin();
-	(void) LP_PadEdges();
 	for (;;) {
-		int what = pop_title_step(&ticks);
+		int what = stepper(&ticks);
 
-		if (what == POP_TITLE_DEMO)
+		if (what == POP_TITLE_DEMO || what == POP_TITLE_OVER)
 			return 0;
 		if (what == POP_TITLE_CUTSCENE) {
-			int done;
-
-			pop_cutscene_begin(0);
-			do {
-				Deadline(attract_ticks_3f10);
-				done = pop_cutscene_frame();
-				Show();
-				Spin();
-			} while (!done);
-			pop_cutscene_end();
+			RunScene(0);
 			if (pop_cutscene_by_key)
 				return 1;
 			continue;
 		}
+		if (what == POP_TITLE_ENTER_NAME) {
+			EnterName();
+			continue;
+		}
 		Show();
-		if (what == POP_TITLE_WAIT_SOUND) {
+		if (what == POP_TITLE_WAIT_SOUND || what == POP_TITLE_WAIT_SOUND_OR_KEY) {
 			while (sound_playing()) {
 				Deadline(1);
-				if (KeyPressed())
-					return 1;
+				if (KeyPressed()) {
+					if (keys_start)
+						return 1;
+					if (what == POP_TITLE_WAIT_SOUND_OR_KEY)
+						break;
+				}
 				Spin();
 			}
 			continue;
@@ -143,7 +188,7 @@ static int RunTitle(void)
 		// POP_TITLE_WAIT / POP_TITLE_FADE
 		for (;;) {
 			Deadline(ticks);
-			if (KeyPressed())
+			if (keys_start && KeyPressed())
 				return 1;
 			Spin();
 			if (what == POP_TITLE_WAIT)
@@ -153,6 +198,41 @@ static int RunTitle(void)
 			Show();
 		}
 	}
+}
+
+// The title 1000:19B8 (pop_title.h): its waits are [34C6] ticks spun
+// out with the key read (wait_ticks_or_key), its fades 2 ticks a step,
+// its intro the cutscene driver with the scene 2F3C. Any button starts
+// the game (1000:1650 -> 05A1: C is Ctrl-L, the load, and nothing
+// happens without a game to load). Returns 1 for the game, 0 for the
+// demo; start_level_arg says which level.
+static int KeyPressed(void)
+{
+	int k = pop_demo_key();
+
+	if (k == 0xC)
+		return load_game();
+	if (k != 0)
+		start_level_arg = 1;
+	return k != 0;
+}
+
+static int RunTitle(void)
+{
+	pop_canvas_touch = LP_FbTouch;
+	pop_title_begin();
+	(void) LP_PadEdges();
+	return RunSteps(pop_title_step, 1);
+}
+
+// 1000:333A after its scene: the ending's pages and the hall of fame.
+static void RunEnding(void)
+{
+	RunScene(POP_CUTSCENE_ENDING);
+	pop_ending_begin();
+	(void) LP_PadEdges();
+	RunSteps(pop_ending_step, 0);
+	sound_stop_all();
 }
 
 // 1000:0417 with [44B2] = 0: the title until a key, then the demo
@@ -186,7 +266,23 @@ static void TitleAndDemo(void)
 			return;
 	}
 	sound_stop_all();
-	start_level_arg = 1;
+}
+
+// 1000:0417 with [44B2] = 0 from the game: the time-out scene when the
+// hourglass ran out (1000:35FF), then the title and the demo, then the
+// game at start_level_arg.
+static void BackToTitle(void)
+{
+	sound_stop_all();
+	if (game_over_35ff) {
+		game_over_35ff = 0;
+		current_level = -1;                     // 1000:20BD
+		RunScene(POP_CUTSCENE_TIMEOUT);
+	}
+	TitleAndDemo();
+	pop_game_new(start_level_arg);
+	if (pop_cutscene_pending())
+		RunCutscene(start_level_arg);
 }
 
 static void LevelBegin(int level)
@@ -201,14 +297,16 @@ int LP_SceneGame(void)
 	int level = LP_LEVEL;
 
 	pop_canvas_touch = LP_FbTouch;
+	pop_hof_load();                             // 1000:38DB at the start
 	start_level_arg = level;
 	if (level == 0) {
-		TitleAndDemo();
-		level = start_level_arg;
+		game_over_35ff = 0;
+		BackToTitle();
+	} else {
+		pop_game_new(level);
+		if (pop_cutscene_pending())
+			RunCutscene(level);
 	}
-	pop_game_new(level);
-	if (pop_cutscene_pending())
-		RunCutscene(level);
 	Show();
 	Deadline(5);                                // 1000:4F9E's wait
 	Spin();
@@ -219,16 +317,20 @@ int LP_SceneGame(void)
 		Deadline(Kid.sword == 2 ? 6 : 5);
 		pop_level_frame();
 		e = pop_level_exit();
+		if (pop_cutscene_pending_level() == POP_CUTSCENE_ENDING) {
+			// 1000:333A from room 5 of level 14: the ending, then the
+			// title ([44B2] = 0, 0417)
+			RunEnding();
+			start_level_arg = 0;
+			level_restart_0417 = 1;
+			e = 0;
+		}
 		if (e == 1 || level_restart_0417) {
 			// 1000:0417: the level again (a death, Ctrl-A) when
 			// start_level_arg is set, else the title and its demo
 			level_restart_0417 = 0;
 			if (start_level_arg == 0) {
-				sound_stop_all();
-				TitleAndDemo();
-				pop_game_new(start_level_arg);
-				if (pop_cutscene_pending())
-					RunCutscene(start_level_arg);
+				BackToTitle();
 			} else {
 				start_level_arg = current_level;
 				LevelBegin(current_level);

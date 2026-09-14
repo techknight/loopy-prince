@@ -51,27 +51,41 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
 - The pause (Esc, 1000:066C) is Start: "GAME PAUSED" in the text line
   and the frame held until a button, as the original holds until a key
   (1000:1650); the clock does not run meanwhile in either. The
-  keyboard-only commands -- Ctrl-A restart the level, Ctrl-R return to
-  the title, Ctrl-G save, Ctrl-L load -- will live in a pause overlay
-  (M5). Ctrl-J/K (joystick or keyboard) have no meaning on the pad; the
-  joystick path is not carried, the pad is a keyboard.
+  keyboard-only commands: Ctrl-G (save) is C while paused, Ctrl-A
+  (restart the level) is D while paused, Ctrl-L (load) is C at the
+  title or the demo; Ctrl-R (return to the title) has no button (a
+  death or the time running out gets there). Ctrl-J/K (joystick or
+  keyboard) have no meaning on the pad; the joystick path is not
+  carried, the pad is a keyboard.
 - The cheat mode (`prince improved`, `[12C]`) and its keys are carried
   in the core (the host's scripted walks use them to reach rooms and
   states: input.md), but the pad has no keys for them, so on the console
   the game runs without them.
 
-## Title and demo
+## Title, demo, ending
 
-- The hall of fame (the title's last page, from PRINCE.HOF) is not
-  shown yet: the save file is not carried (M5's save/load will keep it
-  in the cart's SRAM).
-- The original's title reveals each picture by copying it from an
-  offscreen page (a rectangle, or a 160-strip wipe with no delay
-  between the strips); the port draws the picture straight into the
-  screen at the same moment. On the DOS machine the wipe took whatever
-  the copy took; here it is one frame.
+- The original's title and ending reveal each picture by copying it
+  from an offscreen page (a rectangle, or a 160-strip wipe with no
+  delay between the strips); the port draws the picture straight into
+  the screen at the same moment. On the DOS machine the wipe took
+  whatever the copy took; here it is one frame.
 - Any button starts the game from the title or the demo, as any key
-  does; there is no Ctrl-L to load a game from there (M5's save/load).
+  does; C is Ctrl-L, the load of the saved game (nothing happens when
+  there is none).
+- The hall of fame's name entry (the ending, a keyboard line editor in
+  the original: up to 24 printable characters, Backspace, Enter) is a
+  letter picker on the pad: Up and Down choose the letter under the
+  cursor, Right or A takes it, Left or B takes one back, Start ends
+  the name. The letters are A-Z, space, . - ' and the digits.
+
+## Save file
+
+- PRINCE.SAV (the game saved with Ctrl-G on levels 3 to 13: the time
+  left, the level, the hit points) and PRINCE.HOF (the hall of fame)
+  live in the cart's battery-backed RAM as the same bytes the files
+  hold. Ctrl-G is C while paused (Start): "GAME SAVED" in the text
+  line as the original shows it. Ctrl-A (restart the level) is D while
+  paused.
 
 ## Sound
 

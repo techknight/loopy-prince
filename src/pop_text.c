@@ -13,7 +13,12 @@
 #include "pop_gfx.h"
 
 // The surface template DS:3126: mode 0, colour 15, the built-in font.
-#define TEXT_COLOUR 0xF
+static int text_colour = 0xF;           // DS:3126 + 0x2A
+
+void pop_text_colour(int c)
+{
+	text_colour = c;
+}
 
 // pop_messages is DS:0A5A..0ABD (pop_tables.py 'messages')
 #define POP_MESSAGES_BASE 0xA5A
@@ -65,7 +70,7 @@ static int draw_char(unsigned char c, int *x, int pen_y)
 		return 0;
 	adv = POP_SYSFONT_SPACING + g->w;
 	if (g->h != 0)
-		pop_blit(POP_BLIT_COLOUR | TEXT_COLOUR, *x, pen_y - POP_SYSFONT_HEIGHT, g, 0);
+		pop_blit(POP_BLIT_COLOUR | text_colour, *x, pen_y - POP_SYSFONT_HEIGHT, g, 0);
 	*x += adv;
 	return adv;
 }

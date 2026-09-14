@@ -18,6 +18,8 @@
 #include "pop_vars.h"
 #include "pop_text.h"
 #include "pop_cutscene.h"
+#include "pop_save.h"
+#include "lp_save.h"
 
 // 1000:1650: the request flags and the three controls are cleared,
 // then read.
@@ -60,13 +62,22 @@ void input_read(void)
 	// (the cutscenes read the pad through pop_cutscene_key, below)
 	// 1000:1650's pause: "GAME PAUSED" in the text line, the frame held
 	// until a key (any button here), the line cleared with its timers.
+	// The keyboard-only commands live here (DIFFERENCES.md "Controls"):
+	// C saves the game (Ctrl-G, 1000:1F13, on levels 3..13), D restarts
+	// the level (Ctrl-A); any other button resumes.
 	if (pause_507a != 0) {
+		uint16_t e;
+
 		pause_507a = 0;
 		text_show_c758(0xB78, 0);
 		LP_SceneGameShow();
-		while (LP_PadEdges() == 0)
+		while ((e = LP_PadEdges() & ~GAMEPAD_BTN_DETECT) == 0)
 			;                               // the tick's sampler fills the edges
 		text_show_c781(1);
+		if (e & GAMEPAD_BTN_C)
+			hotkeys_05a1(7);
+		else if (e & GAMEPAD_BTN_D)
+			hotkeys_05a1(1);
 	}
 }
 
@@ -78,8 +89,24 @@ int pop_cutscene_key(void)
 	return (LP_PadEdges() & ~GAMEPAD_BTN_DETECT) != 0;
 }
 
-// 1000:7E25's key read during the attract demo: any button starts the game.
+// 1000:7E25's key read during the attract demo: any button starts the
+// game; C is Ctrl-L, the load.
 int pop_demo_key(void)
 {
-	return (LP_PadEdges() & ~GAMEPAD_BTN_DETECT) != 0;
+	uint16_t e = LP_PadEdges() & ~GAMEPAD_BTN_DETECT;
+
+	if (e & GAMEPAD_BTN_C)
+		return 0xC;
+	return e != 0;
+}
+
+// The cart's SRAM: the save game's block at 0, the hall of fame's at 0x40.
+int pop_storage_read(int what, void *dst, int len)
+{
+	return LP_SaveRead(what ? 0x40u : 0u, dst, (uint16_t) len);
+}
+
+void pop_storage_write(int what, const void *src, int len)
+{
+	LP_SaveWrite(what ? 0x40u : 0u, src, (uint16_t) len);
 }

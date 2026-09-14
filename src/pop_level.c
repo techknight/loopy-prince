@@ -16,6 +16,7 @@
 #include "pop_room.h"
 #include "pop_tables.h"
 #include "pop_todo.h"
+#include "pop_cutscene.h"
 #include "pop_render.h"
 
 #define VIDEO_MODE 5                    // [3135]: the port is the VGA game
@@ -981,7 +982,7 @@ void room_enter_1178(void)
 		drawn_room = next_room_request;
 		room_neighbours();
 		if (current_level == 0xE && drawn_room == 5)
-			level14_room5_333a();
+			pop_cutscene_request(POP_CUTSCENE_ENDING);  // 1000:333A: the ending (the platform runs it)
 		room_changed_4f86 = 1;
 		kid_to_char();
 		room_tiles_start();

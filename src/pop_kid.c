@@ -16,6 +16,7 @@
 #include "pop_seqtbl.h"
 #include "pop_tables.h"
 #include "pop_todo.h"
+#include "pop_save.h"
 #include "pop_draw.h"
 #include "pop_objects.h"
 #include "pop_render.h"
@@ -1725,6 +1726,8 @@ static void level0_end(void)
 // 1000:7E25
 void read_controls(void)
 {
+	int key;
+
 	if (Char.alive < 0 && kid_hp == 0)
 		Char.alive = 0;
 	if (grab_timer != 0)
@@ -1732,10 +1735,16 @@ void read_controls(void)
 	if (current_level == 0) {
 		demo_controls();                        // 1000:7E9D
 		control_dispatch();                     // 1000:6487
-		if (pop_demo_key()) {                   // 1CC8:0E31: any key (Ctrl-L: a load) starts the game
+		key = pop_demo_key();                   // 1CC8:0E31: any key starts the game, Ctrl-L loads one
+		if (key == 0xC) {
+			if (!load_game())
+				return;
+		} else if (key == 0) {
+			return;
+		} else {
 			start_level_arg = 1;
-			level_restart_0417 = 1;
 		}
+		level_restart_0417 = 1;
 		return;
 	}
 	controls_restore();
@@ -2262,8 +2271,14 @@ void play_pending_sound_14bf(void)
 void hotkeys_05a1(int key)
 {
 	if (start_level_arg == 0 && (key != 0 || control_shift != 0)) {
-		// the attract: any key starts the game (Ctrl-L loads one)
-		start_level_arg = 1;
+		// the attract: any key starts the game; Ctrl-L loads one (and
+		// nothing happens when there is none to load)
+		if (key == 0xC) {
+			if (!load_game())
+				return;
+		} else {
+			start_level_arg = 1;
+		}
 		level_restart_0417 = 1;
 		return;
 	}
