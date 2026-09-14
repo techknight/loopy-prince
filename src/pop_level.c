@@ -134,14 +134,16 @@ static void guard_sees_kid(void)
 	if (Kid.alive >= 0)
 		return;
 	d = opp_distance();
-	if (Opp.curr_row != Char.curr_row || (unsigned) d < 0xFFF8) {
+	// 1000:438F: `cmp ax, 0FFF8h; jb` on the 16-bit distance: any
+	// distance but -8..-1 (the kid just behind) enters the block
+	if (Opp.curr_row != Char.curr_row || (uint16_t) d < 0xFFF8) {
 		if (sound_flag_456e == 0) {
 			if (d < 0)
 				return;
 		} else {
 			sound_flag_456e = 0;
 			if (d < 0) {
-				if ((unsigned) d > 0xFFFB)
+				if ((uint16_t) d > 0xFFFB)
 					return;
 				guard_down();
 				return;

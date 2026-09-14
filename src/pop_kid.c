@@ -1565,10 +1565,13 @@ static void control_with_sword(void)
 	if (tile_at_feet() == 0xB || guard_range > 1) {
 		int d = opp_distance();
 
-		if (d < 0x5A)
+		// 1000:6F04: `cmp ax, 5Ah; jnc` on the 16-bit distance: a guard
+		// behind the kid (d < 0) is not within 0x5A; he is fought only
+		// from -4..-1 (6F15), else the kid turns (sequence 0x3C)
+		if ((uint16_t) d < 0x5A)
 			goto fight;
 		if (d < 0) {
-			if ((unsigned) d > 0xFFFB)
+			if ((uint16_t) d > 0xFFFB)
 				goto fight;
 			seq_start(0x3C);
 			return;

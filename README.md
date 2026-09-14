@@ -77,7 +77,7 @@ palettes), and every room of levels 1 and 4 matches the running game
 pixel for pixel apart from the animated things (guards, flames,
 bubbles). M2 and M3: the timer, the input, the sequence tables, the
 kid, the guards, the traps, the fights and the level flow run in
-lockstep with the original over 900-frame recordings of levels 1 and 2
+lockstep with the original over 900-frame recordings of levels 1 to 4
 (`pophost trace`, the sound ids included), and the frame is drawn the
 original's way (the room on entry, then the peels and the marked tiles
 each frame, the text line in the executable's font), pixel for pixel
