@@ -24,6 +24,9 @@
 #include "pop_char.h"
 #include "pop_vars.h"
 #include "pop_room.h"
+#include "pop_draw.h"
+#include "pop_render.h"
+#include "pop_screen.h"
 
 int pophost_load_blob(void);
 
@@ -160,6 +163,7 @@ void input_read(void)
 			control_shift = keys[i].shift;
 		}
 	}
+	hotkeys_05a1(0);
 }
 
 static void hex16(const uint8_t *p)
@@ -186,12 +190,33 @@ static void row(int frame)
 		for (i = 0; i < 30; ++i)
 			printf("%02x", pop_level.mods[drawn_room][i]);
 	}
-	printf("\n");
+	printf(",%d,%d,%d\n", text_frames2, text_frames, start_level_arg);
 }
 
-int Trace(int level, int frames, const char *keyfile, const char *seed, const char *playing)
+// pophost trace LEVEL FRAMES KEYS SEED ORIGINAL OUT.bin: the frame after
+// FRAMES game frames, composed and written as the palette (256 RGB555
+// words) followed by the 256x200 canvas, for tools/pop_frame_png.py.
+static const char *frame_out;
+
+static void dump_frame(void)
+{
+	FILE *fh = fopen(frame_out, "wb");
+
+	if (!fh) {
+		perror(frame_out);
+		return;
+	}
+	pop_render_frame();
+	fwrite(pop_dac, 2, 256, fh);
+	fwrite(pop_canvas, 1, POP_SCREEN_W * POP_SCREEN_H, fh);
+	fclose(fh);
+}
+
+int Trace(int level, int frames, const char *keyfile, const char *seed, const char *playing, const char *out)
 {
 	int f;
+
+	frame_out = out;
 
 	if (playing)
 		load_playing(playing);
@@ -226,13 +251,29 @@ int Trace(int level, int frames, const char *keyfile, const char *seed, const ch
 	hex16((const uint8_t *) &Guard);
 	printf(" %d\n", drawn_room);
 	for (f = 1; f <= frames; ++f) {
+		int e;
+
 		trace_frame = f;
 		pop_level_frame();
+		e = pop_level_exit();
+		if (e == 1) {
+			// The level restarts. The recording's sample for this frame
+			// already shows the reloaded level (the loop leaves without
+			// its spin and the reload runs at once), and the opening wait
+			// is one more countdown: two rows of the fresh state.
+			pop_level_begin(current_level);
+			row(f);
+			++f;
+			row(f);
+			continue;
+		}
 		row(f);
-		if (pop_level_exit() != 0) {
-			printf("exit at %d: level_end / next level %d\n", f, next_level);
+		if (e == 2) {
+			printf("exit at %d: next level %d\n", f, next_level);
 			break;
 		}
 	}
+	if (frame_out)
+		dump_frame();
 	return 0;
 }

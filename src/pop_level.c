@@ -16,6 +16,7 @@
 #include "pop_room.h"
 #include "pop_tables.h"
 #include "pop_todo.h"
+#include "pop_render.h"
 
 #define VIDEO_MODE 5                    // [3135]: the port is the VGA game
 

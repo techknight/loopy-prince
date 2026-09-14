@@ -45,7 +45,10 @@ void pop_level_slots(void);
 extern uint16_t pop_dac[256];
 
 // Compose room r of the loaded level into pop_canvas (static: objects at
-// their loaded states, no characters).
+// their loaded states, no characters). The hook, when set, is called
+// between the back and the front lists: pop_render.c draws the sprites
+// there (the original's list order: back, sprites, front).
 void pop_room_draw(int r);
+extern void (*pop_room_sprites_hook)(void);
 
 #endif

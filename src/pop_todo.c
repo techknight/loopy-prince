@@ -56,6 +56,21 @@ void level0_end(void)
 	pop_todo_hit("1000:09D0's level0_end");
 }
 
+void save_game_1f13(void)
+{
+	pop_todo_hit("1000:1F13 save_game_1f13");
+}
+
+void sound_toggle_66d5(void)
+{
+	pop_todo_hit("1000:1CC8:66D5 sound_toggle_66d5");
+}
+
+void pause_066c(void)
+{
+	pop_todo_hit("1000:066C pause_066c");
+}
+
 void time_message_c5bc(void)
 {
 	pop_todo_hit("1000:C5BC's time_message_c5bc");
@@ -64,13 +79,6 @@ void time_message_c5bc(void)
 void level14_room5_333a(void)
 {
 	pop_todo_hit("1000:333A level14_room5_333a");
-}
-
-void hud_hitpoints_draw(int hp, int flag)
-{
-	(void) hp;
-	(void) flag;
-	pop_todo_hit("1000:1314 hud_hitpoints_draw");
 }
 
 void cutscene_before_level(int level)

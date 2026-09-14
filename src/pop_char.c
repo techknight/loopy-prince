@@ -47,14 +47,39 @@ void load_guard(void)      // 1000:761D
 // Rooms and tiles
 // ---------------------------------------------------------------------------
 
+// A room number outside the level (the collision scans keep -1 for
+// columns not scanned, and stale flags can send 1000:5F1F to look a tile
+// up there): the original then reads the bytes before its level record
+// (sound pointers) as tiles; the port reads a blank room. The odds that
+// the original's garbage names a closed chomper are what this deviates
+// by (DIFFERENCES.md "Not confirmed").
+static uint8_t blank_tiles[POP_TILES], blank_mods[POP_TILES];
+
+static int room_ok(int room)
+{
+	return room >= 1 && room <= POP_ROOMS;
+}
+
 // room_select 1000:BED8: the tile and modifier arrays of a room.
 void room_select(int room)
 {
 	selected_room = (int16_t) room;
 	if (room != 0) {
-		cur_tiles = pop_level.tiles[room];
-		cur_mods = pop_level.mods[room];
+		if (room_ok(room)) {
+			cur_tiles = pop_level.tiles[room];
+			cur_mods = pop_level.mods[room];
+		} else {
+			memset(blank_tiles, 0, sizeof blank_tiles);
+			memset(blank_mods, 0, sizeof blank_mods);
+			cur_tiles = blank_tiles;
+			cur_mods = blank_mods;
+		}
 	}
+}
+
+static int link_of(int room, int dir)
+{
+	return room_ok(room) ? pop_level.links[room][dir] : 0;
 }
 
 // room_normalise_pos 1000:71A5: tile_col / tile_row outside the room ->
@@ -64,23 +89,23 @@ int room_normalise_pos(void)
 	if (tile_col < 0) {
 		tile_col += 10;
 		if (tile_room != 0)
-			tile_room = pop_level.links[tile_room][0];
+			tile_room = (int16_t) link_of(tile_room, 0);
 	} else if (tile_col < 10) {
 		if (tile_row < 0) {
 			tile_row += 3;
 			if (tile_room != 0)
-				tile_room = pop_level.links[tile_room][2];
+				tile_room = (int16_t) link_of(tile_room, 2);
 		} else if (tile_row < 3) {
 			return tile_room;
 		} else {
 			tile_row -= 3;
 			if (tile_room != 0)
-				tile_room = pop_level.links[tile_room][3];
+				tile_room = (int16_t) link_of(tile_room, 3);
 		}
 	} else {
 		tile_col -= 10;
 		if (tile_room != 0)
-			tile_room = pop_level.links[tile_room][1];
+			tile_room = (int16_t) link_of(tile_room, 1);
 	}
 	room_normalise_pos();
 	return tile_room;
@@ -280,12 +305,18 @@ void frame_load(void)
 	int off = 0;
 	int8_t id = (int8_t) Char.charid;
 	const uint8_t *src;
+	static const uint8_t blank[5];
 
 	if (id == 2) {
 guard:
 		if (f > 0x65 && f < 0x6B)
 			off = 0x46;
-		src = pop_frames_guard[f + off - POP_FRAMES_GUARD_FIRST];
+		// a frame outside the table's reach (a stale record) reads the
+		// bytes after it in the original; the port reads nothing
+		if (f + off < POP_FRAMES_GUARD_FIRST || f + off - POP_FRAMES_GUARD_FIRST >= (unsigned) (sizeof pop_frames_guard / 5))
+			src = blank;
+		else
+			src = pop_frames_guard[f + off - POP_FRAMES_GUARD_FIRST];
 	} else if (id < 3) {
 		if (id != 0) {
 			if (id != 1)
@@ -295,19 +326,19 @@ guard:
 				goto copy;
 			}
 		}
-		src = pop_frames_kid[f];
+		src = f < sizeof pop_frames_kid / 5 ? pop_frames_kid[f] : blank;
 	} else {
 		if (id == 4)
 			goto guard;
 		if (id < 5)
 			return;
 		if (id < 7) {
-			src = pop_frames_other[f];
+			src = f < sizeof pop_frames_other / 5 ? pop_frames_other[f] : blank;
 			goto copy;
 		}
 		if (id != 0x18)
 			return;
-		src = pop_frames_kid[f];
+		src = f < sizeof pop_frames_kid / 5 ? pop_frames_kid[f] : blank;
 	}
 copy:
 	memcpy(&cur_frame, src, 5);

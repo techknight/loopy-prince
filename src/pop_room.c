@@ -734,6 +734,8 @@ static void left_cache(int left)
 	}
 }
 
+void (*pop_room_sprites_hook)(void);
+
 void pop_room_draw(int room)
 {
 	const pop_level_t *L = &pop_level;
@@ -779,5 +781,7 @@ void pop_room_draw(int room)
 		draw_tile(1);
 	}
 	pop_list_flush(POP_LIST_BACK);
+	if (pop_room_sprites_hook)
+		pop_room_sprites_hook();
 	pop_list_flush(POP_LIST_FORE);
 }

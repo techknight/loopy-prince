@@ -175,6 +175,11 @@ extern uint8_t sound_mode_3187;         // [3187]: bit 0 = a sound card with sam
 extern int16_t mob_tile_5b3a;           // [5B3A]
 extern int16_t mob_index;               // [4580]
 
+// ---- the picture (pop_render.c) ----
+extern int16_t clip_4254, clip_4ea2;    // [4254] [4EA2]: the clip of the mirror-dance frames 0xE0..0xE4 (1000:8385)
+extern int8_t mirror_dist_3f16;         // [3F16] 1000:54DF
+extern int16_t counter_5080_dummy;      // (unused)
+
 // ---- the level flow (pop_game.c) ----
 extern int8_t ctrl_44b0, ctrl_4285, ctrl_4808, ctrl_425c, ctrl_44b1;   // [44B0] [4285] [4808] [425C] [44B1] 1000:7FE2
 extern int16_t flag_507e;               // [507E]

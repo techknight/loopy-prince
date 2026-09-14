@@ -40,4 +40,5 @@ void input_read(void)
 	// two held only ever test as nonzero, so A and B both count once.
 	if (held & (GAMEPAD_BTN_A | GAMEPAD_BTN_B))
 		control_shift = -1;
+	hotkeys_05a1(0);
 }

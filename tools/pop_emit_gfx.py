@@ -42,6 +42,12 @@ from pop_dat import Dat  # noqa: E402
 from pop_gfx import Image, ImageSet  # noqa: E402
 
 # (name, archive, header id, extra patch base or None)
+# The sets drawn mirrored as well: the character sets face left in the
+# files and list_draw_sprite 1000:B4D8 flips them (DS:269A per slot) to
+# face right, so both directions are pre-scaled (a flipped image drops
+# other columns than the unflipped one at the same x).
+FLIPPED = {'font', 'kid', 'guard', 'fat', 'skel', 'shadow', 'vizier'}
+
 SETS = [
     ('dungeon', 'VDUNGEON.DAT', 200, 1200),
     ('dungeon2', 'VDUNGEON.DAT', 360, None),
@@ -65,13 +71,16 @@ SETS = [
 ]
 
 
-def variant(img, phase):
-    """The image's pixels with the dropped columns removed, packed 4bpp."""
+def variant(img, phase, flipped=False):
+    """The image's pixels (mirrored when asked) with the dropped columns
+    removed, packed 4bpp."""
     keep = [i for i in range(img.w) if (i + phase) % 5 != 4]
     w = len(keep)
     rowbytes = (w + 1) // 2
     out = bytearray(rowbytes * img.h)
     for y, row in enumerate(img.pixels):
+        if flipped:
+            row = row[::-1]
         base = y * rowbytes
         for k, i in enumerate(keep):
             v = row[i] & 0xF
@@ -105,10 +114,13 @@ class Emitted:
             hdr = ImageSet(Dat(self.files, 'GUARD1.DAT').resource(base))
             count, palette = hdr.count, hdr.vga
         records = []
+        flips = []
         for i in range(1, count + 1):
             body = dat.resource(base + i)
             img = Image(body)
             records.append(self.add_image(img))
+            if name in FLIPPED:
+                flips.append(self.add_image(img, True))
         # The level patches (1CC8:12E8) are extra resources 1200+i; carried
         # as a second table so the level loader can swap them in.
         patches = []
@@ -116,9 +128,9 @@ class Emitted:
             for rid in dat.ids():
                 if patch_base < rid <= patch_base + count:
                     patches.append((rid - patch_base, self.add_image(Image(dat.resource(rid)))))
-        self.sets.append((name, count, records, [rgb555(c) for c in palette], patches))
+        self.sets.append((name, count, records, [rgb555(c) for c in palette], patches, flips))
 
-    def add_image(self, img):
+    def add_image(self, img, flipped=False):
         if img.empty:
             return (0, 0, 0, [0] * 5, [0] * 5)
         ws, offs = [], []
@@ -126,7 +138,7 @@ class Emitted:
         # all five (the title screens, 320 wide, are 600 KB otherwise).
         phases = 1 if img.w >= 320 else 5
         for p in range(phases):
-            w, data = variant(img, p)
+            w, data = variant(img, p, flipped)
             ws.append(w)
             offs.append(len(self.blob))
             self.blob += data
@@ -156,7 +168,7 @@ def emit(e, gen_dir, stamp):
     h = [stamp, '#ifndef POP_GFX_H', '#define POP_GFX_H', '#include <stdint.h>',
          'typedef struct { uint16_t h, w; uint16_t ws[5]; uint8_t bpp; uint32_t off[5]; } pop_image_t;',
          'typedef struct { uint16_t index; pop_image_t img; } pop_patch_t;',
-         'typedef struct { uint16_t count, npatch; const pop_image_t *img; const pop_patch_t *patch; const uint16_t *pal; } pop_set_t;',
+         'typedef struct { uint16_t count, npatch; const pop_image_t *img; const pop_patch_t *patch; const uint16_t *pal; const pop_image_t *flip; } pop_set_t;',
          'extern const uint8_t *pop_gfx_blob;   /* the cart: the .incbin data; the host: the file, loaded at start */',
          f'#define POP_GFX_BLOB_SIZE {len(e.blob)}u']
     c = [stamp, '#include "pop_gfx.h"', '#ifndef POP_HOST', 'extern const uint8_t pop_gfx_blob_data[];', 'const uint8_t *pop_gfx_blob = pop_gfx_blob_data;', '#else', 'const uint8_t *pop_gfx_blob;', '#endif', '']
@@ -164,18 +176,23 @@ def emit(e, gen_dir, stamp):
     def rec(r):
         hh, ww, bpp, ws, offs = r
         return f'{{ {hh}, {ww}, {{ {", ".join(str(v) for v in ws)} }}, {bpp}, {{ {", ".join(str(v) for v in offs)} }} }}'
-    for name, count, records, pal, patches in e.sets:
+    for name, count, records, pal, patches, flips in e.sets:
         h.append(f'extern const pop_set_t pop_set_{name};')
         c.append(f'static const pop_image_t pop_set_{name}_img[{count}] = {{')
         c.append(',\n'.join('  ' + rec(r) for r in records))
         c.append('};')
+        if flips:
+            c.append(f'static const pop_image_t pop_set_{name}_flip[{count}] = {{')
+            c.append(',\n'.join('  ' + rec(r) for r in flips))
+            c.append('};')
         c.append(f'static const uint16_t pop_set_{name}_pal[16] = {{ ' + ', '.join(f'0x{v:04x}' for v in pal) + ' };')
         if patches:
             c.append(f'static const pop_patch_t pop_set_{name}_patch[{len(patches)}] = {{')
             c.append(',\n'.join(f'  {{ {i}, {rec(r)} }}' for i, r in patches))
             c.append('};')
         c.append(f'const pop_set_t pop_set_{name} = {{ {count}, {len(patches)}, pop_set_{name}_img, '
-                 f'{"pop_set_" + name + "_patch" if patches else "0"}, pop_set_{name}_pal }};')
+                 f'{"pop_set_" + name + "_patch" if patches else "0"}, pop_set_{name}_pal, '
+                 f'{"pop_set_" + name + "_flip" if flips else "0"} }};')
         c.append('')
     # PRINCE.DAT resources 10 and 20: 7 and 5 palettes of 16 VGA colours
     # (load_level 1000:0E70 sends resource 20's to banks 5 and 6 on the

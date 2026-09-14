@@ -73,8 +73,11 @@ void time_up_35ff(void);                // 1000:35FF
 
 void kid_start_finish(void);            // 1000:4F02
 
-// The platform's input (1000:1650 / 16C3): the controls of the frame.
+// The platform's input (1000:1650 / 16C3): the controls of the frame,
+// then hotkeys_05a1 with the keyboard's code (0 for none).
 void input_read(void);
+void hotkeys_05a1(int key);             // 1000:05A1
+void hotkeys_07a5(int key);             // 1000:07A5
 
 void check_press_823a(void);            // 1000:823A
 void check_spikes_span_82ed(void);      // 1000:82ED

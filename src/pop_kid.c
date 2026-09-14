@@ -2208,3 +2208,69 @@ void play_pending_sound_14bf(void)
 	}
 	sound_pending = -1;
 }
+
+// ---------------------------------------------------------------------------
+// The hotkeys (1000:05A1), after the controls are read
+// ---------------------------------------------------------------------------
+
+// `key` is the keyboard's code (input.md: the Ctrl letters, Esc, Space,
+// L), 0 for none; the pad has none but the pause overlay sends the
+// same codes. The parts that need the title, the save file or the
+// cheats are stubs for now (level flow, R18).
+void hotkeys_05a1(int key)
+{
+	if (start_level_arg == 0 && (key != 0 || control_shift != 0)) {
+		// the attract: any key starts the game (Ctrl-L loads one)
+		start_level_arg = 1;
+		level_restart_0417 = 1;
+		return;
+	}
+	if (remaining_minutes != 0 && Kid.alive > 6 && (control_shift != 0 || key == 0xD))
+		key = 1;                                // dead: Shift or Enter restart the level
+	if (key == 0)
+		return;
+	if (key == 0x12) {                          // Ctrl-R: the title
+		start_level_arg = 0;
+		level_restart_0417 = 1;
+		return;
+	}
+	if (key > 0x12) {
+		hotkeys_07a5(key);
+		return;
+	}
+	if (key == 1) {                             // Ctrl-A: restart the level
+		if (current_level != 0xF) {
+			sound_stop_all();
+			level_end = 1;
+		}
+	} else if (key == 7) {                      // Ctrl-G: save
+		if (current_level > 2 && current_level < 0xE)
+			save_game_1f13();
+	} else if (key == 0xA || key == 0xB) {      // Ctrl-J / Ctrl-K: the joystick
+		keyboard_control = 0;
+		keyboard_mode_2a6e = 1;
+	}
+}
+
+// 1000:07A5: the other keys.
+void hotkeys_07a5(int key)
+{
+	if (key == 0x13) {                          // Ctrl-S: sound on / off
+		sound_toggle_66d5();
+	} else if (key == 0x1B) {                   // Esc: pause
+		pause_066c();
+	} else if (key == 0x20) {                   // Space: the time left
+		time_message_c5bc();
+	} else if (key == 0x4C && (current_level < 4 || cheats != 0)) {     // L: the next level
+		if (current_level == 0xE) {
+			next_level = 1;
+		} else if (current_level != 0xF) {
+			next_level = (int16_t) (current_level + 1);
+			if (cheats == 0 && remaining_minutes > 0xF) {
+				remaining_minutes = 0xF;
+				remaining_frames = 0x2CF;
+			}
+		}
+		sound_stop_all();
+	}
+}

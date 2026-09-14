@@ -49,8 +49,12 @@ extern pop_slot_t pop_slots[10];
 const pop_image_t *pop_slot_image(int slot, int index);
 void pop_slot_patches(int slot, const uint8_t *enabled8);   // which of the 8 groups apply
 
-// Draw an image at original x (0..319), top y, with a blit mode.
+// Draw an image at original x (0..319), top y, with a blit mode, inside
+// the clip rectangle (original columns x0..x1-1, rows y0..y1-1; the whole
+// screen unless pop_clip_set narrowed it: 1CC8:35AE / 3614).
 void pop_blit(int mode, int x, int y, const pop_image_t *img, int bank);
+void pop_clip_set(int x0, int y0, int x1, int y1);
+void pop_clip_reset(void);
 
 // The lists. An entry as the original keeps it: x_hi*8 + x_lo, the top y
 // (list_add_back stores y_bottom - height + 1), slot, 1-based image, mode.

@@ -13,6 +13,24 @@
 uint8_t pop_canvas[POP_SCREEN_W * POP_SCREEN_H];
 pop_slot_t pop_slots[10];
 
+static int clip_x0, clip_y0, clip_x1 = POP_SRC_W, clip_y1 = POP_SCREEN_H;
+
+void pop_clip_set(int x0, int y0, int x1, int y1)
+{
+	clip_x0 = x0 < 0 ? 0 : x0;
+	clip_y0 = y0 < 0 ? 0 : y0;
+	clip_x1 = x1 > POP_SRC_W ? POP_SRC_W : x1;
+	clip_y1 = y1 > POP_SCREEN_H ? POP_SCREEN_H : y1;
+}
+
+void pop_clip_reset(void)
+{
+	clip_x0 = 0;
+	clip_y0 = 0;
+	clip_x1 = POP_SRC_W;
+	clip_y1 = POP_SCREEN_H;
+}
+
 // Which patch groups the current level enables per slot (only slot 6 has
 // patches; kept general).
 static uint8_t patch_on[10][8];
@@ -73,15 +91,18 @@ void pop_blit(int mode, int x, int y, const pop_image_t *img, int bank)
 		int py = y + yy;
 		uint8_t *dst;
 		int xx;
+		int ox = x;                         // the original column of canvas column dx + xx
 
-		if (py < 0 || py >= POP_SCREEN_H)
+		if (py < clip_y0 || py >= clip_y1)
 			continue;
 		dst = pop_canvas + py * POP_SCREEN_W;
-		for (xx = 0; xx < w; ++xx) {
+		for (xx = 0; xx < w; ++xx, ++ox) {
 			int px = dx + xx;
 			uint8_t v;
 
-			if (px < 0 || px >= POP_SCREEN_W)
+			if (POP_DROP5_DROPPED(ox))
+				++ox;                       // the variant skipped this source column
+			if (px < 0 || px >= POP_SCREEN_W || ox < clip_x0 || ox >= clip_x1)
 				continue;
 			v = (xx & 1) ? (src[xx >> 1] & 0xF) : (src[xx >> 1] >> 4);
 			if (img->bpp == 4) {
