@@ -14,6 +14,7 @@
 #include "pop_room.h"
 #include "pop_seqtbl.h"
 #include "pop_tables.h"
+#include "pop_objects.h"
 #include "pop_kid.h"
 #include "pop_todo.h"
 
@@ -379,11 +380,44 @@ void loose_row_shake(int row, int room)
 			loose_shake();
 }
 
-// 1000:9910: the loose-floor and chomper pieces of the character's row
-// are redrawn (1000:92A4 / 9997 through the sprite list). Rendering
-// only -- this port composes the frame from the state -- so nothing here.
-void loose_row_pieces(void)
+// 1000:9997: the next chomper's phase: three less, or seven more once
+// below six (0xF, 0xC, 9, 6, 3, 0xA, 7, 4, 1, 8, ...).
+static uint8_t chomper_phase_9997(uint8_t v)
 {
+	uint8_t d = (uint8_t) (v - 3);
+
+	return d < 6 ? (uint8_t) (v + 7) : d;
+}
+
+// 1000:92A4: a chomper at rest (modifier 0, or past its fifth frame)
+// takes the phase and a trob.
+static void chomper_start_92a4(uint8_t mod, int tile, int room)
+{
+	if (cur_mods[tile] == 0 || cur_mods[tile] > 5) {
+		cur_mods[tile] = mod;
+		trob_add(1, tile, room);
+	}
+}
+
+// 1000:9910: the chompers of the character's row start their cycles
+// when it arrives on the row (a room entered, a landing, a climb), each
+// three steps behind the one before.
+void chompers_start_9910(void)
+{
+	uint8_t phase = 0xF;
+	int i, tile;
+
+	if ((uint8_t) Char.curr_row >= 3)
+		return;
+	room_select((int8_t) Char.room);
+	tile = pop_row_tilebase[Char.curr_row];
+	for (i = 0; i < 10; ++i, ++tile) {
+		tile_cur_load(tile);
+		if (tile_cur_type == 0x12 && ((tile_cur_mod & 0x7F) == 0 || (tile_cur_mod & 0x7F) > 5)) {
+			chomper_start_92a4((uint8_t) (phase | (tile_cur_mod & 0x80)), tile, (int8_t) Char.room);
+			phase = chomper_phase_9997(phase);
+		}
+	}
 }
 
 // The sequence interpreter 1000:739C.
@@ -461,11 +495,11 @@ void seq_step(void)
 			break;
 		case 0xFC:
 			++Char.curr_row;                        // 1000:89FB
-			loose_row_pieces();                     // 1000:9910
+			chompers_start_9910();                     // 1000:9910
 			break;
 		case 0xFD:
 			--Char.curr_row;
-			loose_row_pieces();
+			chompers_start_9910();
 			break;
 		case 0xFE:
 			Char.direction = (int8_t) ~Char.direction;

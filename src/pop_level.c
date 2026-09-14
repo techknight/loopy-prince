@@ -988,7 +988,7 @@ void room_enter_1178(void)
 		room_changed_4f86 = 1;
 		kid_to_char();
 		room_tiles_start();
-		loose_row_pieces();
+		chompers_start_9910();
 		room_torches_13();
 		room_guard_enter();
 	}

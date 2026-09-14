@@ -690,7 +690,7 @@ spikes:
 	} else {
 		if (tile_has_floor(tile_in_front()) == 0 && char_dist_to_front() < 3)
 			Char.x = (uint8_t) x_facing(-3);
-		loose_row_pieces();
+		chompers_start_9910();
 		if (Char.alive >= 0) {
 			land_dead();
 			return;
@@ -744,7 +744,7 @@ static void start_fall(void)
 
 	Char.sword = 0;
 	++Char.curr_row;                        // 1000:89FB
-	loose_row_pieces();
+	chompers_start_9910();
 	landed_frame_4292 = f;
 	if (f != 9) {
 		if (f == 0xD) {
