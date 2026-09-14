@@ -1,0 +1,258 @@
+# The sound effects as synth gestures.
+#
+# The Loopy has no PCM path, so each digitised effect the game plays on
+# a Sound Blaster (DIGISND1/2/3.DAT, tools/pop_sound.py) is stood in for
+# by a short phrase on channel 2, played by the sound driver's effect
+# engine (lps_sfx.h: 8 ms steps, at most two notes sounding, a program
+# change clears the channel before each one). Each design below is
+# drawn from the effect's numbers -- `python3 tools/pop_audio.py
+# --features`: audible length (to -20 dB), attack, RMS envelope in 8 ms
+# steps, autocorrelation pitch at the start / middle / end -- at the rate
+# the Sound Blaster plays it (the DSP time constant 1CC8:D399 computes
+# from the header's rate: 11,111 Hz for most, 9,345 Hz for sound 15's
+# 2,750, 8,264 for 23's 8,200, 14,084 for 51's 14,000). Nobody has
+# listened yet; the numbers are the brief, the ears come later.
+#
+# [sfx.ID]  ID = the sound number 1000:1480 is called with
+#   for       what the game plays it for (the call sites in src/)
+#   why       the effect's numbers and how the gesture follows them
+#   program   uPD937 preset for the gesture (0..109; 39 = the kit)
+#   priority  beat | ambient | ui | pickup | hazard | fatal (lps_voice.h);
+#             higher wins the channel, equal also wins (a retrigger).
+#             The original's own priorities are DS:2626 (lower wins);
+#             these follow their order.
+#   steps     [{at = ms, note = N, gate = ms}, ...] with optional
+#             op = "note" (default) | "layer" | "bend" (msb) | "prog"
+#   duration  ms, optional: default = the last note's end
+#
+# The kit (program 39) slots, lps_inst.h: 36 kick (Z0), 39 (Z1), 43 (Z2),
+# 45 (Z3), 49 (Z4, longer), 52 (Z5, looped ride), 56 (Z6, the longest),
+# 62 (Z7), 65 (Z8), 67, 69, 71 (Z11, short high), 73, 81 (Z13, high),
+# 87, 96.
+#
+# Not designed (index 0xFF, silent): the tunes (24.., they are songs),
+# the speaker-only ids 31, 34, 38, 42 (38 is a 56 ms tick nothing in the
+# core requests), 57 (never loaded).
+
+# ---- the kid -----------------------------------------------------------
+
+[sfx.0]
+for = "a fatal landing (land_dead, land: the fall that kills)"
+why = "80 ms noisy thud, instant attack, no pitch (zcr 1047): one kick"
+program = 39
+priority = "fatal"
+steps = [{at = 0, note = 36, gate = 80}]
+
+[sfx.1]
+for = "the fall past 30 lines (in_air): the scream"
+why = "1.09 s rising from F#4 (370 Hz) to G6 (1587 Hz) by the middle and held there, attack 528 ms: a synth voice stepping up two octaves then holding"
+program = 108
+priority = "hazard"
+steps = [{at = 0, note = 66, gate = 260}, {at = 250, note = 72, gate = 260}, {at = 500, note = 79, gate = 580}]
+
+[sfx.8]
+for = "bumping into a wall (bump_sound_impl); hanging against a wall"
+why = "152 ms, C4 (258 Hz) falling to D3 (146 Hz), loud (-4.6 dB): a low pluck dropping"
+program = 87
+priority = "ui"
+steps = [{at = 0, note = 48, gate = 70}, {at = 70, note = 44, gate = 80}]
+
+[sfx.9]
+for = "grabbing a ledge (grab_ledge)"
+why = "184 ms, noisy (no pitch), instant attack, fading in steps: a bongo hit"
+program = 39
+priority = "ui"
+steps = [{at = 0, note = 62, gate = 180}]
+
+[sfx.10]
+for = "a parry: a sword meets a sword (game_frame, frame 0xA7)"
+why = "376 ms, G#5 at the start rising to C#7 (2222 Hz) and ringing, very bright (zcr 3479): a high metallic strike, two notes an octave and a fourth apart"
+program = 1
+priority = "hazard"
+steps = [{at = 0, note = 80, gate = 40}, {at = 40, note = 92, gate = 330}]
+
+[sfx.16]
+for = "a landing that costs a hit point (land)"
+why = "312 ms, G3 (195 Hz) in the middle, a double envelope: a kick with a low pluck after it"
+program = 39
+priority = "hazard"
+steps = [{at = 0, note = 36, gate = 60}, {at = 60, note = 45, gate = 240}]
+
+[sfx.17]
+for = "a soft landing (land, the kid)"
+why = "368 ms, B4 (483 Hz) falling to G#4, a soft attack (-7.9 dB): a bongo and a lower one"
+program = 39
+priority = "beat"
+steps = [{at = 0, note = 62, gate = 100}, {at = 120, note = 65, gate = 200}]
+
+[sfx.19]
+for = "drawing the sword (draw_sword)"
+why = "240 ms, a 104 ms attack into a C#7 (2222 Hz) ring, very bright (zcr 3219): the piano's brightest strike, high"
+program = 1
+priority = "pickup"
+steps = [{at = 0, note = 85, gate = 240}]
+
+# ---- the rooms' machinery ---------------------------------------------
+
+[sfx.2]
+for = "a loose floor landing (mob_fall)"
+why = "528 ms crash, noisy (2222 Hz at low confidence), 112 ms attack: the long cymbal with a kick under it"
+program = 39
+priority = "hazard"
+steps = [{at = 0, note = 36, gate = 60}, {at = 0, note = 49, gate = 520}]
+
+[sfx.3]
+for = "a button pressed (button_pressed)"
+why = "88 ms click at C5 (529 Hz) rising to D5: one short bongo"
+program = 39
+priority = "ui"
+steps = [{at = 0, note = 62, gate = 80}]
+
+[sfx.4]
+for = "a gate opening, every fourth step (trob gate, state 0)"
+why = "104 ms, F3 (176 Hz) to G3, a 40 ms attack: a low tom"
+program = 39
+priority = "ambient"
+steps = [{at = 0, note = 45, gate = 100}]
+
+[sfx.5]
+for = "a gate moving, every eighth step (trob gate, states 1 and 2)"
+why = "120 ms at G6 (1587 Hz), instant attack: a short high pluck"
+program = 96
+priority = "ambient"
+steps = [{at = 0, note = 91, gate = 110}]
+
+[sfx.6]
+for = "a gate shut (trob gate, closing reaches 0)"
+why = "488 ms noisy (no pitch), 40 ms attack, slow fade: the long cymbal"
+program = 39
+priority = "ambient"
+steps = [{at = 0, note = 49, gate = 480}]
+
+[sfx.7]
+for = "a gate fully open (trob gate, 0xBC reached)"
+why = "80 ms at F3 (174 Hz), quiet (-12.6 dB): a short low tom"
+program = 39
+priority = "ambient"
+steps = [{at = 0, note = 45, gate = 80}]
+
+[sfx.14]
+for = "the level door closing (trob exit door, state 3+)"
+why = "632 ms, E4 (337 Hz) in the middle, loud and long (-2.2 dB), 112 ms attack: a low bass note held"
+program = 87
+priority = "ambient"
+steps = [{at = 0, note = 52, gate = 620}]
+
+[sfx.15]
+for = "the level door opening (trob exit door, mod counts to 0x2A): the rumble"
+why = "a looping sample (type 0x81) at 9,345 Hz, 480 ms, E3 (164 Hz), 400 ms attack: a low bass note; the loop is not carried, the gesture plays once"
+program = 87
+priority = "ambient"
+steps = [{at = 0, note = 40, gate = 480}]
+
+[sfx.20]
+for = "a loose floor creaking (loose_creak, one of three)"
+why = "112 ms at G5 (794 Hz), 40 ms attack, quiet: a short pluck"
+program = 96
+priority = "ambient"
+steps = [{at = 0, note = 79, gate = 100}]
+
+[sfx.21]
+for = "a loose floor creaking (loose_creak, one of three)"
+why = "64 ms, F#5 (741 Hz) dropping to G4: a shorter pluck a little lower"
+program = 96
+priority = "ambient"
+steps = [{at = 0, note = 78, gate = 60}]
+
+[sfx.22]
+for = "a loose floor creaking (loose_creak, one of three)"
+why = "88 ms at C5 (529 Hz) rising to D5: the same sample as the button (3) at another pitch"
+program = 96
+priority = "ambient"
+steps = [{at = 0, note = 72, gate = 80}]
+
+[sfx.23]
+for = "(requested through the sequence tables' sound opcode)"
+why = "88 ms at 8,264 Hz, quiet noise (-17.3 dB), no pitch: a closed hi-hat"
+program = 39
+priority = "beat"
+steps = [{at = 0, note = 42, gate = 80}]
+
+# ---- potions, fights, traps -------------------------------------------
+
+[sfx.11]
+for = "the shadow's exchange (shadow_exchange, level 12)"
+why = "112 ms at G5 (794 Hz), 32 ms attack: a short synth note"
+program = 108
+priority = "pickup"
+steps = [{at = 0, note = 79, gate = 110}]
+
+[sfx.12]
+for = "(requested through the sequence tables' sound opcode)"
+why = "88 ms, F#5 (741 Hz) to G5, instant attack, loud: a short high pluck"
+program = 96
+priority = "ui"
+steps = [{at = 0, note = 78, gate = 80}]
+
+[sfx.13]
+for = "the slow-fall potion (potion_effect, kind 4)"
+why = "304 ms, G5 (794 Hz) rising to A#5, instant attack, loud: two plucks a minor third apart"
+program = 96
+priority = "pickup"
+steps = [{at = 0, note = 79, gate = 150}, {at = 150, note = 82, gate = 150}]
+
+[sfx.18]
+for = "(requested through the sequence tables' sound opcode)"
+why = "600 ms, a 264 ms swell, A#3 (231 Hz) at the end: a low bass note swelling"
+program = 87
+priority = "ambient"
+steps = [{at = 0, note = 46, gate = 600}]
+
+[sfx.44]
+for = "the skeleton waking (skeleton_wakes_491f, level 3)"
+why = "240 ms, A4 (444 Hz) to B4 to A#4, loud, 40 ms attack: two plucks a tone apart"
+program = 96
+priority = "hazard"
+steps = [{at = 0, note = 69, gate = 120}, {at = 120, note = 71, gate = 120}]
+
+[sfx.45]
+for = "(a level sound of the second set: 0x2D)"
+why = "352 ms sweeping F2 (89 Hz) up to C#6 (1111 Hz) and down to C#4: three synth notes tracing the sweep"
+program = 108
+priority = "hazard"
+steps = [{at = 0, note = 41, gate = 100}, {at = 100, note = 85, gate = 100}, {at = 220, note = 61, gate = 130}]
+
+[sfx.46]
+for = "chomped (chomped)"
+why = "408 ms noisy with a D2 (74 Hz) tail, 112 ms attack: a kick then a low bass note"
+program = 39
+priority = "fatal"
+steps = [{at = 0, note = 36, gate = 100}, {at = 60, note = 38, gate = 340}]
+
+[sfx.47]
+for = "the chomper snapping (trob chomper, phase 2)"
+why = "440 ms, C#7 (2222 Hz) at the start falling to D#4 then B2 (125 Hz), 32 ms attack: a cymbal then two bass notes stepping down"
+program = 39
+priority = "hazard"
+steps = [{at = 0, note = 49, gate = 100}, {at = 60, note = 51, gate = 200}, {at = 260, note = 47, gate = 180}]
+
+[sfx.48]
+for = "impaled on the spikes (impaled_642b)"
+why = "336 ms noisy (2222 Hz at the end, low confidence), 80 ms attack, bright (zcr 2359): a kick and the long cymbal"
+program = 39
+priority = "fatal"
+steps = [{at = 0, note = 36, gate = 60}, {at = 0, note = 49, gate = 330}]
+
+[sfx.49]
+for = "the spikes springing out (spikes_trigger)"
+why = "384 ms noisy, 176 ms attack, no pitch: the bright shaker"
+program = 39
+priority = "hazard"
+steps = [{at = 0, note = 43, gate = 380}]
+
+[sfx.51]
+for = "(a level sound of the second set: 0x33)"
+why = "440 ms at 14,084 Hz, B5 (1006 Hz) to C#6, quiet (-13 dB), 136 ms attack: two high plucks a tone apart"
+program = 96
+priority = "pickup"
+steps = [{at = 0, note = 83, gate = 200}, {at = 200, note = 85, gate = 240}]

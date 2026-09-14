@@ -1,0 +1,102 @@
+# Which uPD937 preset stands in for each of the Adlib driver's instruments.
+# Every note, its time and its length come off the archives (the tunes
+# in MIDISND1/2.DAT are standard MIDI files, tools/pop_sound.py); this
+# file only says what timbre plays it, because the Loopy's synth is not
+# an OPL2.
+#
+# The 18 instruments the tunes use are records 0..17 of PRINCE.DAT's
+# resource 1 (16 bytes each: the feedback / connection byte, the
+# modulator's five registers, the carrier's five; 1CC8:B246 installs
+# the bank, 1CC8:B423 sends a record to a chip channel; notes:
+# sound.md). `python3 tools/pop_audio.py --opl` decodes them; the "why"
+# below quotes that decoding -- the operator ratio, the modulator level
+# (how bright the FM gets), the carrier envelope (sustained while keyed,
+# decaying, plucked), vibrato / tremolo, feedback (a buzz) -- and names
+# the preset whose description in platform/lps/lps_inst.h is nearest.
+# Nobody has listened yet; the numbers are the brief, the ears come
+# later. Layered presets (2, 6, 8, 31, 33, 44, 45, 64, 67, 88, 105, 109)
+# halve a channel's polyphony and are avoided.
+#
+# Fields:
+#   program    uPD937 preset 0..109
+#   transpose  semitones added to the written note (default 0)
+#   hold_ms    a gate lengthened to at least this (a one-shot rings out)
+#   why        the reasoning, for the next person
+#
+# Channel plan (tools/pop_audio.py): music on channels 0, 1 and 3 (6, 4,
+# 4 notes) -- a tune's three most-played presets, the most polyphonic on
+# 0 -- and every effect on channel 2 (assets/audio/sfx.toml).
+
+[inst.0]   # FM 2:3, modulator 55/63 (bright), holds while keyed, attack 7, release 4, vibrato
+program = 90
+why = "a sustained bright tone with vibrato that holds while keyed: LPS_PROG_BOWED_PAD, the soft sustained lead"
+
+[inst.1]   # FM 3:4, modulator 59/63, attack 14 then a long decay, release 4, vibrato
+program = 96
+why = "struck hard and left to ring with vibrato: LPS_PROG_KALIMBA, the library's pluck"
+
+[inst.2]   # FM 2:2, feedback 5, modulator 49/63, holds while keyed, attack 15
+program = 108
+why = "a buzzing (feedback 5) sustained tone: LPS_PROG_SYNTH, bright and sustained without layering"
+
+[inst.3]   # FM 2:0.5, modulator 50/63, holds while keyed, attack 3 (slow), release 4, vibrato
+program = 100
+why = "a slow attack into a held tone with vibrato, the modulator below the carrier: LPS_PROG_STRINGS"
+
+[inst.4]   # FM 2:1, modulator 55/63, attack 15 then a long decay, release 5
+program = 1
+why = "an instant attack decaying slowly, no vibrato: LPS_PROG_PIANO, the struck timbre"
+
+[inst.5]   # FM 3:4, like 1 but release 1 (rings on after the key)
+program = 96
+hold_ms = 250
+why = "record 1's pluck with the release left open: the kalimba again, gates held at least 250 ms for the ring"
+
+[inst.6]   # FM 4:1, feedback 1, modulator 44/63 (milder), holds while keyed, attack 5, vibrato
+program = 16
+why = "a held tone with a high modulator ratio and little feedback, organ-like: LPS_PROG_ORGAN"
+
+[inst.7]   # FM 2:6, feedback 5, holds while keyed, vibrato and tremolo
+program = 108
+why = "buzzy (feedback 5), high carrier ratio, tremolo and vibrato: the synth again"
+
+[inst.8]   # FM 3:4, feedback 4, holds while keyed, attack 1 (the slowest here), release 2
+program = 90
+why = "the slowest swell of the bank into a held tone: the bowed pad"
+
+[inst.9]   # FM 0.5:3, modulator 41/63 (mild), holds while keyed, attack 6, vibrato
+program = 16
+why = "a sub-harmonic modulator at a mild level under a held carrier: organ-like, LPS_PROG_ORGAN"
+
+[inst.10]  # FM 2:3, feedback 5, modulator 52/63, holds while keyed, attack 3, release 2, vibrato
+program = 108
+why = "feedback 5 and bright: the synth"
+
+[inst.11]  # FM 0.5:3, modulator 57/63, decays to a held level, attack 12, release 6
+program = 4
+why = "a fast attack decaying to a held level, bright: LPS_PROG_GUITAR"
+
+[inst.12]  # FM 3:5, feedback 0, modulator 48/63, holds while keyed, attack 11, release 5, vibrato
+program = 16
+why = "a clean (no feedback) held tone with vibrato: the organ"
+
+[inst.13]  # FM 4:6, feedback 1, modulator 43/63 (mild), holds while keyed, attack 5, release 8, vibrato and tremolo
+program = 100
+why = "a mild held tone with both vibrato and tremolo: the strings"
+
+[inst.14]  # FM 7:2, feedback 4, modulator 48/63, attack 15 then a long decay, release 1
+program = 1
+why = "a bright metallic strike (modulator at 7x) that rings: the piano, which has the brightest strike among the named presets"
+
+[inst.15]  # FM 0.5:0.5, feedback 0, modulator 50/63, decays away, attack 13, release 13
+program = 87
+transpose = -12
+why = "both operators at half the note's frequency (it sounds an octave below what is written, hence the transpose), a decaying dull tone: LPS_PROG_BASS"
+
+[inst.16]  # FM 1:1, feedback 7 (the most), modulator 41/63, decays to a held level, attack 8, release 14
+program = 19
+why = "full feedback on a 1:1 pair decaying to a held level: a plucked bass, LPS_PROG_BASS_19"
+
+[inst.17]  # FM 1:1, feedback 5, decays to a held level, attack 11, release 5, vibrato and tremolo
+program = 108
+why = "buzzy 1:1 with vibrato and tremolo: the synth"

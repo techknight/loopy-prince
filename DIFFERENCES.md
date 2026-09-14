@@ -62,10 +62,26 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
 
 ## Sound
 
-- (M4) The Loopy's synth has no sampled sound. Music the original plays
-  through the Adlib is played from the same MIDI data on the Loopy's
-  wavetable presets; digitised effects become short synthesised gestures
-  (`SFX=gestures`, or `SFX=none` to drop them).
+- The Loopy's synth (a uPD937 wavetable reached as MIDI bytes) is not an
+  OPL2 and has no sampled sound. The set-up reproduced is Sound Blaster
+  + Adlib (notes: sound.md): the 22 tunes are the original's standard
+  MIDI files played on the synth's presets, one preset per Adlib
+  instrument chosen from the instrument's operator parameters
+  (`assets/audio/instruments.toml`, `tools/pop_audio.py --opl`); the
+  synth's four channels hold a tune's three most-played instruments
+  (the rest of its notes are dropped, `tools/pop_audio.py --report`
+  says which), six, four and four notes at once with the oldest stolen
+  beyond that, and velocity is dropped. The digitised effects become
+  short synthesised gestures on the fourth channel, designed from each
+  sample's length, envelope and pitch (`assets/audio/sfx.toml`,
+  `--features`); a looping sample (the level door's rumble) plays once.
+  The four ids the reference set-up plays through the PC speaker (31,
+  34, 42 are empty; 38 is not requested by the game) are silent.
+- What the game hears back: a tune "plays" until its end of track, as
+  the original's sequencer reports (1CC8:682F); an effect for its
+  sample's length at the Sound Blaster's rate (1CC8:D399), whatever the
+  gesture's own length, so the waits and the priority rule (1000:1480 /
+  14BF) run to the original's timing.
 
 ## Not confirmed
 

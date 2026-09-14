@@ -21,8 +21,8 @@
 #include "lp_input.h"
 
 #include "lps.h"
-#if __has_include("pop_audio.h")
-#include "pop_audio.h"
+#if __has_include("pop_audio_bake.h")
+#include "pop_audio_bake.h"
 #endif
 
 static uint8_t sound_up;
@@ -32,7 +32,7 @@ void LP_SoundInit(void)
 	lps_config_t cfg = LPS_CONFIG_DEFAULT;
 
 	cfg.use_internal_clock = 0;
-#ifdef POP_HAVE_AUDIO
+#ifdef POP_HAVE_AUDIO_BAKE
 	// The bake's plan: music on the channels its mask
 	// names, effects on theirs.
 	cfg.plan = LPS_PLAN_CUSTOM;
