@@ -69,13 +69,13 @@ pre-commit hook that refuses such files.
 
 M0 done: the build, the identity gate, the EXEPACK unpacker (verified
 against the running game's memory), the Ghidra harness and the BizHawk
-probes. M1 done for the dungeon levels: the DAT archives, the image
-formats, the levels and the executable's tables are read from the code
-and extracted at build time; `SCENE=gallery` composes every room on the
-console with the original's tile drawers, and level 1's rooms match the
-running game pixel for pixel apart from the animated things. Open: the
-palace wall patterns, the per-level palette overrides. Next: M2, the
-timer, the input and the kid.
+probes. M1 done: the DAT archives, the image formats, the levels and
+the executable's tables are read from the code and extracted at build
+time; `SCENE=gallery` composes every room on the console with the
+original's tile drawers (dungeon and palace, with the per-level
+palettes), and every room of levels 1 and 4 matches the running game
+pixel for pixel apart from the animated things (guards, flames,
+bubbles). Next: M2, the timer, the input and the kid.
 
 ## Layout
 

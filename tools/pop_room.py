@@ -16,8 +16,7 @@ entry this draws it in order (the full draw runs with `[3F0E]` set, so it
 draws at once too).  Static rooms only: no characters, the objects at
 their initial states, door states as loaded.
 
-Not yet carried: the palace wall patterns (`1000:C7A3`'s VGA branch reads
-working arrays that a routine not yet read fills), the level-15 quiz.
+Not yet carried: the level-15 quiz.
 """
 import hashlib
 import os
