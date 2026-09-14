@@ -70,6 +70,10 @@ void pop_blit(int mode, int x, int y, const pop_image_t *img, int bank);
 void pop_clip_set(int x0, int y0, int x1, int y1);
 void pop_clip_reset(void);
 
+// The VGA fill (1CC8:3790 -> 62B9) of original columns x0..x0+w-1, rows
+// y0..y0+h-1 with a DAC colour.
+void pop_fill_rect(int colour, int x0, int y0, int w, int h);
+
 // 1000:C716: a character's x from its 280-wide grid to the screen's 320.
 int pop_x_scale_c716(int x);
 

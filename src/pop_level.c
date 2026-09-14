@@ -1231,21 +1231,21 @@ void timer_c5bc(void)
 	text_frames = 0x18;
 	text_frames2 = 0x18;
 	if (remaining_minutes < 1) {
-		text_show_c758(0xA88);                  // "TIME HAS EXPIRED!"
+		text_show_c758(0xA88, 0);               // "TIME HAS EXPIRED!"
 	} else if (remaining_minutes == 1) {
 		unsigned secs = ((unsigned) remaining_frames + 1) / 0xC;
 
 		if (secs != 1) {
-			text_show_c758(0xA68);              // "%d SECONDS LEFT"
 			text_level_no = (int16_t) secs;
+			text_show_c758(0xA68, (int) secs);  // "%d SECONDS LEFT"
 		} else {
-			text_show_c758(0xA5A);              // "1 SECOND LEFT"
+			text_show_c758(0xA5A, 0);           // "1 SECOND LEFT"
 			text_frames = 0xC;
 			text_frames2 = 0xC;
 		}
 	} else {
-		text_show_c758(0xA78);                  // "%d MINUTES LEFT"
 		text_level_no = remaining_minutes;
+		text_show_c758(0xA78, remaining_minutes);   // "%d MINUTES LEFT"
 	}
 	hp_msg_pending = 0;
 }

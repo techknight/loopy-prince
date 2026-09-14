@@ -146,8 +146,8 @@ static void level_message_c6bc(void)
 			n = 0xC;
 		text_frames = 0x18;
 		text_frames2 = 0x18;
-		text_show_c758(0xA9A);              // "LEVEL %d" with n
 		text_level_no = (int16_t) n;
+		text_show_c758(0xA9A, n);           // "LEVEL %d"
 		hp_msg_pending = 1;
 	}
 	loaded_game_5a78 = 0;

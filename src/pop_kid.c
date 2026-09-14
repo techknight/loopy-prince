@@ -19,6 +19,7 @@
 #include "pop_draw.h"
 #include "pop_objects.h"
 #include "pop_render.h"
+#include "pop_text.h"
 
 // ---------------------------------------------------------------------------
 // Animated tiles (the parts the kid's routines need)
@@ -1818,7 +1819,7 @@ void kid_death_step(void)
 					} else {
 						text_frames = 0x120;
 						text_frames2 = 0x120;
-						text_show_c758(0xAA4);
+						text_show_c758(0xAA4, 0);
 					}
 				}
 			}
@@ -2062,16 +2063,18 @@ void mouse_appears_573e(void)
 }
 
 // 1000:C758: a message replaces the text line (1CC8:3790 clears the
-// text area, 1CC8:3DE7 prints it); 1000:C781 clears it, with the
-// timers when asked.
-void text_show_c758(int msg)
+// text area, 1CC8:3DE7 prints it; pop_text.c); 1000:C781 clears it,
+// with the timers when asked.
+void text_show_c758(int msg, int n)
 {
 	text_msg = (int16_t) msg;
+	pop_text_message(msg, n);
 }
 
 void text_show_c781(int clear_timers)
 {
 	text_msg = 0;
+	pop_text_band_clear();
 	if (clear_timers != 0) {
 		text_frames = 0;
 		text_frames2 = 0;
@@ -2188,7 +2191,7 @@ void room_redraw_0aa3(void)
 		if ((unsigned) text_frames2 % 0xC < 4) {
 			if ((unsigned) text_frames2 % 0xC != 3)
 				return;
-			text_show_c758(0xAA4);              // the death message blinks
+			text_show_c758(0xAA4, 0);           // the death message blinks
 			// 1CC8:6698: the tune restarts
 			return;
 		}

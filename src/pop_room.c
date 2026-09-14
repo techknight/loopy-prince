@@ -130,6 +130,21 @@ void pop_level_slots(void)
 	// and 12 from game_init_data (1000:02FE), the level's own scheme
 	// from PRINCE.DAT resource 20 when the table names one (1000:0E70).
 	memset(pop_dac, 0, sizeof pop_dac);
+	// Bank 0 is what the BIOS leaves in the DAC when vga_init selects
+	// mode 13h: the sixteen EGA colours (6-bit; 15 is the white the text
+	// engine draws with, DS:3126's colour). The game writes only entries
+	// 6 and 12 of it (1000:02FE), below.
+	{
+		static const uint8_t ega[16][3] = {
+			{ 0, 0, 0 }, { 0, 0, 42 }, { 0, 42, 0 }, { 0, 42, 42 },
+			{ 42, 0, 0 }, { 42, 0, 42 }, { 42, 21, 0 }, { 42, 42, 42 },
+			{ 21, 21, 21 }, { 21, 21, 63 }, { 21, 63, 21 }, { 21, 63, 63 },
+			{ 63, 21, 21 }, { 63, 21, 63 }, { 63, 63, 21 }, { 63, 63, 63 },
+		};
+
+		for (i = 0; i < 16; ++i)
+			pop_dac[i] = (uint16_t) (((ega[i][0] >> 1) << 10) | ((ega[i][1] >> 1) << 5) | (ega[i][2] >> 1));
+	}
 	for (i = 0; i < 16; ++i) {
 		pop_dac[16 * 5 + i] = pop_slots[6].set->pal[i];
 		pop_dac[16 * 6 + i] = pop_slots[7].set->pal[i];

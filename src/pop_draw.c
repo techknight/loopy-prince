@@ -344,6 +344,13 @@ int pop_list_add(int list, int mode, int ybottom, int xlo, int xhi, int image, i
 	return 1;
 }
 
+static void fill_rect(int colour, int x0, int y0, int w, int h);
+
+void pop_fill_rect(int colour, int x0, int y0, int w, int h)
+{
+	fill_rect(colour, x0, y0, w, h);
+}
+
 void pop_list_add_rect(int list, int colour, int w, int h, int ybottom, int xhi)
 {
 	pop_draw_t *e;

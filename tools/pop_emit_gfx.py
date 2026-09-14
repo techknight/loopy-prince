@@ -40,6 +40,7 @@ sys.path.insert(0, HERE)
 from pop_files import Files, FilesError  # noqa: E402
 from pop_dat import Dat  # noqa: E402
 from pop_gfx import Image, ImageSet  # noqa: E402
+from pop_unpack import unpack  # noqa: E402
 
 # (name, archive, header id, extra patch base or None)
 # The sets drawn mirrored as well: the character sets face left in the
@@ -132,7 +133,7 @@ class Emitted:
 
     def add_image(self, img, flipped=False):
         if img.empty:
-            return (0, 0, 0, [0] * 5, [0] * 5)
+            return (0, img.w, 0, [0] * 5, [0] * 5)
         ws, offs = [], []
         # A full-width image is only ever drawn at x = 0: phase 0 serves
         # all five (the title screens, 320 wide, are 600 KB otherwise).
@@ -148,6 +149,33 @@ class Emitted:
         return (img.h, img.w, img.bpp, ws, offs)
 
 
+# The executable's built-in text font (1CC8:388D: the font pointer
+# [3152] starts as 1AEC:0000 of the load image, converted for the video
+# mode by 1CC8:7D5E): `u8 first, u8 last, u16 height, u16 lead, u16 gap,
+# u16 spacing, u16 offset[last - first + 1]`, each offset an image in the
+# archives' format (1CC8:36BE draws one at pen_y - height and advances
+# spacing + width; 1CC8:3E99 lays lines out height + lead + gap apart).
+SYSFONT_IMAGE_OFFSET = 0x1AEC0
+
+
+class SysFont:
+    def __init__(self, exe_bytes):
+        hdr = struct.unpack_from('<H', exe_bytes, 8)[0] * 16
+        f = hdr + SYSFONT_IMAGE_OFFSET
+        self.first, self.last = exe_bytes[f], exe_bytes[f + 1]
+        self.height, self.lead, self.gap, self.spacing = struct.unpack_from('<4H', exe_bytes, f + 2)
+        n = self.last - self.first + 1
+        offs = struct.unpack_from('<%dH' % n, exe_bytes, f + 10)
+        self.glyphs = []
+        for o in offs:
+            body = exe_bytes[f + o:f + o + 6 + 64 * 8]
+            img = Image(body)
+            if img.empty:
+                # an empty glyph still has a width the pen advances by
+                img.w = struct.unpack_from('<H', body, 2)[0]
+            self.glyphs.append(img)
+
+
 def build(files, names=None):
     e = Emitted()
     e.files = files
@@ -155,6 +183,9 @@ def build(files, names=None):
         if names and name not in names:
             continue
         e.add_set(name, Dat(files, arch), base, patch)
+    exe_bytes, _ = unpack(files.exe())
+    e.sysfont = SysFont(exe_bytes)
+    e.sets.append(('sysfont', len(e.sysfont.glyphs), [e.add_image(g) for g in e.sysfont.glyphs], [0] * 16, [], []))
     prince = Dat(files, 'PRINCE.DAT')
     e.extra = {rid: prince.resource(rid) for rid in (10, 20)}
     e.guard2 = ImageSet(Dat(files, 'GUARD2.DAT').resource(750)).vga
@@ -205,6 +236,13 @@ def emit(e, gen_dir, stamp):
             vals = [rgb555(tuple(body[k * 48 + 3 * i:k * 48 + 3 * i + 3])) for i in range(16)]
             c.append('  { ' + ', '.join(f'0x{v:04x}' for v in vals) + ' },')
         c.append('};')
+    sf = e.sysfont
+    h.append(f'#define POP_SYSFONT_FIRST {sf.first}')
+    h.append(f'#define POP_SYSFONT_LAST {sf.last}')
+    h.append(f'#define POP_SYSFONT_HEIGHT {sf.height}')
+    h.append(f'#define POP_SYSFONT_LEAD {sf.lead}')
+    h.append(f'#define POP_SYSFONT_GAP {sf.gap}')
+    h.append(f'#define POP_SYSFONT_SPACING {sf.spacing}')
     # GUARD2.DAT's header 750: the guard set's palette on the palace levels.
     h.append('extern const uint16_t pop_pal_guard2[16];')
     c.append('const uint16_t pop_pal_guard2[16] = { ' + ', '.join(f'0x{rgb555(v):04x}' for v in e.guard2) + ' };')
