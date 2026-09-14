@@ -286,7 +286,7 @@ static void dump_frame(void)
 // The attract's intro cutscene (1000:2F3C) as notes/bizhawk/intro.lua
 // records it: one row per attract frame, the recording's tune state, the
 // seed it started with.
-int Cutscene(int frames, const char *seed, const char *playing, const char *out)
+int Cutscene(int frames, const char *seed, const char *playing, const char *out, int level, int minutes)
 {
 	int f;
 
@@ -306,7 +306,9 @@ int Cutscene(int frames, const char *seed, const char *playing, const char *out)
 	}
 	pop_cutscene_skip = 0;
 	cutscene_mode = 1;
-	pop_cutscene_begin(0);
+	// a level's scene reads the minutes left for the hourglass (313D)
+	remaining_minutes = (int16_t) minutes;
+	pop_cutscene_begin(level);
 	// 1000:3638's wait for silence is no attract frame: the recording's
 	// reset 1 is the scene's first
 	trace_frame = 1;

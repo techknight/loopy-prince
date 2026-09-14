@@ -216,7 +216,7 @@ void pop_storage_write(int what, const void *src, int len)
 }
 
 int Trace(int level, int frames, const char *keyfile, const char *seed, const char *playing, const char *out);
-int Cutscene(int frames, const char *seed, const char *playing, const char *out);
+int Cutscene(int frames, const char *seed, const char *playing, const char *out, int level, int minutes);
 
 int main(int argc, char **argv)
 {
@@ -225,8 +225,12 @@ int main(int argc, char **argv)
 #ifdef POP_HAVE_GEN
 	if (argc >= 4 && strcmp(argv[1], "rooms") == 0)
 		return Rooms(atoi(argv[2]), argv[3]);
+	// cutscene FRAMES [SEEDHEX] [ORIGINAL.frames] [FRAME.bin] [LEVEL] [MINUTES]:
+	// the intro (level 0) or the scene before LEVEL, with MINUTES left
 	if (argc >= 3 && strcmp(argv[1], "cutscene") == 0)
-		return Cutscene(atoi(argv[2]), argc >= 4 ? argv[3] : NULL, argc >= 5 ? argv[4] : NULL, argc >= 6 ? argv[5] : NULL);
+		return Cutscene(atoi(argv[2]), argc >= 4 ? argv[3] : NULL, argc >= 5 ? argv[4] : NULL,
+		                argc >= 6 && strcmp(argv[5], "-") != 0 ? argv[5] : NULL,
+		                argc >= 7 ? atoi(argv[6]) : 0, argc >= 8 ? atoi(argv[7]) : 60);
 	if (argc >= 4 && strcmp(argv[1], "trace") == 0)
 		return Trace(atoi(argv[2]), atoi(argv[3]), argc >= 5 ? argv[4] : NULL, argc >= 6 ? argv[5] : NULL, argc >= 7 ? argv[6] : NULL, argc >= 8 ? argv[7] : NULL);
 #endif
