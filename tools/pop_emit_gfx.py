@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+# Prince of Persia for the Casio Loopy
+# Copyright (C) 2026 Derek Quenneville
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""The image sets as the cartridge carries them: 4:5 phase variants.
+
+    python3 tools/pop_emit_gfx.py --stats                  # ROM cost per set
+    python3 tools/pop_emit_gfx.py --emit src/pop_gen       # pop_gfx.h, pop_gfx.s, pop_gfx.bin
+
+The port composes a 256-wide frame by dropping every source column x with
+x % 5 == 4 (DIFFERENCES.md "Screen"). An image drawn at original column x
+keeps its columns i with (x + i) % 5 != 4, so each image is stored in
+**five variants**, one per phase p = x % 5, variant p dropping the columns
+i with (i + p) % 5 == 4. The blitter picks variant x % 5 and draws it at
+x - x // 5 (pop_screen.h POP_DROP5_X).
+
+Pixels are the decoder's raw values (pop_gfx.py): 4bpp nibbles (0 =
+transparent in the masked modes; the palette bank is added at draw time
+as the VGA expansion did), 1bpp bits stored as nibbles 0/1 and expanded to
+0x00/0xFF at draw time. Two pixels to a byte, rows padded to a whole
+byte, so a variant is (w' + 1) / 2 * h bytes.
+
+Layout: one binary blob (pop_gfx.bin, `.incbin`'d by pop_gfx.s into
+.rodata) and a header of tables:
+
+    typedef struct { uint16_t h, w; uint8_t bpp, ws[5]; uint32_t off[5]; } pop_image_t;
+    typedef struct { uint16_t count; const pop_image_t *img; const uint16_t *pal; } pop_set_t;
+
+A set's images are 1-based (img[0] is index 1) like the game's tables; an
+empty image has h == 0. The palette is the set header's, as RGB555.
+"""
+import os
+import struct
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+
+from pop_files import Files, FilesError  # noqa: E402
+from pop_dat import Dat  # noqa: E402
+from pop_gfx import Image, ImageSet  # noqa: E402
+
+# (name, archive, header id, extra patch base or None)
+SETS = [
+    ('dungeon', 'VDUNGEON.DAT', 200, 1200),
+    ('dungeon2', 'VDUNGEON.DAT', 360, None),
+    ('palace', 'VPALACE.DAT', 200, 1200),
+    ('palace2', 'VPALACE.DAT', 360, None),
+    ('misc', 'PRINCE.DAT', 150, None),
+    ('font', 'PRINCE.DAT', 700, None),
+    ('kid', 'KID.DAT', 400, None),
+    ('guard', 'GUARD.DAT', 750, None),
+    ('fat', 'FAT.DAT', 750, None),
+    ('skel', 'SKEL.DAT', 750, None),
+    ('shadow', 'SHADOW.DAT', 750, None),
+    ('vizier', 'VIZIER.DAT', 750, None),
+    ('pv800', 'PV.DAT', 800, None),
+    ('pv850', 'PV.DAT', 850, None),
+    ('pv900', 'PV.DAT', 900, None),
+    ('pv950', 'PV.DAT', 950, None),
+    ('pv980', 'PV.DAT', 980, None),
+    ('title40', 'TITLE.DAT', 40, None),
+    ('title50', 'TITLE.DAT', 50, None),
+]
+
+
+def variant(img, phase):
+    """The image's pixels with the dropped columns removed, packed 4bpp."""
+    keep = [i for i in range(img.w) if (i + phase) % 5 != 4]
+    w = len(keep)
+    rowbytes = (w + 1) // 2
+    out = bytearray(rowbytes * img.h)
+    for y, row in enumerate(img.pixels):
+        base = y * rowbytes
+        for k, i in enumerate(keep):
+            v = row[i] & 0xF
+            if k & 1:
+                out[base + k // 2] |= v
+            else:
+                out[base + k // 2] = v << 4
+    return w, bytes(out)
+
+
+def rgb555(t):
+    r, g, b = t
+    return ((r >> 1) << 10) | ((g >> 1) << 5) | (b >> 1)
+
+
+class Emitted:
+    def __init__(self):
+        self.blob = bytearray()
+        self.sets = []      # (name, count, [image records], palette)
+
+    def add_set(self, name, dat, base, patch_base=None):
+        if base in dat.entries:
+            hdr = ImageSet(dat.resource(base))
+            count, palette = hdr.count, hdr.vga
+        else:
+            # GUARD.DAT has no header resource (gfx.md): the images are
+            # 751.. and the palette comes from elsewhere (R9).
+            count = max(rid for rid in dat.ids() if base < rid < base + 200) - base
+            palette = [(0, 0, 0)] * 16
+        records = []
+        for i in range(1, count + 1):
+            body = dat.resource(base + i)
+            img = Image(body)
+            records.append(self.add_image(img))
+        # The level patches (1CC8:12E8) are extra resources 1200+i; carried
+        # as a second table so the level loader can swap them in.
+        patches = []
+        if patch_base is not None:
+            for rid in dat.ids():
+                if patch_base < rid <= patch_base + count:
+                    patches.append((rid - patch_base, self.add_image(Image(dat.resource(rid)))))
+        self.sets.append((name, count, records, [rgb555(c) for c in palette], patches))
+
+    def add_image(self, img):
+        if img.empty:
+            return (0, 0, 0, [0] * 5, [0] * 5)
+        ws, offs = [], []
+        # A full-width image is only ever drawn at x = 0: phase 0 serves
+        # all five (the title screens, 320 wide, are 600 KB otherwise).
+        phases = 1 if img.w >= 320 else 5
+        for p in range(phases):
+            w, data = variant(img, p)
+            ws.append(w)
+            offs.append(len(self.blob))
+            self.blob += data
+        while len(ws) < 5:
+            ws.append(ws[0])
+            offs.append(offs[0])
+        return (img.h, img.w, img.bpp, ws, offs)
+
+
+def build(files, names=None):
+    e = Emitted()
+    for name, arch, base, patch in SETS:
+        if names and name not in names:
+            continue
+        e.add_set(name, Dat(files, arch), base, patch)
+    return e
+
+
+def emit(e, gen_dir, stamp):
+    os.makedirs(gen_dir, exist_ok=True)
+    with open(os.path.join(gen_dir, 'pop_gfx.bin'), 'wb') as fh:
+        fh.write(e.blob)
+    h = [stamp, '#ifndef POP_GFX_H', '#define POP_GFX_H', '#include <stdint.h>',
+         'typedef struct { uint16_t h, w; uint8_t bpp, ws[5]; uint32_t off[5]; } pop_image_t;',
+         'typedef struct { uint16_t index; pop_image_t img; } pop_patch_t;',
+         'typedef struct { uint16_t count, npatch; const pop_image_t *img; const pop_patch_t *patch; const uint16_t *pal; } pop_set_t;',
+         'extern const uint8_t pop_gfx_blob[];',
+         f'#define POP_GFX_BLOB_SIZE {len(e.blob)}u', '']
+
+    def rec(r):
+        hh, ww, bpp, ws, offs = r
+        return f'{{ {hh}, {ww}, {bpp}, {{ {", ".join(str(v) for v in ws)} }}, {{ {", ".join(str(v) for v in offs)} }} }}'
+    for name, count, records, pal, patches in e.sets:
+        h.append(f'static const pop_image_t pop_set_{name}_img[{count}] = {{')
+        h.append(',\n'.join('  ' + rec(r) for r in records))
+        h.append('};')
+        h.append(f'static const uint16_t pop_set_{name}_pal[16] = {{ ' + ', '.join(f'0x{v:04x}' for v in pal) + ' };')
+        if patches:
+            h.append(f'static const pop_patch_t pop_set_{name}_patch[{len(patches)}] = {{')
+            h.append(',\n'.join(f'  {{ {i}, {rec(r)} }}' for i, r in patches))
+            h.append('};')
+        h.append(f'static const pop_set_t pop_set_{name} = {{ {count}, {len(patches)}, pop_set_{name}_img, '
+                 f'{"pop_set_" + name + "_patch" if patches else "0"}, pop_set_{name}_pal }};')
+        h.append('')
+    h.append('#endif')
+    with open(os.path.join(gen_dir, 'pop_gfx.h'), 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write('\n'.join(h) + '\n')
+    s = [stamp.replace('//', '#'),
+         '\t.section .rodata.pop_gfx,"a"', '\t.balign 4', '\t.global _pop_gfx_blob', '_pop_gfx_blob:',
+         '\t.incbin "src/pop_gen/pop_gfx.bin"', '\t.balign 4', '']
+    with open(os.path.join(gen_dir, 'pop_gfx.s'), 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write('\n'.join(s))
+
+
+def main(argv):
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('--stats', action='store_true')
+    ap.add_argument('--emit', metavar='DIR')
+    a = ap.parse_args(argv)
+    try:
+        files = Files.open()
+    except FilesError as ex:
+        print(f'pop_emit_gfx: {ex}', file=sys.stderr)
+        return 2
+    e = build(files)
+    if a.stats:
+        total = 0
+        for name, count, records, pal, patches in e.sets:
+            def cost(r):
+                return sum(((r[3][p] + 1) // 2) * r[0] for p in range(5) if p == 0 or r[4][p] != r[4][0])
+            size = sum(cost(r) for r in records) + sum(cost(r) for _, r in patches)
+            total += size
+            print(f'{name:10} {count:4d} images, {len(patches):3d} patches: {size:8d} bytes')
+        print(f'{"total":10} {total} bytes ({total / 1048576:.2f} MB)')
+    if a.emit:
+        stamp = '// DO NOT' + ' COMMIT: generated by tools/pop_emit_gfx.py from the game\'s archives.'
+        emit(e, a.emit, stamp)
+        print(f'wrote {a.emit}/pop_gfx.h, pop_gfx.s, pop_gfx.bin ({len(e.blob)} bytes)')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
