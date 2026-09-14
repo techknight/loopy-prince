@@ -94,15 +94,15 @@ static void Spin(void)
 		;
 }
 
-static void Palette(void)
+static void PaletteFrom(const uint16_t *dac)
 {
 	int i;
 
 	for (i = 0; i < 256; ++i)
-		LP_PalSet((unsigned) i, pop_dac[i]);
+		LP_PalSet((unsigned) i, dac[i]);
 	// The flash (1000:326B): DAC entry 0 takes the colour for the frame.
 	if (flash_colour != 0)
-		LP_PalSet(0, pop_dac[flash_colour & 0xFF]);
+		LP_PalSet(0, dac[flash_colour & 0xFF]);
 }
 
 // The frame's picture is already in the framebuffer (the core draws
@@ -110,9 +110,14 @@ static void Palette(void)
 // changed rectangle went through LP_FbTouch); publish it.
 static void Show(void)
 {
-	Palette();
+	// a cutscene frame with fade steps is drawn with the DAC as it was
+	// (pop_fade_sched.dac0); RunScene shows the steps at their times
+	PaletteFrom(pop_fade_sched.n ? pop_fade_sched.dac0 : pop_dac);
 	LP_Present();
 }
+
+// Microseconds -> thirds of a 2 ms clock tick.
+#define US_THIRDS(us) ((uint32_t) (us) * 3u / 2000u)
 
 void LP_SceneGameShow(void)
 {
@@ -127,11 +132,32 @@ static void RunScene(int which)
 
 	pop_cutscene_begin(which);
 	do {
+		int k = 0;
+
 		Deadline(attract_ticks_3f10);
 		done = pop_cutscene_frame();
+		// the frame's length as the core reckons it (a fade frame ends
+		// on one of its steps, pop_cutscene.c)
+		deadline3 = start3 + US_THIRDS(pop_cutscene_frame_us);
 		Show();
 		Profile();
-		Spin();
+		// the spin, with the fade's steps published at their times
+		for (;;) {
+			uint32_t now3 = LP_ClockTicks() * 3u;
+
+			if (k < pop_fade_sched.n &&
+			    (int32_t) (now3 - (start3 + US_THIRDS(pop_fade_sched.at_us[k]))) >= 0) {
+				PaletteFrom(pop_fade_sched.dac[k++]);
+				LP_Present();
+				continue;
+			}
+			if ((int32_t) (now3 - deadline3) >= 0)
+				break;
+		}
+		while (k < pop_fade_sched.n) {
+			PaletteFrom(pop_fade_sched.dac[k++]);
+			LP_Present();
+		}
 	} while (!done);
 	pop_cutscene_end();
 }

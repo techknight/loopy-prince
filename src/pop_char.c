@@ -8,6 +8,8 @@
 //
 
 #include <string.h>
+#include <stdlib.h>
+#include <stdio.h>
 
 #include "pop_char.h"
 #include "pop_vars.h"
@@ -530,6 +532,10 @@ int prandom(int n)
 	}
 	rng_seed = rng_seed * 214013u + 2531011u;
 	++rng_draws;
+#ifdef POP_HOST
+	if (getenv("POP_TRACE_RNG"))
+		fprintf(stderr, "rng %p\n", __builtin_return_address(0));
+#endif
 	return (int) (((rng_seed >> 16) & 0xFFFF) % (uint32_t) (n + 1));
 }
 

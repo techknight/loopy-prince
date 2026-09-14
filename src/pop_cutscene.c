@@ -156,7 +156,30 @@ static const step_t *script;
 static int step_at;
 static int phase;
 static int fade_step;
-static int fade_credit;                 // retraces owed to the cutscene's fade (PH_FADE_IN / OUT)
+
+// The attract loop's spin against the PC's clocks. 1000:3998 / 3A9C run
+// 2944(1) frame by frame while the fade object lives; the object steps
+// in the spin (29D4) as fast as it can, and each step's dac_write waits
+// for the vertical retrace twice (1CC8:7B4F for the mask's banks 0 and
+// 10: 1B7E's `(i & 3) == 0`), so a step is two of the VGA's 70.086 Hz
+// retraces, 28.54 ms. The frame ends when the spin finds the countdown
+// at zero -- the [3F10]-th 60 Hz tick since 294D set it -- at the end of
+// the step then running, or at once when the fade's last step lands
+// (2944 returns 2). So the steps a frame gets, and the frame's length,
+// follow the phase of the two clocks. The port keeps a clock in
+// microseconds from the scene's start with the phases the BizHawk
+// recording of the intro shows: the retrace edges at multiples of 14268
+// us, the tick edges at 14000 us + multiples of 16667 us; the fade in's
+// 64 steps then fall 4, 4, 4, 4, 4, 4, 4, 4, 3, 4, 3, 4, 3, 4, 3, 4, 3,
+// 1 a frame as recorded (the fade out's match from its third frame; its
+// creation, 1D1E, costs two retraces before its first frame).
+#define VT_TICK_US      16667
+#define VT_TICK_PHASE   14000
+#define VT_RETRACE_US   14268
+static int32_t vt;                      // us since the scene's start
+static int sched_on;                    // pop_fade_advance records its step in pop_fade_sched
+struct pop_fade_sched pop_fade_sched;
+int32_t pop_cutscene_frame_us;
 static unsigned fade_mask;              // the banks the fade moves
 static uint16_t fade_target[256];       // the palette the fade goes to (1CC8:1A47 keeps the DAC it found)
 static uint8_t fade_cur[256][3];        // the working 6-bit components (1B7E / 1DE7 move them by one a frame)
@@ -358,6 +381,8 @@ int pop_fade_advance(int in)
 		}
 		pop_dac[i] = (uint16_t) (((fade_cur[i][0] >> 1) << 10) | ((fade_cur[i][1] >> 1) << 5) | (fade_cur[i][2] >> 1));
 	}
+	if (sched_on && pop_fade_sched.n < POP_FADE_STEPS_MAX)
+		memcpy(pop_fade_sched.dac[pop_fade_sched.n], pop_dac, sizeof pop_dac);
 	if (!in && !moving) {
 		// 1CC8:1DA2: the fade-out's end clears the screen and puts the
 		// DAC back as it was
@@ -369,6 +394,7 @@ int pop_fade_advance(int in)
 }
 
 static void run_script(void);
+static int32_t next_edge(int32_t t, int32_t period, int32_t phase0);
 
 int pop_cutscene_pending(void)
 {
@@ -435,6 +461,9 @@ void pop_cutscene_begin(int level)
 	hourglass_5b54 = 0;
 	hourglass_top_4568 = -1;
 	attract_ticks_3f10 = 6;
+	vt = 0;
+	pop_fade_sched.n = 0;
+	pop_cutscene_frame_us = 0;
 	pop_room_marks_clear();
 	sound_pending = -1;
 	drawn_room = 0;
@@ -574,7 +603,6 @@ static void run_script(void)
 		case S_FADE_IN:
 			draw_room();
 			pop_fade_start(FADE_MASK, 1);
-			fade_credit = 0;
 			phase = PH_FADE_IN;
 			return;
 		case S_WAIT:
@@ -583,7 +611,7 @@ static void run_script(void)
 			return;
 		case S_FADE_OUT:
 			pop_fade_start(FADE_MASK, 0);
-			fade_credit = 0;
+			vt = next_edge(next_edge(vt, VT_RETRACE_US, 0), VT_RETRACE_US, 0);
 			phase = PH_FADE_OUT;
 			return;
 		default:
@@ -593,10 +621,29 @@ static void run_script(void)
 	}
 }
 
-int pop_cutscene_frame(void)
+// The first edge of a clock of `period` after `t` (the edges sit at
+// `phase` + multiples of the period).
+static int32_t next_edge(int32_t t, int32_t period, int32_t phase0)
 {
+	if (t < phase0)
+		return phase0;
+	return phase0 + ((t - phase0) / period + 1) * period;
+}
+
+// When the spin finds the countdown at zero: the [3F10]-th tick edge
+// after the frame's start.
+static int32_t frame_deadline(int32_t start)
+{
+	return next_edge(start, VT_TICK_US, VT_TICK_PHASE) + (attract_ticks_3f10 - 1) * VT_TICK_US;
+}
+
+static int frame(void)
+{
+	int32_t deadline, t;
+
 	switch (phase) {
 	case PH_WAIT_SOUND:
+		// 1000:3638's wait for silence: no attract frame, no clock
 		if (sound_playing() != 0)
 			return 0;
 		run_script();
@@ -606,25 +653,35 @@ int pop_cutscene_frame(void)
 		attract_countdown = 1;
 		if (attract_frame())
 			return 1;
-		// 1000:3998 / 3A9C: the fade object steps in attract_loop's spin
-		// as fast as it can, and each step's dac_write waits for the
-		// vertical retrace twice (the mask's banks 0 and 10: 1CC8:7B4F
-		// with 1B7E's `(i & 3) == 0`): 2 of the VGA's 70 Hz retraces a
-		// step, 7 an attract frame of 6 ticks -- 3 or 4 steps a frame,
-		// 64 in 18 (the recording: 18 frames)
-		fade_credit += 7;
-		while (fade_credit >= 2) {
-			fade_credit -= 2;
-			if (pop_fade_advance(phase == PH_FADE_IN)) {
-				fade_credit = 0;
+		// the spin: the fade's steps, two retraces each, until the
+		// countdown is found at zero or the fade is done
+		deadline = frame_deadline(vt);
+		memcpy(pop_fade_sched.dac0, pop_dac, sizeof pop_dac);
+		sched_on = 1;
+		t = vt;
+		for (;;) {
+			int done;
+
+			t = next_edge(t, VT_RETRACE_US, 0) + VT_RETRACE_US;
+			done = pop_fade_advance(phase == PH_FADE_IN);
+			if (pop_fade_sched.n < POP_FADE_STEPS_MAX)
+				pop_fade_sched.at_us[pop_fade_sched.n++] = t - vt;
+			if (done) {
+				sched_on = 0;
+				vt = t;
 				run_script();
 				return phase == PH_NONE;
 			}
+			if (t >= deadline)
+				break;
 		}
+		sched_on = 0;
+		vt = t;
 		return 0;
 	case PH_WAIT:
 		if (attract_frame())
 			return 1;
+		vt = frame_deadline(vt);
 		if (--attract_countdown == 0) {
 			run_script();
 			return phase == PH_NONE;
@@ -634,6 +691,7 @@ int pop_cutscene_frame(void)
 		attract_countdown = 1;
 		if (attract_frame())
 			return 1;
+		vt = frame_deadline(vt);
 		if (sound_playing() == 0) {
 			run_script();
 			return phase == PH_NONE;
@@ -644,6 +702,19 @@ int pop_cutscene_frame(void)
 	}
 }
 
+int pop_cutscene_frame(void)
+{
+	int32_t start = vt;
+	int r;
+
+	pop_fade_sched.n = 0;
+	r = frame();
+	// the frame's length for the platform's pacing (a fade frame ends on
+	// a step; the wait for silence is polled at the attract rate)
+	pop_cutscene_frame_us = vt == start ? attract_ticks_3f10 * VT_TICK_US : vt - start;
+	return r;
+}
+
 // 1000:3638's tail: [44C4] = 0, 157D(3).
 void pop_cutscene_end(void)
 {
@@ -651,6 +722,7 @@ void pop_cutscene_end(void)
 
 	in_cutscene_44c4 = 0;
 	phase = PH_NONE;
+	pop_fade_sched.n = 0;
 	for (i = 3; i < 10; ++i)
 		pop_slots[i].set = 0;
 }

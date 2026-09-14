@@ -15,6 +15,9 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
   1:1 pixels would have to scroll the room, hiding a fifth of it.)
 - **Colour.** The VGA palette's 6-bit components become the Loopy's 5-bit
   ones by dropping the low bit.
+- **A star in a dropped column.** The cutscene window's six flickering
+  stars are single pixels; the one at column 24 falls on a dropped
+  column and is not shown. The other five are.
 
 ## Copy protection
 
@@ -42,6 +45,15 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
   late is the entry into a room, drawn afresh in 90-120 ms, which the
   original also spends its time on. The console's own numbers are
   still to be taken.
+- **The cutscenes' fades.** The original steps a fade as fast as the
+  VGA's vertical retrace lets it (two retraces a step, 28.5 ms), inside
+  the 100 ms attract frame, so a frame gets 3 or 4 steps and lasts as
+  long as its last step, by the phase of the retrace against the 60 Hz
+  tick. The port reproduces that with a model of the two clocks whose
+  phases are the ones a DOSBox-X recording of the intro showed (the
+  fade in takes 18 frames, 1.83 s; the steps show at their times
+  between frames). A real PC's phases vary from run to run; any one
+  run of the original would show one of the patterns the model can.
 
 ## Controls
 

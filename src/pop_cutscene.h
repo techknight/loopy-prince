@@ -16,6 +16,8 @@
 // it (1000:157D(3)) so the level's sets can load.
 //
 
+#include <stdint.h>
+
 #ifndef POP_CUTSCENE_H
 #define POP_CUTSCENE_H
 
@@ -47,5 +49,20 @@ extern int pop_cutscene_by_key;
 // one until all are zero. pop_fade_advance returns 1 when done.
 void pop_fade_start(unsigned mask, int in);
 int pop_fade_advance(int in);
+
+// A cutscene frame's fade steps for the platform: the frame is drawn
+// with dac0 (the DAC as it was), then step k's dac shows at_us[k]
+// microseconds after the frame's start (pop_cutscene.c: the steps
+// follow the retrace and tick clocks); pop_cutscene_frame_us is the
+// frame's length, which a fade frame's last step may cut short.
+#define POP_FADE_STEPS_MAX 8
+struct pop_fade_sched {
+	int n;
+	int32_t at_us[POP_FADE_STEPS_MAX];
+	uint16_t dac0[256];
+	uint16_t dac[POP_FADE_STEPS_MAX][256];
+};
+extern struct pop_fade_sched pop_fade_sched;
+extern int32_t pop_cutscene_frame_us;
 
 #endif

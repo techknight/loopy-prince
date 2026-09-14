@@ -89,7 +89,9 @@ original's display had half-updated when the emulator sampled them);
 pace with the pause on Start. M4: the tunes and the effects play on the
 Loopy's synth from the game's MIDI files and its digitised samples
 (`tools/pop_audio.py`, `assets/audio/*.toml`: chosen by numbers, not
-yet by ear). M5: the cutscenes before the levels, the title with its
+yet by ear; the intro cutscene matches a recording of the original
+frame for frame, state and picture, its fades stepping on the
+original's retrace clock). M5: the cutscenes before the levels, the title with its
 story and its attract demo (the ROM boots into it; `LEVEL=N` starts
 in a level instead), the ending with the hall of fame, the save game
 and the hall of fame in the cart's SRAM (C while paused saves, C at
