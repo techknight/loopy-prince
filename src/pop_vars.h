@@ -53,6 +53,11 @@ extern int16_t text_frames2;            // [617A]
 extern int16_t need_redraw_4e06;        // [4E06]
 extern int16_t pause_507a;              // [507A]: Esc asked for the pause (1000:066C); the input read holds there (1000:1650)
 extern int16_t in_cutscene_44c4;        // [44C4]: a cutscene runs (1000:3638), no pause then
+extern int16_t demo_keys_5a7c;          // [5A7C]: keys do not end the attract loop (1000:2944)
+extern int16_t sand_toggle_4eb4;        // [4EB4]: which sand stream (1000:316B)
+extern int16_t hourglass_5b54;          // [5B54]: the hourglass's sand level 0..6 (1000:312A)
+extern int16_t hourglass_top_4568;      // [4568]: the falling sand's frame, -1 off (1000:31C6)
+extern int16_t attract_ticks_3f10;      // [3F10]: ticks per attract-loop frame, init 6 (1000:322D)
 extern int16_t blind_4eb2;              // [4EB2]: the room not drawn (the cheat key B, 1000:0917)
 extern int16_t flags_5082;              // [5082]
 

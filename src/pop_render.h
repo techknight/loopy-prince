@@ -23,6 +23,12 @@ void pop_render_room(void);
 // 1000:0AA3's frame: the objects, the marked tiles, the peels, the flush.
 void pop_render_frame(void);
 
+// 1000:2A9E: a cutscene frame's picture: the kid's and the guard's records
+// as objects of no tile when their frames are set, the scan of room 0,
+// the scene's own pieces (extras: the hourglass and the sand, pop_cutscene.c)
+// after the fixed one, then 1000:BCB7's flush.
+void pop_render_cutscene_frame(void (*extras)(void));
+
 // hud_hitpoints_draw 1000:1314: the guard's hit points, as the level
 // routines call it when a guard goes (its drawing is part of the frame);
 // 1000:12A5 the kid's, as the level's start draws them (1000:4F9E).

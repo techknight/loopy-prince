@@ -1,0 +1,462 @@
+// Prince of Persia for the Casio Loopy
+// Copyright (C) 2026 Derek Quenneville
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// See pop_cutscene.h. Cited inline; the scene routines are scripts of
+// the steps the originals take between their attract_loop waits.
+//
+
+#include <string.h>
+
+#include "pop_cutscene.h"
+#include "pop_char.h"
+#include "pop_kid.h"
+#include "pop_vars.h"
+#include "pop_draw.h"
+#include "pop_render.h"
+#include "pop_room.h"
+#include "pop_tables.h"
+#include "pop_gfx.h"
+
+int pop_cutscene_skip;
+
+// The script's steps (the routines' calls between attract_loop waits).
+enum {
+	S_END,
+	S_SOUND,                // 1000:1480(id)
+	S_HOURGLASS,            // 1000:313D -> 312A: the sand level from the minutes left
+	S_PRINCESS,             // 1000:2C2C: charid 5 at (0x78, 0xA6) facing left, sequence 0x5E stepped once
+	S_FACE_RIGHT,           // 1000:2BF6's tail: [3F21] = 0
+	S_MOUSE,                // 1000:2B72: charid 0x18 at (199, 0xA7) facing left, sequence 0x69 stepped once
+	S_POS,                  // Char.x = a, Char.y = b (b < 0: unchanged)
+	S_SEQ_STEP,             // 1000:627E(a) then 739C
+	S_TO_KID,               // 1000:75AC
+	S_TO_GUARD,             // 1000:75D6
+	S_FADE_IN,              // 1000:3998
+	S_WAIT,                 // attract_loop(a)
+	S_KID_SEQ,              // 1000:2B41(a): the kid's next sequence
+	S_GUARD_SEQ,            // 1000:2B28(a): the guard's
+	S_KID_FRAME0,           // [4556] = 0: the kid slot no longer drawn
+	S_FADE_OUT,             // 1000:3A9C
+};
+
+typedef struct {
+	uint8_t op;
+	int16_t a, b;
+} step_t;
+
+// cutscene_l2_l6 1000:2F08 (levels 2 and 6, and 12 with little sand left)
+static const step_t script_l2_l6[] = {
+	{ S_SOUND, 0x1B, 0 }, { S_HOURGLASS, 0, 0 },
+	{ S_PRINCESS, 0, 0 }, { S_FACE_RIGHT, 0, 0 }, { S_TO_GUARD, 0, 0 },
+	{ S_FADE_IN, 0, 0 }, { S_WAIT, 0x1A, 0 }, { S_FADE_OUT, 0, 0 }, { S_END, 0, 0 },
+};
+
+// cutscene_l4 1000:2ED4
+static const step_t script_l4[] = {
+	{ S_SOUND, 0x1B, 0 }, { S_HOURGLASS, 0, 0 },
+	{ S_PRINCESS, 0, 0 }, { S_POS, 0x5C, 0xA2 }, { S_SEQ_STEP, 0x67, 0 }, { S_TO_GUARD, 0, 0 },
+	{ S_FADE_IN, 0, 0 }, { S_WAIT, 0x1A, 0 }, { S_FADE_OUT, 0, 0 }, { S_END, 0, 0 },
+};
+
+// cutscene_l8 1000:2C95: the mouse runs in, the princess follows it
+static const step_t script_l8[] = {
+	{ S_SOUND, 0x23, 0 }, { S_HOURGLASS, 0, 0 },
+	{ S_MOUSE, 0, 0 }, { S_POS, 0x90, -1 }, { S_SEQ_STEP, 0x6A, 0 }, { S_TO_KID, 0, 0 },
+	{ S_PRINCESS, 0, 0 }, { S_POS, 0x83, 0xA9 }, { S_SEQ_STEP, 0x6E, 0 }, { S_TO_GUARD, 0, 0 },
+	{ S_FADE_IN, 0, 0 }, { S_WAIT, 0x14, 0 }, { S_KID_SEQ, 0x6B, 0 }, { S_WAIT, 0x14, 0 },
+	{ S_GUARD_SEQ, 0x6F, 0 }, { S_WAIT, 0x14, 0 }, { S_KID_FRAME0, 0, 0 }, { S_FADE_OUT, 0, 0 }, { S_END, 0, 0 },
+};
+
+// cutscene_l9 1000:2CFF
+static const step_t script_l9[] = {
+	{ S_SOUND, 0x23, 0 }, { S_HOURGLASS, 0, 0 },
+	{ S_PRINCESS, 0, 0 }, { S_FACE_RIGHT, 0, 0 }, { S_POS, 0x90, 0xA9 }, { S_SEQ_STEP, 0x5E, 0 }, { S_TO_GUARD, 0, 0 },
+	{ S_FADE_IN, 0, 0 }, { S_MOUSE, 0, 0 }, { S_TO_KID, 0, 0 }, { S_WAIT, 5, 0 },
+	{ S_GUARD_SEQ, 0x70, 0 }, { S_WAIT, 9, 0 }, { S_KID_SEQ, 0x72, 0 }, { S_WAIT, 0x3A, 0 },
+	{ S_FADE_OUT, 0, 0 }, { S_END, 0, 0 },
+};
+
+// cutscene_l12 1000:2E75, with enough sand left
+static const step_t script_l12[] = {
+	{ S_HOURGLASS, 0, 0 }, { S_PRINCESS, 0, 0 }, { S_POS, 0x9C, -1 }, { S_TO_GUARD, 0, 0 },
+	{ S_SOUND, 0x28, 0 },
+	{ S_FADE_IN, 0, 0 }, { S_WAIT, 2, 0 }, { S_GUARD_SEQ, 0x62, 0 }, { S_WAIT, 0x18, 0 },
+	{ S_FADE_OUT, 0, 0 }, { S_END, 0, 0 },
+};
+
+enum { PH_NONE, PH_WAIT_SOUND, PH_SCRIPT, PH_FADE_IN, PH_WAIT, PH_FADE_OUT };
+
+static int pending_level;
+static const step_t *script;
+static int step_at;
+static int phase;
+static int fade_step;
+static uint16_t fade_target[256];       // the palette the fade goes to (1CC8:1A47 keeps the DAC it found)
+static uint8_t fade_cur[256][3];        // the working 6-bit components (1B7E / 1DE7 move them by one a frame)
+static int16_t flame_phase[6];          // DS:0ED8 + 6 i: each flame's colour phase
+static int16_t sand_frame[2];           // DS:0F0E: each sand stream's frame
+
+#define FADE_MASK 0x6689                // the banks 1000:3998 / 3A9C fade: 0, 3, 7, 9, 10, 13, 14
+
+// 1000:313D: the sand level from the minutes left against DS:0EFE.
+static int hourglass_level(void)
+{
+	int i = 0;
+
+	while (i < 4 && pop_hourglass_minutes[i] <= remaining_minutes)
+		++i;
+	return 6 - i;
+}
+
+// 1000:378B(paint, i): one of the six flames flickers to its next colour
+// (DS:0EF8) at its pixel (DS:0ED4).
+static void flame(int paint, int i)
+{
+	int colour = 0xF;
+
+	flame_phase[i] = (int16_t) ((flame_phase[i] + 1) % 5);
+	colour = pop_cutscene_flame_colours[flame_phase[i]];
+	pop_fill_rect(colour, pop_cutscene_flames[i * 3], pop_cutscene_flames[i * 3 + 1], 1, 1);
+	(void) paint;                               // the original's dirty-rectangle bookkeeping
+}
+
+// 1000:90CA: the sand's next frame, mostly the next one, sometimes any.
+static int sand_next(int cur)
+{
+	int r = prandom(0xFF);
+
+	if (r != cur) {
+		if (r < 9)
+			return r;
+		r = cur;
+	}
+	++r;
+	return r > 8 ? 0 : r;
+}
+
+// 1000:316B: the two sand streams (slot 1's images 1..9 at DS:0F06 / 0F0A).
+static void sand(void)
+{
+	int k;
+
+	for (k = 0; k < 2; ++k) {
+		int i = sand_toggle_4eb4 == 0;
+
+		sand_toggle_4eb4 = (int16_t) i;
+		sand_frame[i] = (int16_t) sand_next(sand_frame[i]);
+		pop_list_add(POP_LIST_BACK, 0, 0x74, pop_sand_streams[2 + i], pop_sand_streams[i], sand_frame[i] + 1, 1);
+	}
+}
+
+// 1000:31C6: the sand falling in the hourglass's neck (slot 8's images
+// 10..12), and the sand level (images 3..8, peeled).
+static void hourglass(void)
+{
+	if (hourglass_top_4568 >= 0) {
+		hourglass_top_4568 = (int16_t) ((hourglass_top_4568 + 1) % 3);
+		if (hourglass_5b54 > 6)
+			return;
+		pop_list_add(POP_LIST_FORE, 0x10, 0xA4, 0, 0x14, hourglass_top_4568 + 10, 8);
+	}
+	if (hourglass_5b54 != 0)
+		pop_list_add_sprite(1, 0x10, 0xA8, 0, 0x13, hourglass_5b54 + 2, 8);
+}
+
+// 1000:2A9E's additions between the tile scan and the flush.
+static void extras(void)
+{
+	pop_list_add(POP_LIST_FORE, 0x10, 0xA7, 0, 0x1E, 2, 8);
+	sand();
+	hourglass();
+}
+
+// 1000:2A2E: the picture, and on the odd counts a flame flickers.
+static void draw(void)
+{
+	pop_render_cutscene_frame(extras);
+	if (attract_countdown & 1)
+		flame(1, prandom(5));
+}
+
+// 1000:2A70 / 2A87: the two characters' sequences step.
+static void animate(void)
+{
+	kid_to_char();
+	if (Char.frame != 0) {
+		seq_step();
+		char_to_kid();
+	}
+	load_guard();
+	if (Char.frame != 0) {
+		seq_step();
+		char_to_guard();
+	}
+}
+
+// One attract_loop 1000:2944 frame's work: the sequences, the flash, the
+// picture, the sound. Returns 1 when a key ends the scene.
+static int attract_frame(void)
+{
+	animate();
+	if (flags_454e != 0)
+		flash_colour = flags_4f84;              // 1000:326B
+	draw();
+	if (flags_454e != 0) {
+		--flags_454e;
+		flash_colour = 0;                       // 1000:32E4
+	}
+	if (sound_playing() == 0)
+		play_pending_sound_14bf();
+	if (demo_keys_5a7c == 0 && pop_cutscene_key()) {
+		sound_stop_all();
+		return 1;
+	}
+	return 0;
+}
+
+// The fade objects (1CC8:1A47 / 1D1E): the targets are the DAC as it
+// stands; the fade in starts from black and raises each 6-bit component
+// by one a frame while it is below the target (1B7E, 64 frames); the
+// fade out lowers each by one until all are zero (1DE7).
+static void fade_start(int in)
+{
+	int i, b;
+
+	memcpy(fade_target, pop_dac, sizeof fade_target);
+	for (i = 0; i < 256; ++i) {
+		uint16_t v = fade_target[i];
+		int r = ((v >> 10) & 31) << 1, g = ((v >> 5) & 31) << 1, bl = (v & 31) << 1;
+
+		b = i >> 4;
+		if (FADE_MASK & (1 << b)) {
+			fade_cur[i][0] = (uint8_t) (in ? 0 : r);
+			fade_cur[i][1] = (uint8_t) (in ? 0 : g);
+			fade_cur[i][2] = (uint8_t) (in ? 0 : bl);
+			pop_dac[i] = (uint16_t) (((fade_cur[i][0] >> 1) << 10) | ((fade_cur[i][1] >> 1) << 5) | (fade_cur[i][2] >> 1));
+		}
+	}
+	fade_step = 0x40;
+}
+
+// -> 1 when the fade is done
+static int fade_advance(int in)
+{
+	int i, c, moving = 0;
+
+	if (in)
+		--fade_step;
+	for (i = 0; i < 256; ++i) {
+		int r, g, bl;
+
+		if (!(FADE_MASK & (1 << (i >> 4))))
+			continue;
+		r = ((fade_target[i] >> 10) & 31) << 1;
+		g = ((fade_target[i] >> 5) & 31) << 1;
+		bl = (fade_target[i] & 31) << 1;
+		for (c = 0; c < 3; ++c) {
+			int t = c == 0 ? r : c == 1 ? g : bl;
+
+			if (in) {
+				if (fade_step < t)
+					++fade_cur[i][c];
+			} else if (fade_cur[i][c] != 0) {
+				--fade_cur[i][c];
+				moving = 1;
+			}
+		}
+		pop_dac[i] = (uint16_t) (((fade_cur[i][0] >> 1) << 10) | ((fade_cur[i][1] >> 1) << 5) | (fade_cur[i][2] >> 1));
+	}
+	return in ? fade_step == 0 : !moving;
+}
+
+static void run_script(void);
+
+int pop_cutscene_pending(void)
+{
+	return pending_level != 0;
+}
+
+// The setting: 1000:3638 up to the routine.
+void pop_cutscene_begin(int level)
+{
+	int i;
+
+	pending_level = 0;
+	// 1000:157D(3): the character slots go; PV.DAT's sets take 8, 9
+	// (the room's two halves, masks 0x2000 / 0x4000 = banks 13, 14), 3
+	// (set 800, mask 0x200 = bank 9) and 4 (850, or 900 past level 2,
+	// mask 0x400 = bank 10)
+	for (i = 3; i < 10; ++i)
+		pop_slots[i].set = 0;
+	pop_slots[8].set = &pop_set_pv950;
+	pop_slots[8].bank = 13;
+	pop_slots[9].set = &pop_set_pv980;
+	pop_slots[9].bank = 14;
+	pop_slots[3].set = &pop_set_pv800;
+	pop_slots[3].bank = 9;
+	pop_slots[4].set = level > 2 ? &pop_set_pv900 : &pop_set_pv850;
+	pop_slots[4].bank = 10;
+	for (i = 0; i < 16; ++i) {                  // 1CC8:8572: each set's palette to its bank
+		pop_dac[16 * 13 + i] = pop_set_pv950.pal[i];
+		pop_dac[16 * 14 + i] = pop_set_pv980.pal[i];
+		pop_dac[16 * 9 + i] = pop_set_pv800.pal[i];
+		pop_dac[16 * 10 + i] = pop_slots[4].set->pal[i];
+	}
+	// the room: set 950's image 1 from the top, set 980's OR-ed from row 0x8E
+	pop_canvas_clear(POP_SCREEN_H);
+	pop_blit(0, 0, 0, pop_slot_image(8, 1), 13);
+	pop_blit(2, 0, 0x8E, pop_slot_image(9, 1), 14);
+	for (i = 0; i < 6; ++i) {
+		flame_phase[i] = (int16_t) pop_cutscene_flames[i * 3 + 2];
+		flame(0, i);
+	}
+	sand_frame[0] = (int16_t) pop_sand_streams[4];
+	sand_frame[1] = (int16_t) pop_sand_streams[5];
+	// attract_init 1000:322D
+	Guard.frame = 0;
+	Kid.frame = 0;
+	sand_toggle_4eb4 = 0;
+	demo_keys_5a7c = 0;
+	hourglass_5b54 = 0;
+	hourglass_top_4568 = -1;
+	attract_ticks_3f10 = 6;
+	pop_room_marks_clear();
+	sound_pending = -1;
+	drawn_room = 0;
+	pop_peel_drop();
+	in_cutscene_44c4 = 1;
+	script = level == 4 ? script_l4 : level == 8 ? script_l8 : level == 9 ? script_l9
+	         : level == 12 && hourglass_level() >= 6 ? script_l12 : script_l2_l6;
+	step_at = 0;
+	phase = PH_WAIT_SOUND;                      // 1000:3638: the tune before the scene plays out
+}
+
+static void run_script(void)
+{
+	for (;;) {
+		const step_t *s = &script[step_at++];
+
+		switch (s->op) {
+		case S_SOUND:
+			sound_request(s->a);
+			break;
+		case S_HOURGLASS:
+			hourglass_top_4568 = 0;             // 1000:312A
+			hourglass_5b54 = (int16_t) hourglass_level();
+			break;
+		case S_PRINCESS:
+			Char.charid = 5;                    // 1000:2C2C
+			Char.x = 0x78;
+			Char.y = 0xA6;
+			Char.direction = -1;
+			seq_start(0x5E);
+			seq_step();
+			break;
+		case S_FACE_RIGHT:
+			Char.direction = 0;
+			break;
+		case S_MOUSE:
+			Char.charid = 0x18;                 // 1000:2B72
+			Char.x = 199;
+			Char.y = 0xA7;
+			Char.direction = -1;
+			seq_start(0x69);
+			seq_step();
+			break;
+		case S_POS:
+			Char.x = (uint8_t) s->a;
+			if (s->b >= 0)
+				Char.y = (uint8_t) s->b;
+			break;
+		case S_SEQ_STEP:
+			seq_start(s->a);
+			seq_step();
+			break;
+		case S_TO_KID:
+			char_to_kid();
+			break;
+		case S_TO_GUARD:
+			char_to_guard();
+			break;
+		case S_KID_SEQ:                         // 1000:2B41
+			kid_to_char();
+			seq_start(s->a);
+			char_to_kid();
+			break;
+		case S_GUARD_SEQ:                       // 1000:2B28
+			guard_to_char();
+			seq_start(s->a);
+			char_to_guard();
+			break;
+		case S_KID_FRAME0:
+			Kid.frame = 0;
+			break;
+		case S_FADE_IN:
+			fade_start(1);
+			phase = PH_FADE_IN;
+			return;
+		case S_WAIT:
+			attract_countdown = s->a;
+			phase = PH_WAIT;
+			return;
+		case S_FADE_OUT:
+			fade_start(0);
+			phase = PH_FADE_OUT;
+			return;
+		default:
+			phase = PH_NONE;
+			return;
+		}
+	}
+}
+
+int pop_cutscene_frame(void)
+{
+	switch (phase) {
+	case PH_WAIT_SOUND:
+		if (sound_playing() != 0)
+			return 0;
+		run_script();
+		return phase == PH_NONE;
+	case PH_FADE_IN:
+	case PH_FADE_OUT:
+		attract_countdown = 1;
+		if (attract_frame())
+			return 1;
+		if (fade_advance(phase == PH_FADE_IN)) {
+			run_script();
+			return phase == PH_NONE;
+		}
+		return 0;
+	case PH_WAIT:
+		if (attract_frame())
+			return 1;
+		if (--attract_countdown == 0) {
+			run_script();
+			return phase == PH_NONE;
+		}
+		return 0;
+	default:
+		return 1;
+	}
+}
+
+// 1000:3638's tail: [44C4] = 0, 157D(3).
+void pop_cutscene_end(void)
+{
+	int i;
+
+	in_cutscene_44c4 = 0;
+	phase = PH_NONE;
+	for (i = 3; i < 10; ++i)
+		pop_slots[i].set = 0;
+}
+
+// pop_level_begin's hand-off (1000:4CCC): the cutscene before a level
+// runs first; the platform sees pop_cutscene_pending and runs it, then
+// calls pop_level_begin again.
+void pop_cutscene_request(int level)
+{
+	pending_level = level;
+}

@@ -20,6 +20,9 @@
 #include "pop_draw.h"
 #include "pop_tables.h"
 #include "pop_todo.h"
+#include "pop_cutscene.h"
+
+static int16_t cutscene_done_for;      // the level whose cutscene ran, so the second call loads it
 
 // 1000:5597: every guard's x from its position, its sequence cleared.
 static void guards_place(void)
@@ -199,8 +202,14 @@ void pop_level_begin(int level)
 		// the unregistered copy stops after level 2: not the port's case
 	}
 	if (level != current_level) {
-		if (pop_cutscene_for_level[level] != 0)
-			cutscene_before_level(level);      // 1000:3638(1, the routine, level > 2)
+		// 1000:3638(1, the routine, level > 2): the cutscene first; the
+		// platform runs it and calls here again (pop_cutscene.h)
+		if (pop_cutscene_for_level[level * 2] != 0 && !pop_cutscene_skip && cutscene_done_for != level) {
+			cutscene_done_for = (int16_t) level;
+			pop_cutscene_request(level);
+			return;
+		}
+		cutscene_done_for = 0;
 		pop_level_load(level);                 // load_level 1000:0E70: the sets and palettes
 		pop_level_slots();
 		next_level = (int16_t) level;

@@ -28,6 +28,7 @@
 #include "pop_render.h"
 #include "pop_screen.h"
 #include "pop_audio.h"
+#include "pop_cutscene.h"
 
 int pophost_load_blob(void);
 
@@ -290,6 +291,7 @@ int Trace(int level, int frames, const char *keyfile, const char *seed, const ch
 		return 1;
 	rng_seeded = 1;
 	cheats = 1;                                 // "prince improved N", as the recordings run
+	pop_cutscene_skip = 1;                      // the recordings begin after the cutscene
 	start_level_arg = level;
 	pop_game_new(level);
 	if (seed) {

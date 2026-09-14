@@ -17,6 +17,7 @@
 #include "pop_kid.h"
 #include "pop_vars.h"
 #include "pop_text.h"
+#include "pop_cutscene.h"
 
 // 1000:1650: the request flags and the three controls are cleared,
 // then read.
@@ -56,6 +57,7 @@ void input_read(void)
 			code = 0x13;
 		hotkeys_05a1(code);
 	}
+	// (the cutscenes read the pad through pop_cutscene_key, below)
 	// 1000:1650's pause: "GAME PAUSED" in the text line, the frame held
 	// until a key (any button here), the line cleared with its timers.
 	if (pause_507a != 0) {
@@ -66,4 +68,12 @@ void input_read(void)
 			;                               // the tick's sampler fills the edges
 		text_show_c781(1);
 	}
+}
+
+// attract_loop 1000:2944's key test (1000:1650 returns nonzero for any
+// key or Shift): any button press ends a cutscene.
+int pop_cutscene_key(void)
+{
+	// the detect bit rises with the pad itself: not a press
+	return (LP_PadEdges() & ~GAMEPAD_BTN_DETECT) != 0;
 }

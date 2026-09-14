@@ -28,6 +28,7 @@
 #include "pop_room.h"
 #include "pop_draw.h"
 #include "pop_render.h"
+#include "pop_cutscene.h"
 
 // One 60 Hz tick = 19886 / 1193181.67 s = 16.66667 ms = 8 1/3 of the
 // clock's 2 ms ticks; in thirds: 25 per tick. (The fine counter would
@@ -75,6 +76,30 @@ void LP_SceneGameShow(void)
 	Show();
 }
 
+// pop_level_begin with the cutscene before the level, when there is one:
+// each attract-loop frame is [3F10] ticks (six), shown as it is drawn.
+static void RunCutscene(int level)
+{
+	int done;
+
+	pop_cutscene_begin(level);
+	do {
+		Deadline(attract_ticks_3f10);
+		done = pop_cutscene_frame();
+		Show();
+		Spin();
+	} while (!done);
+	pop_cutscene_end();
+	pop_level_begin(level);
+}
+
+static void LevelBegin(int level)
+{
+	pop_level_begin(level);
+	if (pop_cutscene_pending())
+		RunCutscene(level);
+}
+
 int LP_SceneGame(void)
 {
 	int level = LP_LEVEL;
@@ -82,6 +107,8 @@ int LP_SceneGame(void)
 	pop_canvas_touch = LP_FbTouch;
 	start_level_arg = level;
 	pop_game_new(level);
+	if (pop_cutscene_pending())
+		RunCutscene(level);
 	Show();
 	Deadline(5);                                // 1000:4F9E's wait
 	Spin();
@@ -96,14 +123,14 @@ int LP_SceneGame(void)
 			// the level again (a death, Ctrl-A; the title is M5's)
 			level_restart_0417 = 0;
 			start_level_arg = current_level;
-			pop_level_begin(current_level);
+			LevelBegin(current_level);
 			Show();
 			Deadline(5);
 			Spin();
 			continue;
 		}
 		if (e == 2) {
-			pop_level_begin(next_level);
+			LevelBegin(next_level);
 			Show();
 			Deadline(5);
 			Spin();

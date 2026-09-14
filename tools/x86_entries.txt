@@ -135,3 +135,12 @@
 1000:322d attract_init        # [3F10] = 6
 1cc8:6add timer_isr_music     # INT 8 while the speaker music plays (installed by 1cc8:6a6c)
 1cc8:70d7 sound_isr_seq       # the sequencer's timer (installed at 1cc8:70ae; R14)
+
+# The cutscenes before the levels (DS:10B2's far pointers, 1000:4CCC -> 3638(1, routine, level > 2))
+1000:2f08 cutscene_l2_l6
+1000:2ed4 cutscene_l4
+1000:2c95 cutscene_l8
+1000:2cff cutscene_l9
+1000:2e75 cutscene_l12
+1000:3638 cutscene_run
+1000:378b cutscene_frame_378b

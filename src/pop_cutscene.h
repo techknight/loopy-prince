@@ -1,0 +1,36 @@
+// Prince of Persia for the Casio Loopy
+// Copyright (C) 2026 Derek Quenneville
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// The cutscenes before levels 2, 4, 6, 8, 9 and 12 (1000:4CCC ->
+// cutscene_run 1000:3638 with the level's routine from DS:10B2:
+// 1000:2F08, 2ED4, 2F08, 2C95, 2CFF, 2E75): the princess's chamber
+// from PV.DAT, the hourglass with the sand at the level of the minutes
+// left, the princess (and the mouse) playing their sequences, a fade in,
+// a wait, a fade out -- or a key ending it early. notes/docs/cutscene.md.
+//
+// The platform paces the frames: pop_cutscene_begin sets the scene up,
+// pop_cutscene_frame is one attract_loop iteration (1000:2944: six 60 Hz
+// ticks, [3F10]) returning 0 while the scene runs and 1 when it is over
+// (its fade done, or a key: pop_cutscene_key); pop_cutscene_end unloads
+// it (1000:157D(3)) so the level's sets can load.
+//
+
+#ifndef POP_CUTSCENE_H
+#define POP_CUTSCENE_H
+
+int pop_cutscene_pending(void);         // pop_level_begin left a cutscene to run before this level
+void pop_cutscene_begin(int level);
+int pop_cutscene_frame(void);
+void pop_cutscene_end(void);
+void pop_cutscene_request(int level);   // pop_level_begin: a cutscene is due before this level
+
+// The platform's key: nonzero when any key / button is pressed this
+// frame (1000:1650's result in attract_loop); the host gives 0.
+int pop_cutscene_key(void);
+
+// Set by a harness that must not run the cutscenes (the host's replays
+// start their seeds after them).
+extern int pop_cutscene_skip;
+
+#endif

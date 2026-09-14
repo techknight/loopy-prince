@@ -28,7 +28,9 @@ What it does, and what it drops, in the open (notes/docs/sound.md):
   released early (stolen). Notes fold into 36..96 by octaves. A channel
   the tune never sends a program to plays the driver's start-up program,
   which is the channel's own number (1CC8:B265); tunes 37 and 43 have no
-  program changes at all.
+  program changes at all. Tune 55 also selects record 22, which is all
+  zeros (attack rate 0: the note never rises): those notes are silent
+  in the original and unmapped here.
 - Timing is the sequencer's (1CC8:6FD0 / 70D7): the tempo map at 480
   ppqn, the end of track the end (1CC8:682F), no loops (no tune sets bit
   7). Velocity is dropped (the Adlib driver scales the carrier level by

@@ -65,9 +65,3 @@ void level14_room5_333a(void)
 {
 	pop_todo_hit("1000:333A level14_room5_333a");
 }
-
-void cutscene_before_level(int level)
-{
-	(void) level;
-	pop_todo_hit("1000:3638 cutscene_before_level");
-}

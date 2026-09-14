@@ -22,7 +22,6 @@ void draw_potion_9650(int a, int b, int c); // 9650
 void level0_end(void);                      // 09D0's level 0 branch
 void save_game_1f13(void);                  // 1F13
 void level14_room5_333a(void);              // 333A
-void cutscene_before_level(int level);      // 3638 with the level's routine
 extern int16_t leave_dir_4ee8;              // [4EE8]
 
 #endif

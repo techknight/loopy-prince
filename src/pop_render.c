@@ -698,6 +698,34 @@ void pop_render_frame(void)
 	}
 }
 
+void pop_render_cutscene_frame(void (*extras)(void))
+{
+	int k;
+
+	pop_list_clear();
+	nobjs = 0;
+	for (k = 0; k < 2; ++k) {
+		if (k == 0)
+			kid_to_char();
+		else
+			guard_to_char();
+		if (Char.frame != 0) {
+			char_image_pos();
+			obj_tile = 0x1E;
+			obj_add_char(0);
+		}
+	}
+	pop_room_objects_hook = queue_tile_objects;
+	pop_room_scan_marked(0);
+	pop_room_objects_hook = 0;
+	if (extras)
+		extras();
+	pop_peel_restore();
+	pop_list_flush(POP_LIST_BACK);
+	pop_list_flush(POP_LIST_SPRITE);
+	pop_list_flush(POP_LIST_FORE);
+}
+
 void pop_render_room(void)
 {
 	room_changed_4f86 = 0;                      // 1000:4FF3
