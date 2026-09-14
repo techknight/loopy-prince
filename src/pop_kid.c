@@ -107,7 +107,7 @@ void char_image_pos(void)
 // 1000:786B: the image's extent as columns and rows.
 void char_extent(void)
 {
-	const pop_image_t *img = pop_slot_image(char_slot, char_image);
+	const pop_image_t *img = pop_slot_image(char_slot, char_image + 1);   // the frame's image is 0-based; the set's index 1-based (list_add_sprite adds 1 too)
 	int t;
 
 	char_half_width = (int16_t) ((img->w + 1) / 2);
@@ -449,8 +449,8 @@ void chomped(void)
 	}
 }
 
-// 1000:5F1F
-void check_spikes_chompers(void)
+// 1000:5F1F: a chomper closed on the character
+void check_chompers_5f1f(void)
 {
 	int8_t row = Char.curr_row;
 	int col;
@@ -506,8 +506,8 @@ void check_guard_hit(void)
 	}
 }
 
-// 1000:642B: the floor under the character goes (a loose floor falling).
-static void start_fall_with_floor(void)
+// 1000:642B: impaled on the spikes.
+static void impaled_642b(void)
 {
 	cur_mods[tile_index] = 0xFF;
 	Char.y = (uint8_t) pop_y_land[Char.curr_row];
@@ -520,16 +520,17 @@ static void start_fall_with_floor(void)
 	seq_step();
 }
 
-// 1000:77A0: running / landing on a loose floor that is falling.
-void check_loose_floor(void)
+// 1000:77A0: running or landing onto spikes that are out (or coming
+// out): impaled (1000:642B).
+void check_spikes_77a0(void)
 {
 	uint8_t f = Char.frame;
 
-	if (tile_get(Char.curr_row, Char.curr_col, Char.room) == 0xB) {
-		int st = loose_state();
+	if (tile_get(Char.curr_row, Char.curr_col, Char.room) == 2) {
+		int st = spikes_state();
 
 		if ((st > 1 && ((f > 6 && f < 0xF) || (f > 0x21 && f < 0x28))) || ((f == 0x2B || f == 0x1A) && st != 0))
-			start_fall_with_floor();
+			impaled_642b();
 	}
 }
 
@@ -679,8 +680,8 @@ static void land(void)
 	Char.y = (uint8_t) pop_y_land[Char.curr_row];
 	if (tile_at_feet() == 2) {
 spikes:
-		if (loose_state() != 0) {
-			start_fall_with_floor();
+		if (spikes_state() != 0) {
+			impaled_642b();
 			return;
 		}
 	} else {
@@ -1862,8 +1863,8 @@ void kid_frame(void)
 			check_press_823a();
 			check_spikes_span_82ed();
 			if (frozen_frames == 0) {
-				check_loose_floor();
-				check_spikes_chompers();
+				check_spikes_77a0();
+				check_chompers_5f1f();
 			}
 			check_knock();
 		}
@@ -1891,7 +1892,7 @@ void guard_frame(void)
 				check_fall_and_land();
 				check_press_823a();
 				check_spikes_span_82ed();
-				check_loose_floor();
+				check_spikes_77a0();
 				guard_after_613d();
 			}
 		}

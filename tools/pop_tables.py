@@ -76,7 +76,7 @@ TABLES = {
     'guard_refresh':    (0x0FBC, 12 * 2, 'u16', 'guard skill -> [452C] on entering a room', '1000:47D4'),
     'sound_prio':       (0x2626, 58, 'u8', 'sound id -> priority, lower wins the frame', '1000:1480'),
     'sound_flag':       (0x2660, 58, 'u8', 'sound id -> plays even when its resource is not loaded', '1000:1480'),
-    'loose_sound':      (0x2846, 10, 'u8', 'loose floor shake state -> plays the creak (1000:9852)', '1000:9852'),
+    'loose_sound':      (0x2846, 128, 'u8', 'loose floor shake state (mod & 0x7F) -> plays the creak (1000:9852); the state runs past the 10-entry table into what follows, so the whole reach is kept', '1000:9852'),
     'loose_fallen_mod': (0x0256, 16, 'u8', 'level -> the modifier of the tile a fallen loose floor leaves (1000:98B5)', '1000:98B5'),
     'gate_speed':       (0x28C4, 9, 'u8', 'gate trob state 3..8 -> the closing speed per frame (1000:8F22)', '1000:8F22'),
     'leveldoor_speed':  (0x28CA, 8, 'u8', 'level door trob state -> the closing speed (1000:8FF1)', '1000:8FF1'),

@@ -78,7 +78,7 @@ int tile_at_feet(void);                 // 1000:7855
 int tile_above(void);                   // 1000:8159
 int tile_in_front(void);                // 1000:7C54
 int tile_behind(void);                  // 1000:7CAE
-int loose_state(void);                  // 1000:9F53: the looked-up tile's loose floor state class
+int spikes_state(void);                 // 1000:9F53: the looked-up spikes' state class
 void loose_shake(void);                 // 1000:99B1: the looked-up loose floor starts shaking
 void loose_row_shake(int row, int room);    // 1000:99DD
 void loose_row_pieces(void);            // 1000:9910 (rendering only)
@@ -86,6 +86,7 @@ void loose_row_pieces(void);            // 1000:9910 (rendering only)
 // The random numbers (the C runtime's rand, seed [4280]).
 int prandom(int n);                     // 1CC8:0406
 uint32_t rng_clock_seed(void);          // the platform's clock, for the first call of a run
+extern uint32_t rng_draws;              // how many draws so far (the host aligns replays with it)
 
 // Sound and damage.
 void sound_request(int id);             // 1000:1480

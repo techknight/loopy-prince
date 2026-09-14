@@ -168,9 +168,10 @@ extern int16_t flag_4e6e;               // [4E6E]
 extern int16_t flag_4806;               // [4806]
 extern int16_t room_change_delay_5d9a;  // [5D9A]: frames after a room draw before another change
 extern int16_t room_changed_4f86;       // [4F86]: the room to draw changed
-extern int16_t last_creak;              // [6174]
+extern int16_t last_creak;              // [6174]: set only with the Sound Blaster (1000:9852)
+extern int16_t creak_rate;              // the sample rate the last creak was given (0x2904 + rand(1000))
 extern uint8_t leveldoor_sound_25fb;    // [25FB]
-extern uint8_t sound_mode_3187;         // [3187]: bit 0 = a sound card with samples
+extern uint8_t sound_mode_3187;         // [3187]: bit 0 = a sound card with samples; init 1 -- the port's reference setup is Sound Blaster + Adlib (the creak draws a rate then, objects.md)
 extern int16_t mob_tile_5b3a;           // [5B3A]
 extern int16_t mob_index;               // [4580]
 
@@ -179,7 +180,7 @@ extern int8_t ctrl_44b0, ctrl_4285, ctrl_4808, ctrl_425c, ctrl_44b1;   // [44B0]
 extern int16_t flag_507e;               // [507E]
 extern int16_t loaded_game_5a78;        // [5A78]: a loaded game keeps its hit points
 extern int16_t loaded_game_44ae;        // [44AE]: a loaded game keeps its time
-extern int16_t quiz_after_level_12e;    // [12E]: the level the copy-protection quiz precedes (2), -1 once passed
+extern int16_t quiz_after_level_12e;    // [12E]: the level the copy-protection quiz precedes, -1 once passed; init 2
 extern int16_t quiz_passed_12a;         // [12A]: the command line's registration word
 extern int16_t pickup_room_44c6;        // [44C6]
 extern int16_t pickup_index_44f8;       // [44F8]

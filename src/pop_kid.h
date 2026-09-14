@@ -37,10 +37,10 @@ void fall_move(void);                   // 1000:76F6
 void get_row_collision_data(void);      // 1000:57B8
 void check_collisions(void);            // 1000:5A51
 void check_bumped(void);                // 1000:5FE7
-void check_spikes_chompers(void);       // 1000:5F1F  (loose floors of the row)
+void check_chompers_5f1f(void);         // 1000:5F1F
 void check_knock(void);                 // 1000:5386
 void check_guard_hit(void);             // 1000:552E
-void check_loose_floor(void);           // 1000:77A0
+void check_spikes_77a0(void);           // 1000:77A0
 
 // The level glue (pop_level.c).
 void guard_ai(void);                    // 1000:8987

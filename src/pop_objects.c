@@ -544,7 +544,14 @@ static void loose_creak(int force)
 		do {
 			id = prandom(2) + 0x14;
 		} while (id == last_creak);
-		last_creak = (int16_t) id;      // the rate variation (DS:5084 header, +0x2904 + rand(1000)) is the Sound Blaster's only
+		if (sound_mode_3187 & 1) {
+			// With a Sound Blaster the sample's rate is varied: its header
+			// (DS:5084's resource, +1) gets 0x2904 + rand(1000). The port
+			// keeps the draw (the random sequence is the game's) and the
+			// rate for the sound layer.
+			creak_rate = (int16_t) (prandom(1000) + 0x2904);
+			last_creak = (int16_t) id;
+		}
 		sound_request(id);
 	}
 }

@@ -49,8 +49,11 @@ static void key_controls(const char *name, int8_t *x, int8_t *y, int8_t *shift)
 	if (strcmp(name, "Right") == 0 || strcmp(name, "PageUp") == 0)
 		if (*x == 0)
 			*x = 1;
+	// The BIOS flag byte's two Shift bits are both set for the emulator's
+	// LeftShift (the recordings show [4EB6] = -2); the game only tests the
+	// sign, but the traces compare the byte.
 	if (strcmp(name, "LeftShift") == 0 || strcmp(name, "RightShift") == 0)
-		*shift = (int8_t) (*shift - 1);
+		*shift = (int8_t) (*shift - 2);
 }
 
 static int load_keys(const char *path)
@@ -173,9 +176,17 @@ static void row(int frame)
 	hex16((const uint8_t *) &Kid);
 	printf(",");
 	hex16((const uint8_t *) &Guard);
-	printf(",%d,%02x%02x%02x,%d,%d,%d,%d,%08x,%d,%d,%d\n", drawn_room,
+	printf(",%d,%02x%02x%02x,%d,%d,%d,%d,%08x,%d,%d,%d,%d,%d,", drawn_room,
 	       (uint8_t) control_x, (uint8_t) control_y, (uint8_t) control_shift,
-	       trob_count, mob_count, kid_hp, guard_hp, rng_seed, guard_range, next_room_request, need_fight);
+	       trob_count, mob_count, kid_hp, guard_hp, rng_seed, guard_range, next_room_request, need_fight,
+	       sound_playing(), saved_state_451e);
+	{
+		int i;
+
+		for (i = 0; i < 30; ++i)
+			printf("%02x", pop_level.mods[drawn_room][i]);
+	}
+	printf("\n");
 }
 
 int Trace(int level, int frames, const char *keyfile, const char *seed, const char *playing)
@@ -193,8 +204,22 @@ int Trace(int level, int frames, const char *keyfile, const char *seed, const ch
 	cheats = 1;                                 // "prince improved N", as the recordings run
 	start_level_arg = level;
 	pop_game_new(level);
-	if (seed)
-		rng_seed = (uint32_t) strtoul(seed, NULL, 16);
+	if (seed) {
+		// The recording's seed is the one the first frame starts with;
+		// the level's start drew before that (the torches, potions and
+		// swords of the first room). Count the start's draws and step the
+		// generator back that far, so the start draws what the original
+		// drew, then start again.
+		uint32_t want = (uint32_t) strtoul(seed, NULL, 16);
+		uint32_t n = rng_draws, s = want;
+
+		while (n-- > 0)
+			s = (s - 2531011u) * 3115528533u;   // the inverse of 214013 modulo 2^32
+		rng_seed = s;
+		pop_game_new(level);
+		if (rng_seed != want)
+			fprintf(stderr, "seed after the start %08x, wanted %08x\n", rng_seed, want);
+	}
 	printf("start %08x ", rng_seed);
 	hex16((const uint8_t *) &Kid);
 	printf(" ");

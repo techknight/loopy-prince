@@ -18,7 +18,8 @@ out = ['// Prince of Persia for the Casio Loopy', '// Copyright (C) 2026 Derek Q
 for line in h.splitlines():
     m = re.match(r'extern (.+?);\s*(//.*)?$', line.strip())
     if m:
-        out.append(m.group(1) + ';')
+        init = re.search(r'(?<![A-Za-z_])init (-?[A-Za-z0-9_-]+)', m.group(2) or '')
+        out.append(m.group(1) + (' = ' + init.group(1) if init else '') + ';')
 with open(os.path.join(SRC, 'pop_vars.c'), 'w', encoding='utf-8', newline='\n') as fh:
     fh.write('\n'.join(out) + '\n')
 print('wrote src/pop_vars.c')

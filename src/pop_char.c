@@ -18,6 +18,7 @@
 #include "pop_todo.h"
 
 pop_char_t Char, Kid, Guard, Opp;
+uint32_t rng_draws;
 pop_frame_t cur_frame;
 uint8_t x_in_col;
 
@@ -203,9 +204,9 @@ int tile_behind(void)       // 1000:7CAE
 	return tile_get(Char.curr_row, col_behind, room);
 }
 
-// 1000:9F53: the looked-up tile's modifier as a loose floor: 1 falling
-// (< 0), 2 shaking (1..4), 0 otherwise (0 or -1).
-int loose_state(void)
+// 1000:9F53: the looked-up spikes' modifier as a class: 1 armed / out
+// (bit 7), 2 coming out (1..4), 0 otherwise (0 retracted, -1 none).
+int spikes_state(void)
 {
 	int8_t m = (int8_t) cur_mods[tile_index];
 
@@ -458,6 +459,7 @@ int prandom(int n)
 		rng_seeded = 1;
 	}
 	rng_seed = rng_seed * 214013u + 2531011u;
+	++rng_draws;
 	return (int) (((rng_seed >> 16) & 0xFFFF) % (uint32_t) (n + 1));
 }
 
