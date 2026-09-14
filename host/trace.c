@@ -119,7 +119,11 @@ static int trace_frame;
 // aligned recording): the host has no sound, so a replay follows the
 // recording's timing of the tunes the game waits on.
 static uint8_t playing_at[MAX_KEYS];
+static uint32_t seed_at[MAX_KEYS];      // the recording's seed after each frame (POP_SEED_FOLLOW=1 re-seeds every frame from it)
 static int cutscene_mode;               // pophost cutscene: the tune state is the frame's end
+static int before_scene;                // pophost cutscene: 1000:3638's wait for silence (the recording starts after it)
+static uint8_t start_kid[16], start_guard[16];  // the recording's records at its start (a level's scene keeps the level's)
+static int have_start;
 static int nplaying = -1;
 
 static void load_playing(const char *path)
@@ -139,6 +143,22 @@ static void load_playing(const char *path)
 
 		if (strncmp(line, "start", 5) == 0) {
 			// start SEED KID GUARD ROOM PLAYING
+			char *k = strchr(line + 6, ' ');
+			char *g = k ? strchr(k + 1, ' ') : NULL;
+
+			if (k && g && g - k == 33) {
+				int i;
+
+				for (i = 0; i < 16; ++i) {
+					unsigned a, b;
+
+					sscanf(k + 1 + 2 * i, "%2x", &a);
+					sscanf(g + 1 + 2 * i, "%2x", &b);
+					start_kid[i] = (uint8_t) a;
+					start_guard[i] = (uint8_t) b;
+				}
+				have_start = 1;
+			}
 			p = line;
 			for (n = 0; n < 5 && p; ++n)
 				p = strchr(p + 1, ' ');
@@ -152,6 +172,12 @@ static void load_playing(const char *path)
 			p = strchr(p + 1, ',');
 		v = p ? atoi(p + 1) : 0;
 		if (f > 0 && f < MAX_KEYS) {
+			char *q = line;
+			int m;
+
+			for (m = 0; m < 9 && q; ++m)
+				q = strchr(q + 1, ',');
+			seed_at[f] = q ? (uint32_t) strtoul(q + 1, NULL, 16) : 0;
 			playing_at[f] = (uint8_t) v;
 			if (f >= nplaying)
 				nplaying = f + 1;
@@ -199,7 +225,7 @@ int sound_playing(void)
 {
 	if (use_durations)
 		return sound_on && clock_ticks < sound_end_ticks;
-	if (nplaying < 0)
+	if (nplaying < 0 || before_scene)
 		return 0;
 	// a game frame's logic sees the state before it (row f - 1); the
 	// attract loop's silence checks come after the frame's work (row f)
@@ -308,13 +334,35 @@ int Cutscene(int frames, const char *seed, const char *playing, const char *out,
 	cutscene_mode = 1;
 	// a level's scene reads the minutes left for the hourglass (313D)
 	remaining_minutes = (int16_t) minutes;
+	// and keeps the records as the level left them (attract_init clears
+	// the frames only; Char is the kid's, the last one 0AA3 loaded)
+	if (have_start) {
+		// the sequence pointer (bytes 14-15, DS:1A80 + the host's offset)
+		unsigned k = start_kid[14] | (start_kid[15] << 8), g = start_guard[14] | (start_guard[15] << 8);
+
+		if (k >= 0x1A80) {
+			k -= 0x1A80;
+			start_kid[14] = (uint8_t) k;
+			start_kid[15] = (uint8_t) (k >> 8);
+		}
+		if (g >= 0x1A80) {
+			g -= 0x1A80;
+			start_guard[14] = (uint8_t) g;
+			start_guard[15] = (uint8_t) (g >> 8);
+		}
+		memcpy(&Kid, start_kid, sizeof Kid);
+		memcpy(&Guard, start_guard, sizeof Guard);
+		Char = Kid;
+	}
 	pop_cutscene_begin(level);
 	// 1000:3638's wait for silence is no attract frame: the recording's
 	// reset 1 is the scene's first
 	trace_frame = 1;
+	before_scene = 1;
 	while (pop_cutscene_waiting())
 		if (pop_cutscene_frame())
 			break;
+	before_scene = 0;
 	printf("start %08x ", rng_seed);
 	hex16((const uint8_t *) &Kid);
 	printf(" ");
@@ -327,6 +375,12 @@ int Cutscene(int frames, const char *seed, const char *playing, const char *out,
 		pop_render_debug = (f == frames && frame_out != NULL);
 		if (getenv("POP_TRACE_BLITS"))
 			fprintf(stderr, "== frame %d\n", f);
+		// POP_SEED_FOLLOW=1: each frame starts from the recording's seed
+		// before it, so a fade that ends a frame apart (its steps follow
+		// the clocks' phase) does not put every later random pick -- the
+		// stars, the torches -- off the recording's
+		if (f > 1 && f - 1 < nplaying && getenv("POP_SEED_FOLLOW"))
+			rng_seed = seed_at[f - 1];
 		done = pop_cutscene_frame();
 		row(f);
 		if (done) {
