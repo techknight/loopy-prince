@@ -5,11 +5,12 @@
 // Entry point and the platform boundary.
 //
 // The hardware-free core (src/) will run the game; this file brings the
-// backend up and runs the frame loop. For now (M0) it is a bring-up ROM:
-// a palette ramp across the top of the frame proves BM0 and the palette
-// path, a row of boxes shows the pad's buttons, and Start plays a note
-// through the sound driver -- which proves the SCI1 transmitter, the ITU1
-// tick and the vector table in one go.
+// backend up and runs the scene the build asked for: SCENE=gallery pages
+// through the composed rooms (M1); without a SCENE the bring-up screen
+// runs (M0): a palette ramp across the top of the frame proves BM0 and
+// the palette path, a row of boxes shows the pad's buttons, and Start
+// plays a note through the sound driver -- which proves the SCI1
+// transmitter, the ITU1 tick and the vector table in one go.
 //
 
 #include <string.h>
@@ -21,6 +22,7 @@
 #include "lp_input.h"
 #include "lp_video.h"
 #include "lp_sfx.h"
+#include "lp_scene.h"
 
 #include "lps.h"
 
@@ -58,7 +60,7 @@ static void FbFrame(int x, int y, int w, int h, uint8_t c)
 	FbBox(x + w - 1, y, 1, h, c);
 }
 
-int main(void)
+int LP_SceneBringup(void)
 {
 	static const uint16_t pad_bits[11] = {
 		GAMEPAD_BTN_UP, GAMEPAD_BTN_DOWN, GAMEPAD_BTN_LEFT, GAMEPAD_BTN_RIGHT,
@@ -67,15 +69,6 @@ int main(void)
 	};
 	unsigned note_left = 0;
 	unsigned i;
-
-	LP_TRACE(1);
-	LP_VideoInit();
-	LP_TRACE(2);
-	LP_InputInit();
-	LP_SoundInit();
-	LP_SfxInit();
-	LP_ClockInit();
-	LP_TRACE(3);
 
 	for (i = 1; i < 16; ++i)
 		LP_PalSet(i, RGB555(i * 2, i * 2, i * 2));
@@ -91,7 +84,6 @@ int main(void)
 		uint16_t held = LP_PadHeld();
 		uint16_t edges = LP_PadEdges();
 
-		// Eleven boxes for the pad's buttons, lit while held.
 		for (i = 0; i < 11; ++i) {
 			int x = 8 + (int) i * 22;
 
@@ -110,4 +102,22 @@ int main(void)
 
 		LP_Present();
 	}
+}
+
+int main(void)
+{
+	LP_TRACE(1);
+	LP_VideoInit();
+	LP_TRACE(2);
+	LP_InputInit();
+	LP_SoundInit();
+	LP_SfxInit();
+	LP_ClockInit();
+	LP_TRACE(3);
+
+#ifdef LP_SCENE_gallery
+	return LP_SceneGallery();
+#else
+	return LP_SceneBringup();
+#endif
 }
