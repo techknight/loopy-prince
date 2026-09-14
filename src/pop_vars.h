@@ -91,7 +91,7 @@ extern int16_t fell_sound_pending;      // [44F2]: the falling scream played onc
 extern int16_t level1_start_state;      // [4E9A]
 extern int16_t demo_flag_4e6c;          // [4E6C]
 extern int16_t attract_countdown;       // [4EA4]
-extern int16_t is_joyst_mode_2a6e;      // [2A6E]
+extern int16_t keyboard_mode_2a6e;      // [2A6E]: 1 unless a joystick was found at start (main 1000:0202), 0 after Ctrl-J; init 1
 extern int16_t start_level_arg;         // [44B2]
 extern int16_t cheats;                  // [12C]
 extern int16_t sound_flag_3188;         // [3188] (a byte: sound card present)

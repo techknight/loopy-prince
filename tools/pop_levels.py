@@ -32,7 +32,8 @@ consumers' (Ghidra addresses, base segment 0x1000):
   +800  u8 number of rooms (`1000:BA03` loops 1..[0x5974])
   +840  start: room (0x59B4), tile position (0x59B5), direction byte
                    (0x59B6, inverted into DS:3F21) -- `1000:4E1B`
-  +846  seven guard arrays of 24 bytes, one entry per room
+  +846  seven guard arrays of 24 bytes, indexed by the room number (entry 0 unused,
+        room 24's entry is the next array's first byte, as 1000:3C12 reads them)
                    (`1000:3C12`): tile position at +846 (0x59BA; 30 =
                    none), +85E (0x59D2 -> DS:3F21), +876 (0x59EA ->
                    DS:3F1F), +88E (0x5A02), +8A6 skill (0x5A1A -> DS:4566,
@@ -83,7 +84,7 @@ class Level:
         names = ('pos', 'dir', 'f876', 'f88e', 'skill', 'f8be', 'colour')
         self.guards = {}
         for r in range(1, ROOMS + 1):
-            self.guards[r] = {n: body[0x846 + k * 24 + (r - 1)] for k, n in enumerate(names)}
+            self.guards[r] = {n: body[0x846 + k * 24 + r] for k, n in enumerate(names)}   # indexed by the room number (1000:3C12)
         self.tail = body[0x8EE:]
 
     def fixup(self, level_no):

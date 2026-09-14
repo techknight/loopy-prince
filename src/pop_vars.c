@@ -69,7 +69,7 @@ int16_t fell_sound_pending;
 int16_t level1_start_state;
 int16_t demo_flag_4e6c;
 int16_t attract_countdown;
-int16_t is_joyst_mode_2a6e;
+int16_t keyboard_mode_2a6e = 1;
 int16_t start_level_arg;
 int16_t cheats;
 int16_t sound_flag_3188;

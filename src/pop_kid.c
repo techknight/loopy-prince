@@ -1242,7 +1242,7 @@ plain:
 		goto plain;
 	}
 	if (ctrl_forward < 0) {
-		if (is_joyst_mode_2a6e == 0 || ctrl_up >= 0) {
+		if (keyboard_mode_2a6e == 0 || ctrl_up >= 0) {
 fwd:
 			forward_from_standing();
 			return;
@@ -1263,7 +1263,7 @@ down:
 				return;
 			goto fwd;
 		}
-		if (is_joyst_mode_2a6e == 0 || ctrl_forward >= 0) {
+		if (keyboard_mode_2a6e == 0 || ctrl_forward >= 0) {
 up:
 			forward_or_door();
 			return;

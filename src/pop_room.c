@@ -49,7 +49,7 @@ void pop_level_load(int n)
 	L->start_dir = b[0x842];
 	for (i = 0; i < 7; ++i)
 		for (r = 1; r <= POP_ROOMS; ++r)
-			L->guard[i][r] = b[0x846 + i * 24 + (r - 1)];
+			L->guard[i][r] = b[0x846 + i * 24 + r];  // guard_init_room 1000:3C12 indexes each 24-byte array by the room number itself (room 24's byte is the next array's first)
 
 	// level_fixup_all 1000:BA03 / level_fixup_tile 1000:BA5A.
 	for (r = 1; r <= L->rooms; ++r) {
