@@ -187,6 +187,11 @@ static int Rooms(int level, const char *out)
 }
 #endif
 
+// The core's sound hooks (pop_char.h): on the host nothing plays.
+int sound_loaded(int id)  { (void) id; return 1; }
+int sound_playing(void)   { return 0; }
+void sound_stop_all(void) { }
+
 int main(int argc, char **argv)
 {
 	if (argc >= 2 && strcmp(argv[1], "selftest") == 0)

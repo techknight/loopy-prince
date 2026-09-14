@@ -36,3 +36,22 @@ void LP_SfxStopAll(void)
 		LPS_SfxSilence();
 	}
 }
+
+// The core's sound hooks (pop_char.h). Every sound the original could
+// load is present in the bake, so nothing is ever "not loaded"; the
+// busy test and the stop follow the sound library once M4 lands.
+int sound_loaded(int id)
+{
+	(void) id;
+	return 1;
+}
+
+int sound_playing(void)
+{
+	return 0;
+}
+
+void sound_stop_all(void)
+{
+	LP_SfxStopAll();
+}

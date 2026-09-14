@@ -1,0 +1,476 @@
+// Prince of Persia for the Casio Loopy
+// Copyright (C) 2026 Derek Quenneville
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// See pop_char.h. Each routine is the original's, cited by address;
+// the order of every read and write is kept so the state matches the
+// running game byte for byte (notes/docs/kid.md).
+//
+
+#include <string.h>
+
+#include "pop_char.h"
+#include "pop_vars.h"
+#include "pop_room.h"
+#include "pop_seqtbl.h"
+#include "pop_tables.h"
+#include "pop_kid.h"
+#include "pop_todo.h"
+
+pop_char_t Char, Kid, Guard, Opp;
+pop_frame_t cur_frame;
+uint8_t x_in_col;
+
+// ---------------------------------------------------------------------------
+// Record copies
+// ---------------------------------------------------------------------------
+
+void kid_to_char(void)     { Char = Kid; }        // 1000:7597
+void guard_to_char(void)   { Char = Guard; }      // 1000:75C1
+void char_to_kid(void)     { Kid = Char; }        // 1000:75AC
+void char_to_guard(void)   { Guard = Char; }      // 1000:75D6
+
+void load_kid(void)        // 1000:75EB
+{
+	kid_to_char();
+	Opp = Guard;
+}
+
+void load_guard(void)      // 1000:761D
+{
+	guard_to_char();
+	Opp = Kid;
+}
+
+// ---------------------------------------------------------------------------
+// Rooms and tiles
+// ---------------------------------------------------------------------------
+
+// room_select 1000:BED8: the tile and modifier arrays of a room.
+void room_select(int room)
+{
+	selected_room = (int16_t) room;
+	if (room != 0) {
+		cur_tiles = pop_level.tiles[room];
+		cur_mods = pop_level.mods[room];
+	}
+}
+
+// room_normalise_pos 1000:71A5: tile_col / tile_row outside the room ->
+// the neighbour through the links (recursing until inside).
+int room_normalise_pos(void)
+{
+	if (tile_col < 0) {
+		tile_col += 10;
+		if (tile_room != 0)
+			tile_room = pop_level.links[tile_room][0];
+	} else if (tile_col < 10) {
+		if (tile_row < 0) {
+			tile_row += 3;
+			if (tile_room != 0)
+				tile_room = pop_level.links[tile_room][2];
+		} else if (tile_row < 3) {
+			return tile_room;
+		} else {
+			tile_row -= 3;
+			if (tile_room != 0)
+				tile_room = pop_level.links[tile_room][3];
+		}
+	} else {
+		tile_col -= 10;
+		if (tile_room != 0)
+			tile_room = pop_level.links[tile_room][1];
+	}
+	room_normalise_pos();
+	return tile_room;
+}
+
+// room_neighbours 1000:A101: the rooms around drawn_room.
+void room_neighbours(void)
+{
+	room_BR = 0;
+	room_BL = 0;
+	room_AR = 0;
+	room_AL = 0;
+	if (drawn_room == 0) {
+		room_B = 0;
+		room_A = 0;
+		room_R = 0;
+		room_L = 0;
+		return;
+	}
+	room_select(drawn_room);
+	room_L = pop_level.links[drawn_room][0];
+	room_R = pop_level.links[drawn_room][1];
+	room_A = pop_level.links[drawn_room][2];
+	room_B = pop_level.links[drawn_room][3];
+	if (room_A == 0) {
+		if (room_L != 0)
+			room_AL = pop_level.links[room_L][2];
+		if (room_R != 0)
+			room_AR = pop_level.links[room_R][2];
+	} else {
+		room_AL = pop_level.links[room_A][0];
+		room_AR = pop_level.links[room_A][1];
+	}
+	if (room_B == 0) {
+		if (room_L != 0)
+			room_BL = pop_level.links[room_L][3];
+		if (room_R != 0)
+			room_BR = pop_level.links[room_R][3];
+	} else {
+		room_BL = pop_level.links[room_B][0];
+		room_BR = pop_level.links[room_B][1];
+	}
+}
+
+// get_tile 1000:714E: the type of (row, col) of a room, following the
+// links out of the room; 0x14 (wall) outside every room.
+int tile_get(int row, int col, int room)
+{
+	tile_room = (int16_t) room;
+	tile_col = (int16_t) col;
+	tile_row = (int16_t) row;
+	tile_room = (int16_t) room_normalise_pos();
+	if (tile_room == 0) {
+		tile_type = 0x14;
+	} else {
+		room_select(tile_room);
+		tile_index = (uint8_t) (pop_row_tilebase[tile_row] + tile_col);
+		tile_type = (int8_t) (cur_tiles[tile_index] & 0x1F);
+	}
+	return tile_type;
+}
+
+// 1000:7770: 0 for empty, bigpillar top, tapestry top, wall and the
+// lattice pieces (the types with nothing to stand on).
+int tile_has_floor(int t)
+{
+	if (t != 9) {
+		if (t < 10) {
+			if (t != 0)
+				return 1;
+		} else if (t != 0xC && t != 0x14) {
+			if (t < 0x1A)
+				return 1;
+			if (t > 0x1D)
+				return 1;
+		}
+	}
+	return 0;
+}
+
+// 1000:8117: which edge table entry a blocking tile uses.
+int tile_edge_class(int t)
+{
+	if (t == 4 || t == 7 || t == 0xC)
+		return 1;
+	if (t == 0xD)
+		return 2;
+	if (t == 0x12)
+		return 3;
+	if (t == 0x14)
+		return 4;
+	return 0;
+}
+
+int tile_at_feet(void)      // 1000:7855
+{
+	return tile_get(Char.curr_row, Char.curr_col, Char.room);
+}
+
+int tile_above(void)        // 1000:8159
+{
+	int8_t room = (int8_t) Char.room, col = Char.curr_col, row = Char.curr_row;
+
+	row_above = (int8_t) (row - 1);
+	return tile_get((int8_t) (row - 1), col, room);
+}
+
+int tile_in_front(void)     // 1000:7C54
+{
+	int8_t room = (int8_t) Char.room;
+
+	col_front = (int8_t) (pop_dir_front[Char.direction + 1] + Char.curr_col);
+	return tile_get(Char.curr_row, col_front, room);
+}
+
+int tile_behind(void)       // 1000:7CAE
+{
+	int8_t room = (int8_t) Char.room;
+
+	col_behind = (int8_t) (pop_dir_behind[Char.direction + 1] + Char.curr_col);
+	return tile_get(Char.curr_row, col_behind, room);
+}
+
+// 1000:9F53: the looked-up tile's modifier as a loose floor: 1 falling
+// (< 0), 2 shaking (1..4), 0 otherwise (0 or -1).
+int loose_state(void)
+{
+	int8_t m = (int8_t) cur_mods[tile_index];
+
+	if (m != 0 && m != -1) {
+		if (m < 0)
+			return 1;
+		if (m < 5)
+			return 2;
+	}
+	return 0;
+}
+
+// ---------------------------------------------------------------------------
+// Positions
+// ---------------------------------------------------------------------------
+
+// 1000:735B
+int x_facing(int dx)
+{
+	if (Char.direction < 0)
+		dx = -dx;
+	return (uint8_t) (dx + Char.x);
+}
+
+// 1000:7538 through 1000:7526 (x - 7)
+static int col_of(int x7)
+{
+	x_in_col = pop_x_in_col[x7 & 0xFF];
+	return pop_x_to_col[x7 & 0xFF];
+}
+
+int x_to_col(int x)         // 1000:7526
+{
+	return col_of(x - 7);
+}
+
+int char_foot_x(void)       // 1000:733D
+{
+	return x_facing((int8_t) (cur_frame.dx - (cur_frame.flags & 0x1F)));
+}
+
+int dist_to_col_front(int x)    // 1000:7CDC
+{
+	int v;
+
+	x_to_col(x);
+	v = x_in_col;
+	if (Char.direction == 0)
+		v = 0xD - v;
+	return v;
+}
+
+int char_dist_to_front(void)    // 1000:7CD2
+{
+	return dist_to_col_front(char_foot_x());
+}
+
+// ---------------------------------------------------------------------------
+// Sequences and frames
+// ---------------------------------------------------------------------------
+
+void seq_start(int id)      // 1000:627E
+{
+	Char.curr_seq = pop_seq_start[id];
+}
+
+// 1000:72A2: cur_frame from Char.frame and Char.charid.
+void frame_load(void)
+{
+	unsigned f = Char.frame;
+	int off = 0;
+	int8_t id = (int8_t) Char.charid;
+	const uint8_t *src;
+
+	if (id == 2) {
+guard:
+		if (f > 0x65 && f < 0x6B)
+			off = 0x46;
+		src = pop_frames_guard[f + off - POP_FRAMES_GUARD_FIRST];
+	} else if (id < 3) {
+		if (id != 0) {
+			if (id != 1)
+				return;
+			if (f > 0x95 && f < 0xBE) {
+				src = pop_frames_guard[f - POP_FRAMES_GUARD_FIRST];
+				goto copy;
+			}
+		}
+		src = pop_frames_kid[f];
+	} else {
+		if (id == 4)
+			goto guard;
+		if (id < 5)
+			return;
+		if (id < 7) {
+			src = pop_frames_other[f];
+			goto copy;
+		}
+		if (id != 0x18)
+			return;
+		src = pop_frames_kid[f];
+	}
+copy:
+	memcpy(&cur_frame, src, 5);
+}
+
+void char_col_update(void)  // 1000:7295
+{
+	Char.curr_col = (int8_t) x_to_col(char_foot_x());
+}
+
+void frame_and_col(void)    // 1000:728C
+{
+	frame_load();
+	char_col_update();
+}
+
+// 1000:99B1: a loose floor the character stepped on starts shaking.
+void loose_shake(void)
+{
+	if ((int8_t) cur_mods[tile_index] == 0 && current_level != 0xD) {
+		cur_mods[tile_index] = 0x80;
+		trob_add(1, tile_index, tile_room);          // 1000:9457
+	}
+}
+
+// 1000:99DD: every loose floor of a row of a room shakes.
+void loose_row_shake(int row, int room)
+{
+	int col;
+
+	for (col = 0; col < 10; ++col)
+		if (tile_get(row, col, room) == 0xB)
+			loose_shake();
+}
+
+// 1000:9910: the loose-floor and chomper pieces of the character's row
+// are redrawn (1000:92A4 / 9997 through the sprite list). Rendering
+// only -- this port composes the frame from the state -- so nothing here.
+void loose_row_pieces(void)
+{
+}
+
+// The sequence interpreter 1000:739C.
+void seq_step(void)
+{
+	for (;;) {
+		uint8_t b = pop_seq_code[Char.curr_seq++];
+
+		switch (b) {
+		case 0xF1:
+			++next_level;
+			break;
+		case 0xF2: {
+			int8_t n = (int8_t) pop_seq_code[Char.curr_seq++];
+			int id;
+
+			if (n != 0) {
+				if (n == 1) {
+					id = 0x17;
+				} else if (n == 2) {
+					id = 8;
+				} else if (n == 3) {
+					id = 0x12;
+				} else {
+					if (n != 4 || sound_flag_3188 == 0)
+						break;
+					if (current_level == 4) {
+						id = 0x20;
+					} else {
+						if (current_level == 0xD || current_level == 0xF)
+							break;
+						id = 0x29;
+					}
+					sound_request(id);
+					break;
+				}
+				sound_request(id);
+			}
+			sound_flag_456e = 1;
+			break;
+		}
+		case 0xF3:
+			if (pop_seq_code[Char.curr_seq++] == 1)
+				seq_kill();                     // 1000:85B7
+			break;
+		case 0xF4:
+			knock = -1;
+			break;
+		case 0xF5:
+			knock = 1;
+			break;
+		case 0xF6:
+			break;
+		case 0xF7:
+			if (leveldoor_open == 0) {
+				Char.curr_seq += 2;
+				break;
+			}
+			/* fall through */
+		case 0xFF:
+			Char.curr_seq = (uint16_t) (pop_seq_code[Char.curr_seq] | (pop_seq_code[Char.curr_seq + 1] << 8));
+			break;
+		case 0xF8:
+			Char.fall_x = (int8_t) pop_seq_code[Char.curr_seq++];
+			Char.fall_y = (int8_t) pop_seq_code[Char.curr_seq++];
+			break;
+		case 0xF9:
+			Char.action = pop_seq_code[Char.curr_seq++];
+			break;
+		case 0xFA:
+			Char.y = (uint8_t) (Char.y + (int8_t) pop_seq_code[Char.curr_seq++]);
+			break;
+		case 0xFB:
+			Char.x = (uint8_t) x_facing((int8_t) pop_seq_code[Char.curr_seq++]);
+			break;
+		case 0xFC:
+			++Char.curr_row;                        // 1000:89FB
+			loose_row_pieces();                     // 1000:9910
+			break;
+		case 0xFD:
+			--Char.curr_row;
+			loose_row_pieces();
+			break;
+		case 0xFE:
+			Char.direction = (int8_t) ~Char.direction;
+			break;
+		default:
+			Char.frame = b;
+			if ((int8_t) b == -0x47)
+				Char.frame = 0xB9;
+			return;
+		}
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Sound and damage
+// ---------------------------------------------------------------------------
+
+// 1000:1480: the sound of the frame is the highest priority asked for
+// (a lower number wins), among the sounds present.
+void sound_request(int id)
+{
+	if ((sound_pending < 0 || pop_sound_prio[id] <= pop_sound_prio[sound_pending])
+	    && (pop_sound_flag[id] != 0 || sound_loaded(id)))
+		sound_pending = (int16_t) id;
+}
+
+// 1000:7805: amount off the current character's hit points through the
+// frame's delta ([61E0] the kid's, [4E36] the guard's); 1 when it kills.
+int take_damage(int amount)
+{
+	if (Char.charid == 0) {
+		if (amount < kid_hp) {
+			kid_hp_delta = (int16_t) -amount;
+			return 0;
+		}
+		kid_hp_delta = (int16_t) -kid_hp;
+	} else {
+		if (amount < guard_hp) {
+			guard_hp_delta = (int16_t) -amount;
+			return 0;
+		}
+		guard_hp_delta = (int16_t) -guard_hp;
+	}
+	return 1;
+}
