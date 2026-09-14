@@ -55,3 +55,9 @@ void sound_stop_all(void)
 {
 	LP_SfxStopAll();
 }
+
+// The first rand of a run seeds from the clock (pop_char.c).
+uint32_t rng_clock_seed(void)
+{
+	return LP_ClockTicks();
+}

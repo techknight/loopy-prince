@@ -33,22 +33,11 @@ void pop_fatal(const char *what)
 		;
 }
 
-int trob_find(void)
-{
-	pop_todo_hit("1000:94C7 trob_find");
-	return 0;
-}
-
 int col_left_x_5bb9(int x)
 {
 	(void) x;
 	pop_todo_hit("1000:5BB9 col_left_x_5bb9");
 	return 0;
-}
-
-void guard_leaves(void)
-{
-	pop_todo_hit("1000:8794 guard_leaves");
 }
 
 void pickup_start(int what)
@@ -72,11 +61,6 @@ int climb_x_81c6(int a)
 void up_6b3f(void)
 {
 	pop_todo_hit("1000:6B3F up_6b3f");
-}
-
-void guard_ai(void)
-{
-	pop_todo_hit("1000:8987 guard_ai");
 }
 
 void demo_controls(void)
@@ -129,74 +113,9 @@ void draw_char_fore_82ed(void)
 	pop_todo_hit("1000:82ED draw_char_fore_82ed");
 }
 
-void guard_controls_7ed9(void)
-{
-	pop_todo_hit("1000:7ED9 guard_controls_7ed9");
-}
-
-void guard_check_6077(void)
-{
-	pop_todo_hit("1000:6077 guard_check_6077");
-}
-
-void guard_after_613d(void)
-{
-	pop_todo_hit("1000:613D guard_after_613d");
-}
-
 void mouse_appears_573e(void)
 {
 	pop_todo_hit("1000:573E mouse_appears_573e");
-}
-
-void mobs_step(void)
-{
-	pop_todo_hit("1000:9A60 mobs_step");
-}
-
-void trobs_step(void)
-{
-	pop_todo_hit("1000:8A00 trobs_step");
-}
-
-void skeleton_wakes_491f(void)
-{
-	pop_todo_hit("1000:491F skeleton_wakes_491f");
-}
-
-void guard_range_55dd(void)
-{
-	pop_todo_hit("1000:55DD guard_range_55dd");
-}
-
-void shadow_dance_481a(void)
-{
-	pop_todo_hit("1000:481A shadow_dance_481a");
-}
-
-void char_entered_47d4(void)
-{
-	pop_todo_hit("1000:47D4 char_entered_47d4");
-}
-
-void hp_apply_1436(void)
-{
-	pop_todo_hit("1000:1436 hp_apply_1436");
-}
-
-void room_change_3ec7(void)
-{
-	pop_todo_hit("1000:3EC7 room_change_3ec7");
-}
-
-void room_enter_1178(void)
-{
-	pop_todo_hit("1000:1178 room_enter_1178");
-}
-
-void guard_gone_3d69(void)
-{
-	pop_todo_hit("1000:3D69 guard_gone_3d69");
 }
 
 void level0_end(void)
@@ -204,22 +123,24 @@ void level0_end(void)
 	pop_todo_hit("1000:09D0's level0_end");
 }
 
-void timer_c5bc(void)
-{
-	pop_todo_hit("1000:C5BC timer_c5bc");
-}
-
-void hp_flash_5780(void)
-{
-	pop_todo_hit("1000:5780 hp_flash_5780");
-}
-
 void room_redraw_0aa3(void)
 {
 	pop_todo_hit("1000:0AA3 room_redraw_0aa3");
 }
 
-void hp_flash_end_579e(void)
+void time_message_c5bc(void)
 {
-	pop_todo_hit("1000:579E hp_flash_end_579e");
+	pop_todo_hit("1000:C5BC's time_message_c5bc");
+}
+
+void level14_room5_333a(void)
+{
+	pop_todo_hit("1000:333A level14_room5_333a");
+}
+
+void hud_hitpoints_draw(int hp, int flag)
+{
+	(void) hp;
+	(void) flag;
+	pop_todo_hit("1000:1314 hud_hitpoints_draw");
 }

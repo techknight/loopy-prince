@@ -11,6 +11,8 @@
 #include <string.h>
 
 #include "pop_room.h"
+#include "pop_char.h"
+#include "pop_vars.h"
 #include "pop_draw.h"
 #include "pop_levels.h"
 #include "pop_tables.h"
@@ -163,7 +165,7 @@ static int door_state(int mod)
 	return pop_level.doors2[mod] & 0x1F;        // door_state 1000:95B3
 }
 
-static void tile_get(int def, int row, int col, int room, int *type, int *mod)
+static void draw_tile_get(int def, int row, int col, int room, int *type, int *mod)
 {
 	int t, m;
 
@@ -196,15 +198,6 @@ static void add(int list, int mode, int ybottom, int xlo, int xhi, int image, in
 static void hook(int mode, int ybottom, int xlo, int xhi, int image, int slot)
 {
 	pop_list_add(hook_list, mode, ybottom, xlo, xhi, image, slot);
-}
-
-// prandom 1CC8:0406: the C runtime's rand, seed at DS:4280.
-static uint32_t rseed;
-
-static int prandom(int n)
-{
-	rseed = rseed * 214013u + 2531011u;
-	return (int) (((rseed >> 16) & 0xFFFF) % (uint32_t) (n + 1));
 }
 
 static int a606(void)
@@ -429,7 +422,7 @@ static void wall_init(int room)
 {
 	int row, g, i;
 
-	rseed = (uint32_t) room;
+	rng_seed = (uint32_t) room;
 	prandom(1);
 	for (row = 0; row < 3; ++row) {
 		for (g = 0; g < 4; ++g) {
@@ -459,7 +452,7 @@ static void c7a3(int fore, int full)
 	int i6, i7, i8, i9, m;
 
 	hook_list = list;
-	rseed = (uint32_t) (pop_level_row_base[c.row] + c.room + c.col);
+	rng_seed = (uint32_t) (pop_level_row_base[c.row] + c.room + c.col);
 	prandom(1);
 	if (pop_level.palace) {
 		const uint8_t (*w)[11] = wall[c.row];
@@ -679,14 +672,14 @@ static void row_below(int row, int room)
 		brow = row + 1;
 	}
 	for (i = 1; i < 10; ++i) {
-		tile_get(0, brow, i - 1, r, &t, &m);
+		draw_tile_get(0, brow, i - 1, r, &t, &m);
 		below_t[i] = (uint8_t) t;
 		below_m[i] = (uint8_t) m;
 	}
-	tile_get(0x14, brow, 9, rl, &t, &m);
+	draw_tile_get(0x14, brow, 9, rl, &t, &m);
 	below_t[0] = (uint8_t) t;
 	below_m[0] = (uint8_t) m;
-	tile_get(0, brow, 9, r, &t, &m);
+	draw_tile_get(0, brow, 9, r, &t, &m);
 	below_t[10] = (uint8_t) t;
 	below_m[10] = (uint8_t) m;
 }
@@ -698,8 +691,8 @@ static void context(int row, int col, int room, int y, int y2)
 	c.row = row;
 	c.col = col;
 	c.room = room;
-	tile_get(def, row, col, room, &c.type, &c.mod);
-	tile_get(def, row, col - 1, room, &c.ltype, &c.lmod);
+	draw_tile_get(def, row, col, room, &c.type, &c.mod);
+	draw_tile_get(def, row, col - 1, room, &c.ltype, &c.lmod);
 	c.xh = pop_col_x[col];
 	c.y = y;
 	c.y2 = y2;
@@ -710,7 +703,7 @@ static void left_cache(int left)
 	int r, t, m;
 
 	for (r = 0; r < 3; ++r) {
-		tile_get(0x14, r, 9, left, &t, &m);
+		draw_tile_get(0x14, r, 9, left, &t, &m);
 		left_t[r] = (uint8_t) t;
 		left_m[r] = (uint8_t) m;
 	}

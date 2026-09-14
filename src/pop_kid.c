@@ -17,6 +17,7 @@
 #include "pop_tables.h"
 #include "pop_todo.h"
 #include "pop_draw.h"
+#include "pop_objects.h"
 
 // ---------------------------------------------------------------------------
 // Animated tiles (the parts the kid's routines need)
@@ -84,7 +85,7 @@ static void clip_reset(void)
 }
 
 // 1000:757B: y -> row (-1..2 wrapping every 63 rows from y = -60)
-static int y_to_row(int y)
+int y_to_row(int y)
 {
 	return ((y + 0x3C) / 0x3F) % 4 - 1;
 }
@@ -141,7 +142,7 @@ void char_extent(void)
 // ---------------------------------------------------------------------------
 
 // 1000:59DA: the left edge of a blocking tile (as an x), 0xFF for none.
-static int tile_left_edge(int row, int col, int room)
+int tile_left_edge(int row, int col, int room)
 {
 	int c = tile_edge_class(tile_get(row, col, room));
 
@@ -151,7 +152,7 @@ static int tile_left_edge(int row, int col, int room)
 }
 
 // 1000:5A13: the right edge, 0 for none.
-static int tile_right_edge(int row, int col, int room)
+int tile_right_edge(int row, int col, int room)
 {
 	int c = tile_edge_class(tile_get(row, col, room));
 
@@ -239,14 +240,14 @@ void get_row_collision_data(void)
 
 // 1000:5E0B: the gate at the looked-up tile is high enough to pass
 // under (its modifier / 4 + 6 against the character's height).
-static int gate_high_enough(void)
+int gate_high_enough(void)
 {
 	return (unsigned) ((cur_mods[tile_index] >> 2) + 6) < (unsigned) char_width;
 }
 
 // 1000:5B32: is the looked-up tile still in the way (a gate that is
 // low, a chomper closed, a mirror the kid runs into)?
-static int tile_blocks(void)
+int tile_blocks(void)
 {
 	if (tile_type != 0xA) {
 		if (tile_type == 4) {
@@ -434,7 +435,7 @@ void check_bumped(void)
 }
 
 // 1000:5F73: the chomper the character is in closes on it.
-static void chomped(void)
+void chomped(void)
 {
 	cur_mods[tile_index] |= 0x80;
 	if (Char.frame != 0xB2 && Char.room == tile_room) {
@@ -472,7 +473,7 @@ void check_knock(void)
 }
 
 // 1000:89B2: the opponent's distance in front (999 in another room).
-static int opp_distance(void)
+int opp_distance(void)
 {
 	int d;
 
@@ -598,6 +599,15 @@ static int tile_above_behind(void)
 	col_behind = col;
 	row_above = (int8_t) (Char.curr_row - 1);
 	return tile_get((int8_t) (Char.curr_row - 1), col, room);
+}
+
+// 1000:7C78: the tile two columns in front.
+int tile_two_in_front(void)
+{
+	int8_t room = (int8_t) Char.room;
+
+	col_front = (int8_t) (pop_dir_front[Char.direction + 1] * 2 + Char.curr_col);
+	return tile_get(Char.curr_row, col_front, room);
 }
 
 // 1000:7C05: is there something to grab above?
@@ -1005,7 +1015,7 @@ static int try_pick_up(void)
 }
 
 // 1000:6E95: draw the sword
-static void draw_sword(void)
+void draw_sword(void)
 {
 	int seq = 0x37;
 

@@ -9,6 +9,8 @@
 #ifndef POP_KID_H
 #define POP_KID_H
 
+#include <stdint.h>
+
 // One iteration of level_loop 1000:5170's body up to the spin: returns
 // nonzero when the level ended ([44CA]).
 int pop_level_frame(void);
@@ -39,5 +41,44 @@ void check_spikes_chompers(void);       // 1000:5F1F  (loose floors of the row)
 void check_knock(void);                 // 1000:5386
 void check_guard_hit(void);             // 1000:552E
 void check_loose_floor(void);           // 1000:77A0
+
+// The level glue (pop_level.c).
+void guard_ai(void);                    // 1000:8987
+void guard_controls_7ed9(void);         // 1000:7ED9
+void guard_check_6077(void);            // 1000:6077
+void guard_after_613d(void);            // 1000:613D
+void skeleton_wakes_491f(void);         // 1000:491F
+void guard_range_55dd(void);            // 1000:55DD
+void shadow_dance_481a(void);           // 1000:481A
+void char_entered_47d4(void);           // 1000:47D4
+void hp_apply_1436(void);               // 1000:1436
+void room_change_3ec7(void);            // 1000:3EC7
+void room_enter_1178(void);             // 1000:1178
+void guard_gone_3d69(void);             // 1000:3D69
+void timer_c5bc(void);                  // 1000:C5BC
+void hp_flash_5780(void);               // 1000:5780
+void hp_flash_end_579e(void);           // 1000:579E
+void guard_hp_from_skill_3b44(void);    // 1000:3B44
+
+// Helpers other modules share.
+int gate_high_enough(void);             // 1000:5E0B
+int tile_blocks(void);                  // 1000:5B32
+void chomped(void);                     // 1000:5F73
+int tile_left_edge(int row, int col, int room);     // 1000:59DA
+int tile_right_edge(int row, int col, int room);    // 1000:5A13
+void draw_sword(void);                  // 1000:6E95
+int opp_distance(void);                 // 1000:89B2
+int y_to_row(int y);                    // 1000:757B
+int tile_two_in_front(void);            // 1000:7C78
+int dist_to_edge_622f(int8_t type);     // 1000:622F
+void guard_controls_4276(void);         // 1000:4276
+void guard_dies_8748(void);             // 1000:8748
+void guard_leaves(void);                // 1000:8794
+void guard_to_level_3df5(void);         // 1000:3DF5
+int room_change_dir(int dir);           // 1000:3F86
+void shadow_enters_3b00(int seq, const uint8_t *rec);   // 1000:3B00
+void guard_init_room(void);             // 1000:3C12
+void char_entered_46cd(void);           // 1000:46CD
+void kid_hp_max_up(void);               // 1000:13A7
 
 #endif

@@ -443,6 +443,25 @@ void seq_step(void)
 }
 
 // ---------------------------------------------------------------------------
+// The random numbers
+// ---------------------------------------------------------------------------
+
+// prandom 1CC8:0406: the C runtime's rand over the 32-bit seed at
+// DS:4280 (seed * 214013 + 2531011, the high word modulo n + 1). The
+// first call of a run seeds from the clock ([2A54] clear); the room
+// drawer and the level start seed it themselves (pop_room.c), so the
+// clock seed only ever covers what runs before the first room is drawn.
+int prandom(int n)
+{
+	if (rng_seeded == 0) {
+		rng_seed = rng_clock_seed();
+		rng_seeded = 1;
+	}
+	rng_seed = rng_seed * 214013u + 2531011u;
+	return (int) (((rng_seed >> 16) & 0xFFFF) % (uint32_t) (n + 1));
+}
+
+// ---------------------------------------------------------------------------
 // Sound and damage
 // ---------------------------------------------------------------------------
 

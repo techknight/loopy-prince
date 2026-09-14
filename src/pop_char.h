@@ -83,6 +83,10 @@ void loose_shake(void);                 // 1000:99B1: the looked-up loose floor 
 void loose_row_shake(int row, int room);    // 1000:99DD
 void loose_row_pieces(void);            // 1000:9910 (rendering only)
 
+// The random numbers (the C runtime's rand, seed [4280]).
+int prandom(int n);                     // 1CC8:0406
+uint32_t rng_clock_seed(void);          // the platform's clock, for the first call of a run
+
 // Sound and damage.
 void sound_request(int id);             // 1000:1480
 int sound_loaded(int id);               // 1000:1480's test of the resource pointer table DS:5084

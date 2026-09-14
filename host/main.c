@@ -23,6 +23,7 @@
 #include "lp_band.h"
 #ifdef POP_HAVE_GEN
 #include "pop_room.h"
+#include "pop_vars.h"
 #include "pop_draw.h"
 #endif
 
@@ -165,6 +166,8 @@ static int LoadBlob(void)
 
 static int Rooms(int level, const char *out)
 {
+	rng_seeded = 1;                 // the game has called rand before any room is drawn
+
 	FILE *fh;
 	int r;
 
@@ -189,6 +192,7 @@ static int Rooms(int level, const char *out)
 
 // The core's sound hooks (pop_char.h): on the host nothing plays.
 int sound_loaded(int id)  { (void) id; return 1; }
+uint32_t rng_clock_seed(void) { return 0; }        // the host runs deterministic replays
 int sound_playing(void)   { return 0; }
 void sound_stop_all(void) { }
 

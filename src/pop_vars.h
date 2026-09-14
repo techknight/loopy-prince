@@ -152,4 +152,26 @@ extern uint8_t redraw_flags[30];        // [675C]
 extern uint8_t redraw_tiles[30];        // [4260]   1000:9191
 extern uint8_t redraw_tiles_neg[30];    // [4E62 - i - 1] for negative indices
 
+// ---- the random numbers ----
+extern uint32_t rng_seed;               // [4280]: the C runtime's holdrand
+extern int16_t rng_seeded;              // [2A54]: set after the first rand seeds from the clock
+
+// ---- more state, by the routines that own it ----
+extern int16_t flash_colour;            // the DAC entry 0 the frame ends with (1000:326B / 32E4), 0 black
+extern int16_t guard_block_timer;       // [36C6]
+extern int16_t guard_colour;            // [5A7A]
+extern int16_t script_frame_4ec4;       // [4EC4]
+extern int16_t script_step_480e;        // [480E]
+extern int16_t flag_4ee6;               // [4EE6]
+extern int16_t flag_44ea;               // [44EA]
+extern int16_t flag_4e6e;               // [4E6E]
+extern int16_t flag_4806;               // [4806]
+extern int16_t room_change_delay_5d9a;  // [5D9A]: frames after a room draw before another change
+extern int16_t room_changed_4f86;       // [4F86]: the room to draw changed
+extern int16_t last_creak;              // [6174]
+extern uint8_t leveldoor_sound_25fb;    // [25FB]
+extern uint8_t sound_mode_3187;         // [3187]: bit 0 = a sound card with samples
+extern int16_t mob_tile_5b3a;           // [5B3A]
+extern int16_t mob_index;               // [4580]
+
 #endif
