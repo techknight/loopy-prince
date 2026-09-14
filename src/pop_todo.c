@@ -8,8 +8,6 @@
 #include <stdio.h>
 #include "pop_todo.h"
 
-int16_t leave_dir_4ee8;
-
 void pop_todo_hit(const char *what)
 {
 #ifdef POP_HOST
@@ -36,12 +34,4 @@ void pop_fatal(const char *what)
 void quiz_potion_taken(void)
 {
 	pop_todo_hit("1000:69B6's quiz_potion_taken");
-}
-
-void draw_potion_9650(int a, int b, int c)
-{
-	(void) a;
-	(void) b;
-	(void) c;
-	pop_todo_hit("1000:9650 draw_potion_9650");
 }

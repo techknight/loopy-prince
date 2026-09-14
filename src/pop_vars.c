@@ -76,6 +76,7 @@ int16_t knock;
 int16_t fell_sound_pending;
 int16_t level1_start_state;
 int16_t demo_flag_4e6c;
+int16_t leave_dir_4ee8;
 int16_t attract_countdown;
 int16_t keyboard_mode_2a6e = 1;
 int16_t start_level_arg;

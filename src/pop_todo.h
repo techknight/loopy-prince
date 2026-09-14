@@ -17,7 +17,5 @@ void pop_todo_hit(const char *what);
 void pop_fatal(const char *what);
 
 void quiz_potion_taken(void);               // 69B6's level-15 loop
-void draw_potion_9650(int a, int b, int c); // 9650
-extern int16_t leave_dir_4ee8;              // [4EE8]
 
 #endif
