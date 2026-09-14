@@ -13,8 +13,10 @@
 #include "loopy.h"
 
 #include "lp_input.h"
+#include "lp_scene.h"
 #include "pop_kid.h"
 #include "pop_vars.h"
+#include "pop_text.h"
 
 // 1000:1650: the request flags and the three controls are cleared,
 // then read.
@@ -40,5 +42,28 @@ void input_read(void)
 	// two held only ever test as nonzero, so A and B both count once.
 	if (held & (GAMEPAD_BTN_A | GAMEPAD_BTN_B))
 		control_shift = -1;
-	hotkeys_05a1(0);
+	// The key read (1CC8:0E31) gives one code per press: Start is Esc,
+	// C is Space, D is Ctrl-S (DIFFERENCES.md "Controls").
+	{
+		uint16_t edges = LP_PadEdges();
+		int code = 0;
+
+		if (edges & GAMEPAD_BTN_START)
+			code = 0x1B;
+		else if (edges & GAMEPAD_BTN_C)
+			code = 0x20;
+		else if (edges & GAMEPAD_BTN_D)
+			code = 0x13;
+		hotkeys_05a1(code);
+	}
+	// 1000:1650's pause: "GAME PAUSED" in the text line, the frame held
+	// until a key (any button here), the line cleared with its timers.
+	if (pause_507a != 0) {
+		pause_507a = 0;
+		text_show_c758(0xB78, 0);
+		LP_SceneGameShow();
+		while (LP_PadEdges() == 0)
+			;                               // the tick's sampler fills the edges
+		text_show_c781(1);
+	}
 }

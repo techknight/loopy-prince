@@ -67,6 +67,8 @@ void up_6b3f(void);                     // 1000:6B3F
 void pickup_start(int what);            // 1000:81DE
 void death_music_8715(void);            // 1000:8715
 void mouse_appears_573e(void);          // 1000:573E
+void sound_volume_66d5(int v);         // 1CC8:66D5: the volume [3188] set, the drivers told on a change
+void pause_066c(void);                  // 1000:066C: Esc
 void text_show_c758(int msg, int n);    // 1000:C758: the message at DS:msg, its number           // 1000:C758
 void text_show_c781(int clear_timers);  // 1000:C781
 void time_up_35ff(void);                // 1000:35FF

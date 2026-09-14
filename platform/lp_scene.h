@@ -15,6 +15,7 @@
 
 int LP_SceneGallery(void);
 int LP_SceneGame(void);
+void LP_SceneGameShow(void);            // the game's frame published now (the pause holds inside a frame)
 int LP_SceneBringup(void);
 
 #endif

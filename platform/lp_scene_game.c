@@ -70,6 +70,11 @@ static void Show(void)
 	LP_Present();
 }
 
+void LP_SceneGameShow(void)
+{
+	Show();
+}
+
 int LP_SceneGame(void)
 {
 	int level = LP_LEVEL;

@@ -63,6 +63,12 @@ uint32_t rng_clock_seed(void)
 	return LP_ClockTicks();
 }
 
+// 1CC8:66D5's drivers: the synth's volume follows with M4's audio.
+void sound_volume(int v)
+{
+	(void) v;
+}
+
 void sound_start(int id)
 {
 	LP_SfxPlay((unsigned) id);

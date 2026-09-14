@@ -189,6 +189,7 @@ void input_read(void)
 		}
 	}
 	hotkeys_05a1(code);
+	pause_507a = 0;                             // 1000:1650's pause loop: no one to wait for
 }
 
 static void hex16(const uint8_t *p)

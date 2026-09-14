@@ -38,6 +38,8 @@ int16_t hp_msg_pending;
 int16_t text_frames;
 int16_t text_frames2;
 int16_t need_redraw_4e06;
+int16_t pause_507a;
+int16_t in_cutscene_44c4;
 int16_t blind_4eb2;
 int16_t flags_5082;
 int16_t kid_hp;

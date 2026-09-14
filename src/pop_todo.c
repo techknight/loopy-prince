@@ -61,16 +61,6 @@ void save_game_1f13(void)
 	pop_todo_hit("1000:1F13 save_game_1f13");
 }
 
-void sound_toggle_66d5(void)
-{
-	pop_todo_hit("1000:1CC8:66D5 sound_toggle_66d5");
-}
-
-void pause_066c(void)
-{
-	pop_todo_hit("1000:066C pause_066c");
-}
-
 void level14_room5_333a(void)
 {
 	pop_todo_hit("1000:333A level14_room5_333a");

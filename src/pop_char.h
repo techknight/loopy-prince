@@ -95,6 +95,7 @@ int sound_loaded(int id);               // 1000:1480's test of the resource poin
 int sound_playing(void);                // 1CC8:6723(0, 0): any of the three drivers busy
 void sound_stop_all(void);              // 1CC8:667F
 void sound_start(int id);               // 1CC8:6698 with the sound's resource: the platform plays it
+void sound_volume(int v);               // 1CC8:66D5's effect on the drivers: 0 silent, 0xF full
 int take_damage(int amount);            // 1000:7805: 1 when it kills
 
 #endif

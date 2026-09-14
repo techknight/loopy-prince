@@ -53,6 +53,8 @@ TABLES = {
     'chomper_fore':     (0x286C, 6, 'u8', 'frame -> foreground image', '1000:ADE1'),
     'spikes_back':      (0x2872, 10, 'u8', 'spikes state -> image (ABF7)', '1000:ABF7'),
     'cheat_msgs':       (0x270, 32, 'u8', 'the cheat keys\' position messages: 0270 "R%d A%d B%d" (c: the rooms right, above, below), 027C "AL%d AR%d BL%d BR%d" (C: the diagonal rooms)', '1000:0809, 1000:07CA'),
+    'msg_version':      (0x112, 24, 'u8', '"PRINCE OF PERSIA  V1.3" (Ctrl-V)', '1000:07A5'),
+    'messages_ui':      (0xB1E, 0x90, 'u8', 'the key messages, NUL-terminated: 0B1E "SOUND ON", 0B28 "SOUND OFF", 0B32 "JOYSTICK UNAVAILABLE", 0B48 "JOYSTICK MODE", 0B56 "JOYSTICK NOT FOUND", 0B6A "KEYBOARD MODE", 0B78 "GAME PAUSED", 0B84 "Graphics mode not available.", 0BA2 "GAME SAVED"', '1000:05A1, 1000:07A5, 1000:1650, 1000:1F13'),
     'messages':         (0xA5A, 100, 'u8', 'the level and time messages, NUL-terminated printf formats: 0A5A "1 SECOND LEFT", 0A68 "%d SECONDS LEFT", 0A78 "%d MINUTES LEFT", 0A88 "TIME HAS EXPIRED!", 0A9A "LEVEL %d", 0AA4 "Press Button to Continue"', '1000:C5BC, 1000:C6BC, 1000:0AA3'),
     'climb_ledge_img':  (0x297C, 16, 'u16', 'kid frame 0x89..0x90 (climbing) -> the ledge image drawn over him: the word table at DS:286A indexed by the frame, whose only entries used lie here between the error strings', '1000:BF06, 1000:52C5'),
     'spikes_left':      (0x287C, 10, 'u8', 'spikes state -> image (A981)', '1000:A981'),

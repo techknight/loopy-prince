@@ -2250,9 +2250,16 @@ void hotkeys_05a1(int key)
 	} else if (key == 7) {                      // Ctrl-G: save
 		if (current_level > 2 && current_level < 0xE)
 			save_game_1f13();
-	} else if (key == 0xA || key == 0xB) {      // Ctrl-J / Ctrl-K: the joystick
+	} else if (key == 0xA) {                    // Ctrl-J: the joystick (1CC8:1574 finds none here)
+		text_show_c758(0xB56, 0);               // "JOYSTICK NOT FOUND"
+		text_frames = 0x18;
+		text_frames2 = 0x18;
+	} else if (key == 0xB) {                    // Ctrl-K: the keyboard (1000:06F5)
 		keyboard_control = 0;
 		keyboard_mode_2a6e = 1;
+		text_show_c758(0xB6A, 0);               // "KEYBOARD MODE"
+		text_frames = 0x18;
+		text_frames2 = 0x18;
 	}
 }
 
@@ -2370,12 +2377,38 @@ static void cheats_07ca(int key)
 	}
 }
 
-// 1000:07A5: the other keys; then the cheat keys (1000:0679's tail,
-// reached from every branch).
+// 1CC8:66D5: the volume [3188] (at most 0xF); on a change the drivers'
+// volume calls, the speaker gated.
+void sound_volume_66d5(int v)
+{
+	int before = sound_flag_3188;
+
+	if (v > 0xF)
+		v = 0xF;
+	sound_flag_3188 = (int16_t) v;
+	if (v != before)
+		sound_volume(v);
+}
+
+// 1000:066C: Esc asks for the pause, unless a cutscene runs; the input
+// read holds there (1000:1650, the platform's input_read).
+void pause_066c(void)
+{
+	if (in_cutscene_44c4 == 0)
+		pause_507a = 1;
+}
+
+// 1000:07A5: the other keys; then the cheat keys and the key's message
+// (1000:0679's tail, reached from every branch).
 void hotkeys_07a5(int key)
 {
+	int msg = 0;
+
 	if (key == 0x13) {                          // Ctrl-S: sound on / off
-		sound_toggle_66d5();
+		sound_volume_66d5((sound_flag_3188 == 0) * 0xF);
+		msg = sound_flag_3188 != 0 ? 0xB1E : 0xB28;     // "SOUND ON" / "SOUND OFF"
+	} else if (key == 0x16) {                   // Ctrl-V: the version
+		msg = 0x112;
 	} else if (key == 0x1B) {                   // Esc: pause
 		pause_066c();
 	} else if (key == 0x20) {                   // Space: the time left (1000:0690)
@@ -2394,4 +2427,9 @@ void hotkeys_07a5(int key)
 	}
 	if (cheats != 0 && current_level != 0xF)
 		cheats_07ca(key);
+	if (msg != 0) {
+		text_show_c758(msg, 0);
+		text_frames = 0x18;
+		text_frames2 = 0x18;
+	}
 }

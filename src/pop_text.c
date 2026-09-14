@@ -194,9 +194,23 @@ void pop_text_message_fmt(const char *fmt, const int *args, int nargs)
 	pop_text_draw(buf, BAND_X0, BAND_Y0, BAND_X1, BAND_Y1, 1, 0);
 }
 
+// The strings the executable keeps, by their DS offset: three extracted
+// runs (pop_tables.py 'messages', 'messages_ui', 'msg_version').
+static const char *message_at(int msg)
+{
+	if (msg >= POP_MESSAGES_BASE && msg < POP_MESSAGES_BASE + (int) sizeof pop_messages)
+		return (const char *) pop_messages + (msg - POP_MESSAGES_BASE);
+	if (msg >= 0xB1E && msg < 0xB1E + (int) sizeof pop_messages_ui)
+		return (const char *) pop_messages_ui + (msg - 0xB1E);
+	if (msg >= 0x112 && msg < 0x112 + (int) sizeof pop_msg_version)
+		return (const char *) pop_msg_version + (msg - 0x112);
+	return 0;
+}
+
 void pop_text_message(int msg, int n)
 {
-	if (msg < POP_MESSAGES_BASE || msg >= POP_MESSAGES_BASE + (int) sizeof pop_messages)
-		return;
-	pop_text_message_fmt((const char *) pop_messages + (msg - POP_MESSAGES_BASE), &n, 1);
+	const char *s = message_at(msg);
+
+	if (s)
+		pop_text_message_fmt(s, &n, 1);
 }
