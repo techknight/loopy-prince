@@ -174,4 +174,17 @@ extern uint8_t sound_mode_3187;         // [3187]: bit 0 = a sound card with sam
 extern int16_t mob_tile_5b3a;           // [5B3A]
 extern int16_t mob_index;               // [4580]
 
+// ---- the level flow (pop_game.c) ----
+extern int8_t ctrl_44b0, ctrl_4285, ctrl_4808, ctrl_425c, ctrl_44b1;   // [44B0] [4285] [4808] [425C] [44B1] 1000:7FE2
+extern int16_t flag_507e;               // [507E]
+extern int16_t loaded_game_5a78;        // [5A78]: a loaded game keeps its hit points
+extern int16_t loaded_game_44ae;        // [44AE]: a loaded game keeps its time
+extern int16_t quiz_after_level_12e;    // [12E]: the level the copy-protection quiz precedes (2), -1 once passed
+extern int16_t quiz_passed_12a;         // [12A]: the command line's registration word
+extern int16_t pickup_room_44c6;        // [44C6]
+extern int16_t pickup_index_44f8;       // [44F8]
+extern int16_t text_msg;                // the message on screen (a DS string offset), 0 none (1000:C758 / C781)
+extern int16_t level_restart_0417;      // set where the original calls 1000:0417 (the game restarts at the title)
+extern int16_t game_over_35ff;          // the time ran out: back to the title (1000:35FF)
+
 #endif

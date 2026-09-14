@@ -390,7 +390,7 @@ void seq_step(void)
 		}
 		case 0xF3:
 			if (pop_seq_code[Char.curr_seq++] == 1)
-				seq_kill();                     // 1000:85B7
+				potion_effect();                // 1000:85B7
 			break;
 		case 0xF4:
 			knock = -1;

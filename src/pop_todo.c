@@ -33,34 +33,9 @@ void pop_fatal(const char *what)
 		;
 }
 
-int col_left_x_5bb9(int x)
-{
-	(void) x;
-	pop_todo_hit("1000:5BB9 col_left_x_5bb9");
-	return 0;
-}
-
-void pickup_start(int what)
-{
-	(void) what;
-	pop_todo_hit("1000:81DE pickup_start");
-}
-
 void quiz_potion_taken(void)
 {
 	pop_todo_hit("1000:69B6's quiz_potion_taken");
-}
-
-int climb_x_81c6(int a)
-{
-	(void) a;
-	pop_todo_hit("1000:81C6 climb_x_81c6");
-	return 0;
-}
-
-void up_6b3f(void)
-{
-	pop_todo_hit("1000:6B3F up_6b3f");
 }
 
 void demo_controls(void)
@@ -81,28 +56,6 @@ void draw_potion_9650(int a, int b, int c)
 	pop_todo_hit("1000:9650 draw_potion_9650");
 }
 
-void text_show_c781(int a)
-{
-	(void) a;
-	pop_todo_hit("1000:C781 text_show_c781");
-}
-
-void text_show_c758(int msg)
-{
-	(void) msg;
-	pop_todo_hit("1000:C758 text_show_c758");
-}
-
-void death_music_8715(void)
-{
-	pop_todo_hit("1000:8715 death_music_8715");
-}
-
-void time_up_35ff(void)
-{
-	pop_todo_hit("1000:35FF time_up_35ff");
-}
-
 void draw_char_823a(void)
 {
 	pop_todo_hit("1000:823A draw_char_823a");
@@ -111,11 +64,6 @@ void draw_char_823a(void)
 void draw_char_fore_82ed(void)
 {
 	pop_todo_hit("1000:82ED draw_char_fore_82ed");
-}
-
-void mouse_appears_573e(void)
-{
-	pop_todo_hit("1000:573E mouse_appears_573e");
 }
 
 void level0_end(void)
@@ -143,4 +91,10 @@ void hud_hitpoints_draw(int hp, int flag)
 	(void) hp;
 	(void) flag;
 	pop_todo_hit("1000:1314 hud_hitpoints_draw");
+}
+
+void cutscene_before_level(int level)
+{
+	(void) level;
+	pop_todo_hit("1000:3638 cutscene_before_level");
 }

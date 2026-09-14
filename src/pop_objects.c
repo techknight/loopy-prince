@@ -600,6 +600,11 @@ static void trob_leveldoor(void)
 			if (event_timer_4294 == 0 || event_timer_4294 == 2) {
 				trob_cur[2] = 0xFF;
 				sound_stop_all();
+				event_timer_4294 = 1;
+				if (current_level == 4) {       // the mirror appears
+					tile_get(0, 4, 4);
+					cur_tiles[tile_index] = 0xD;
+				}
 			}
 			goto redraw;
 		}

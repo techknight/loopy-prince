@@ -3,6 +3,7 @@
 # them after the MZ loader relocates the image (see notes/docs/disasm.md).
 1000:0000 main          # called from the C runtime entry (1cc8:8eac) with argc, argv, envp
 !data 2ba3:0000         # DGROUP (the program's segment 0x1BA3 + the loader base 0x1000): volatile from here
+!returns 1cc8:667f      # sound_stop_all: the analysis took it for noreturn and hid the code after its calls
 
 # The DAT resource module (notes/docs/dat.md, R1) and its C callers
 1cc8:8aa5 dat_lookup          # AX=id -> CF, AL=checksum, CX=size, file at the body

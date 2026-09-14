@@ -14,12 +14,17 @@
 //   SEG:OFF [name]          an entry point (# comments)
 //   !data SEG:OFF           the data segment starts here: split the block
 //                           and mark everything from there volatile
+//   !returns SEG:OFF        the function returns after all: clear the flag,
+//                           disassemble past every call to it
 //
 // Volatile matters: the frame loop spins on a counter the timer interrupt
 // advances. Without it the decompiler folds `x = 0; while (x == 0);` into
 // an endless loop and prunes everything after it as unreachable.
 //
 //@category Prince
+import ghidra.program.model.symbol.Reference;
+import ghidra.program.model.listing.Instruction;
+import ghidra.program.model.listing.FlowOverride;
 import java.io.BufferedReader;
 import java.io.FileReader;
 
@@ -63,6 +68,10 @@ public class SeedEntries extends GhidraScript {
 					markData(parts[1]);
 					continue;
 				}
+				if (parts[0].equals("!returns")) {
+					markReturns(parts[1]);
+					continue;
+				}
 				Address a = toAddr(parts[0]);
 				if (a == null) {
 					println("SeedEntries: bad address " + parts[0]);
@@ -78,6 +87,43 @@ public class SeedEntries extends GhidraScript {
 			}
 		}
 		return n;
+	}
+
+	//
+	// !returns SEG:OFF: the analysis flagged the function as never
+	// returning (1cc8:667f, the stop-all-sounds routine, ends in a tail
+	// that looked like one), so it stopped disassembling after every call
+	// to it and hid the code that follows -- the level loop's return value
+	// (1000:51e3) among it. Clear the flag and disassemble past each call.
+	//
+	private void markReturns(String where) throws Exception {
+		Address a = toAddr(where);
+		Function f = a == null ? null : getFunctionAt(a);
+		if (f == null) {
+			println("SeedEntries: !returns " + where + " is not a function");
+			return;
+		}
+		f.setNoReturn(false);
+		int n = 0;
+		for (Reference r : getReferencesTo(a)) {
+			if (!r.getReferenceType().isCall())
+				continue;
+			Instruction call = getInstructionAt(r.getFromAddress());
+			if (call == null)
+				continue;
+			call.setFlowOverride(FlowOverride.NONE);
+			Address after = call.getAddress().add(call.getLength());
+			if (getInstructionAt(after) == null) {
+				disassemble(after);
+				++n;
+			}
+			// The caller's body was cut at the call: rebuild it from its
+			// entry so the new instructions belong to it.
+			Function caller = getFunctionContaining(call.getAddress());
+			if (caller != null)
+				new ghidra.app.cmd.function.CreateFunctionCmd(caller.getEntryPoint(), true).applyTo(currentProgram);
+		}
+		println("SeedEntries: !returns " + where + ": " + n + " call sites continued");
 	}
 
 	//

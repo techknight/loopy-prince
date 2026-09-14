@@ -61,8 +61,12 @@ try {
         & $headless $proj prince -process prince_unpacked.exe -scriptPath $scripts `
             -postScript FixNearCalls.java
     } elseif ($Reseed) {
+        # SeedEntries runs again after the analysis: the "non-returning
+        # functions" analyzer re-flags what !returns cleared, so the
+        # correction has to be the last word before the export.
         & $headless $proj prince -process prince_unpacked.exe -scriptPath $scripts `
             -preScript SeedEntries.java $entries `
+            -postScript SeedEntries.java $entries `
             -postScript ExportDecomp.java $decomp -postScript ExportGaps.java $decomp
     } else {
         & $headless $proj prince -import $bin -overwrite `

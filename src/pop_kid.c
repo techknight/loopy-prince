@@ -1708,9 +1708,11 @@ void read_controls(void)
 // The kid's frame
 // ---------------------------------------------------------------------------
 
-// 1000:85B7: the sequence opcode F3 1 (the kid at the level's end,
-// counting down [5170]).
-void seq_kill(void)
+// 1000:85B7: the sequence opcode F3 1: the thing picked up takes
+// effect (dead_5170 counts the kind down: -1 the sword, then 0 a red
+// potion, 1 a big one, 2 feather fall, 3 the inverted screen, 4 poison,
+// 5 the open-door potion).
+void potion_effect(void)
 {
 	if (Char.charid == 0 && dead_5170 != 0) {
 		if (dead_5170 == -1) {
@@ -1722,23 +1724,38 @@ void seq_kill(void)
 			int v = --dead_5170;
 
 			if (v == 0) {
-				if (kid_hp != kid_hp_max)
+				if (kid_hp != kid_hp_max) {
 					sound_stop_all();
+					sound_request(0x21);
+					kid_hp_delta = 1;
+					flags_4f84 = 4;
+					flags_454e = 2;
+				}
 			} else if (v == 1) {
 				sound_stop_all();
+				sound_request(0x1E);
+				flags_4f84 = 4;
+				flags_454e = 4;
+				kid_hp_max_up();
 			} else if (v == 2) {
-				leveldoor_open = 1;             // 1000:17BB
+				leveldoor_open = 1;             // 1000:17BB: feather fall
 				flags_4f84 = 2;
 				flags_454e = 3;
 				sound_stop_all();
+				sound_request(0x27);
 			} else if (v == 3) {
-				flags_5082 = (int16_t) ~flags_5082;     // 1000:17AC
+				flags_5082 = (int16_t) ~flags_5082;     // 1000:17AC: the screen inverts
 				need_redraw_4e06 = 1;
 			} else if (v == 4) {
 				sound_stop_all();
+				sound_request(0xD);
+				if (current_level == 0xF)
+					kid_hp_delta = (int16_t) -((kid_hp_max + 1) >> 1);
+				else
+					kid_hp_delta = -1;
 			} else if (v == 5) {
 				tile_get(0, 0, 8);
-				draw_potion_9650(-1, 0, 0);
+				button_pressed(-1, 0, 0);
 			}
 		}
 	}
@@ -1769,8 +1786,16 @@ void kid_death_step(void)
 	check_fell_out();
 	read_controls();
 	if (Char.alive >= 0 && is_dead_frame()) {
-		if (frozen_frames != 0)
+		if (frozen_frames != 0) {
 			sound_stop_all();
+			kid_to_char();
+			kid_hp_delta = kid_hp_max;
+			seq_start(2);
+			Char.x = (uint8_t) (Char.x + 8);
+			seq_step();
+			frame_and_col();
+			kid_start_finish();             // 1000:4F02
+		}
 		if (sound_playing() == 0 || saved_state_451e == 5) {   // the death music has ended
 
 			hp_msg_pending = 0;
@@ -1924,10 +1949,12 @@ void game_frame(void)
 			if (leave_dir_4ee8 == -2) {
 				Kid.y = 0xFF;           // [4558]: the kid falls into level 7 from above
 				sound_stop_all();
+				++next_level;
 			}
 		} else if (current_level == 0xC && Kid.room == 0x17) {
 			++next_level;
 			sound_stop_all();
+			loaded_game_5a78 = 1;   // the hit points carry into level 13
 		}
 		timer_c5bc();                           // 1000:C5BC
 		if (current_level < 0xD && remaining_minutes == 0)
@@ -1950,4 +1977,111 @@ int pop_level_frame(void)
 	room_redraw_0aa3();                         // 1000:0AA3
 	hp_flash_end_579e();                        // 1000:579E
 	return 0;
+}
+
+// ---------------------------------------------------------------------------
+// Small ones
+// ---------------------------------------------------------------------------
+
+// 1000:5BB9: a column's x when the looked-up tile is in the room to the
+// left or right of the drawn one.
+int col_left_x_5bb9(int x)
+{
+	if (tile_room != drawn_room) {
+		if (tile_room == room_L || tile_room == room_BL)
+			x -= 0x8C;
+		else if (tile_room == room_R || tile_room == room_BR)
+			x += 0x8C;
+	}
+	return x;
+}
+
+// 1000:81C6
+int climb_x_81c6(int a)
+{
+	if (Char.direction >= 0)
+		a = -a;
+	return a;
+}
+
+// 1000:6B3F: up with nothing to climb: the jump sequence 0x10
+void up_6b3f(void)
+{
+	int d;
+
+	tile_above();
+	d = char_dist_to_front();
+	Char.x = (uint8_t) x_facing(d - 10);
+	seq_start(0x10);
+}
+
+// 1000:81DE: a pick-up starts (the sword: -1; a potion: its kind).
+void pickup_start(int what)
+{
+	dead_5170 = (int16_t) what;
+	pickup_room_44c6 = tile_room;
+	pickup_index_44f8 = tile_index;
+	ctrl_shift = 1;
+	cur_tiles[tile_index] = 1;
+	cur_mods[tile_index] = 0;
+	redraw_priority = 0x23;
+	redraw_tile_timer(1, tile_index);
+	redraw_tile_mark(1, tile_index);
+}
+
+// 1000:8715: the death's tune.
+void death_music_8715(void)
+{
+	int id;
+
+	if (Guard.charid == 1)
+		id = 0x20;
+	else if (fight_flag_5b3e == 0)
+		id = 0x18;
+	else
+		id = 0x1C;
+	sound_request(id);
+}
+
+// 1000:573E: level 8's mouse.
+void mouse_appears_573e(void)
+{
+	kid_to_char();
+	Char.charid = 0x18;
+	Char.x = 200;
+	Char.curr_row = 0;
+	Char.y = (uint8_t) pop_y_land[0];
+	Char.alive = -1;
+	Char.direction = -1;
+	guard_hp = 1;
+	seq_start(0x69);
+	seq_step();
+	char_to_guard();
+}
+
+// 1000:C758: a message replaces the text line (1CC8:3790 clears the
+// text area, 1CC8:3DE7 prints it); 1000:C781 clears it, with the
+// timers when asked.
+void text_show_c758(int msg)
+{
+	text_msg = (int16_t) msg;
+}
+
+void text_show_c781(int clear_timers)
+{
+	text_msg = 0;
+	if (clear_timers != 0) {
+		text_frames = 0;
+		text_frames2 = 0;
+	}
+}
+
+// 1000:35FF: the time ran out: the "time has run out" scene (1000:20BD
+// stops the sound; 1CC8:1781 / 1000:3638 draw it) and the title.
+void time_up_35ff(void)
+{
+	if (quiz_passed_12a == 0)
+		game_over_35ff = 1;
+	start_level_arg = 0;
+	level_restart_0417 = 1;
 }

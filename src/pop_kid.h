@@ -26,7 +26,7 @@ void control_dispatch(void);            // 1000:6487
 void char_image_pos(void);              // 1000:C55C
 void char_extent(void);                 // 1000:786B
 void fight_retreat(void);               // 1000:6E2D
-void seq_kill(void);                    // 1000:85B7: the sequence opcode F3 1
+void potion_effect(void);               // 1000:85B7: the sequence opcode F3 1
 void kid_death_step(void);              // 1000:7D36
 void trob_add(int type, int index, int room);   // 1000:9457
 void redraw_tile_timer(int flag, int index);    // 1000:91DC
@@ -59,6 +59,19 @@ void timer_c5bc(void);                  // 1000:C5BC
 void hp_flash_5780(void);               // 1000:5780
 void hp_flash_end_579e(void);           // 1000:579E
 void guard_hp_from_skill_3b44(void);    // 1000:3B44
+
+// Small ones (pop_kid.c).
+int col_left_x_5bb9(int x);             // 1000:5BB9
+int climb_x_81c6(int a);                // 1000:81C6
+void up_6b3f(void);                     // 1000:6B3F
+void pickup_start(int what);            // 1000:81DE
+void death_music_8715(void);            // 1000:8715
+void mouse_appears_573e(void);          // 1000:573E
+void text_show_c758(int msg);           // 1000:C758
+void text_show_c781(int clear_timers);  // 1000:C781
+void time_up_35ff(void);                // 1000:35FF
+
+void kid_start_finish(void);            // 1000:4F02
 
 // Helpers other modules share.
 int gate_high_enough(void);             // 1000:5E0B

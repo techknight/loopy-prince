@@ -95,6 +95,7 @@ TABLES = {
     'demo_script':         (0x1034, 18 * 2, 's16', '(frame, move) pairs of the attract demo (1000:7E9D)', '1000:7E9D'),
     'guard_hp_by_skill':   (0x0FD4, 12 * 2, 'u16', 'skill -> hit points (1000:3B44)', '1000:3B44'),
     'guard_hp_by_level':   (0x0FEC, 16, 'u8', 'level -> hit points added (1000:3B44)', '1000:3B44'),
+    'cutscene_for_level':  (0x10B2, 16 * 4, 'u16', 'level -> far pointer of the cutscene before it (as word pairs; 0 none)', '1000:4CCC'),
     'tbl_28a0':         (0x28A0, 4, 'u8', 'left type 7/0xC palace image by modifier', '1000:A736'),
     'tbl_28a4':         (0x28A4, 4, 'u8', 'below-left type 7/0xC palace image by modifier', '1000:A626'),
     'empty_right':      (0x28A8, 4, 'u8', 'left type 0, modifier -> image', '1000:A736'),

@@ -422,6 +422,8 @@ static void wall_init(int room)
 {
 	int row, g, i;
 
+	uint32_t saved = rng_seed;          // 1000:1905: the seed is put back at the end (1000:19AC)
+
 	rng_seed = (uint32_t) room;
 	prandom(1);
 	for (row = 0; row < 3; ++row) {
@@ -440,6 +442,7 @@ static void wall_init(int room)
 			}
 		}
 	}
+	rng_seed = saved;
 }
 
 // draw_wall_pattern 1000:C7A3: the palace pattern is rectangles of the
@@ -452,6 +455,8 @@ static void c7a3(int fore, int full)
 	int i6, i7, i8, i9, m;
 
 	hook_list = list;
+	uint32_t seed_saved = rng_seed;     // 1000:C7D7: put back at 1000:CC6C
+
 	rng_seed = (uint32_t) (pop_level_row_base[c.row] + c.room + c.col);
 	prandom(1);
 	if (pop_level.palace) {
@@ -472,6 +477,7 @@ static void c7a3(int fore, int full)
 		pop_list_add_rect(list, w[3][col], 4, 3, c.y2, c.xh);
 		hook(0x46, c.y2, 0, c.xh, prandom(2) + 0xF, 7);
 		hook_list = saved;
+		rng_seed = seed_saved;
 		return;
 	}
 	i6 = prandom(1);
@@ -517,6 +523,7 @@ static void c7a3(int fore, int full)
 		}
 	}
 	hook_list = saved;
+	rng_seed = seed_saved;
 }
 
 static void aa3d(int force)
