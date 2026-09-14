@@ -21,6 +21,7 @@ MAKE="$(command -v gmake || command -v make)"   # GNU make; gmake on macOS
 echo "== extraction against the game"
 python3 tools/pop_files.py
 python3 tools/pop_dat.py --selftest
+python3 tools/pop_gfx.py --selftest
 python3 tools/extract_pop.py --check
 
 echo "== tree guard"

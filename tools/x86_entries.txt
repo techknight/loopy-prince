@@ -35,3 +35,25 @@
 1000:152d load_chtab          # open archive, 1cc8:104a, store at DS:4534+2*slot
 1cc8:7392 timer_install       # PIT/INT 8 callback service (R4 lead)
 1cc8:743b timer_remove
+
+# The image module (notes/docs/gfx.md, R2)
+1cc8:104a chtab_load          # image set: header resource, bank mask, count images after it
+1cc8:1216 chtab_load_image    # one image: raw (1cc8:8892), convert (1cc8:81b6) or keep packed
+1cc8:8892 dat_load_near       # AX=id -> near buffer
+1cc8:81b6 image_convert       # unpack + per-mode conversion + heap trim
+1cc8:83f6 image_rowbytes      # (bpp*width+7)/8
+1cc8:7c54 image_unpack        # dispatch on (flags>>8)&15
+1cc8:75ac unpack_rle
+1cc8:75e2 unpack_rle_columns
+1cc8:79c0 unpack_lz
+1cc8:7a73 unpack_lz_columns
+1cc8:77fc vga_expand_4bpp     # nibbles -> bytes, nonzero + 16*bank
+1cc8:777d vga_expand_1bpp     # bits -> 0x00/0xFF
+1cc8:8450 vga_remap_8bpp      # high nibble through the bank list
+1cc8:84fc mask_lowest_bit
+1cc8:7f62 palette_banks_alloc # (colours+15)/16 free bits of DS:34FE
+1cc8:8572 palette_banks_send  # each bank's 16 colours to the DAC
+1cc8:80aa palette_mode_prepare
+1cc8:7b4f dac_write           # out 3C8h start, 3C9h rgb x count
+1cc8:7ba5 dac_write_one
+1cc8:ae7e frealloc_trim       # C runtime far-heap block shrink
