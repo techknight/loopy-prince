@@ -120,3 +120,17 @@
 1000:b7fc list_draw_rect
 1000:95b3 door_state
 1000:95ca door_state_set
+
+# R4: the tick (notes/docs/frame.md)
+1cc8:7376 timer_start         # main: timer_start(0x3C) -> the 60 Hz tick
+1cc8:7427 timer_stop
+1cc8:74d3 timer_isr_tick      # INT 8: [34CE]++, the four countdowns [34C6..34CC]--, chain the BIOS
+1cc8:0edd delay_ticks         # (ticks, countdown) then wait_ticks_or_key
+1cc8:0ea7 wait_ticks_or_key   # spin on countdown i polling the key callback [2A78]
+1000:5170 level_loop          # [34C8] = 5 (6 when [4562] == 2) per frame, game_frame, spin
+1000:09d0 game_frame
+1000:53b5 frame_counters
+1000:2944 attract_loop        # [34C6] = [3F10] = 6 per frame
+1000:322d attract_init        # [3F10] = 6
+1cc8:6add timer_isr_music     # INT 8 while the speaker music plays (installed by 1cc8:6a6c)
+1cc8:70d7 sound_isr_seq       # the sequencer's timer (installed at 1cc8:70ae; R14)
