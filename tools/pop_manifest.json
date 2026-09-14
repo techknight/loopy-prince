@@ -1,0 +1,115 @@
+{
+ "release": "Prince of Persia (DOS) v1.3, files dated 1992-04-02",
+ "files": [
+  {
+   "name": "PRINCE.EXE",
+   "size": 125115,
+   "sha1": "205252335e188b1a56c3fb170da8c124955a9af4"
+  },
+  {
+   "name": "PRINCE.DAT",
+   "size": 25600,
+   "sha1": "57fede2fbf1bb4a211066393353b6a2e0060b9bd"
+  },
+  {
+   "name": "KID.DAT",
+   "size": 37149,
+   "sha1": "c7e841443c247bf65ff94c13a4b01fdaca767dca"
+  },
+  {
+   "name": "GUARD.DAT",
+   "size": 6950,
+   "sha1": "900c3b2eb4d84dc45e6fd086ae15b93347694103"
+  },
+  {
+   "name": "FAT.DAT",
+   "size": 6521,
+   "sha1": "cabacc01e292a54bae75a7c3514b10231a575454"
+  },
+  {
+   "name": "SKEL.DAT",
+   "size": 3868,
+   "sha1": "b02ddff312ed99ef529d3651fffd475e6f27c540"
+  },
+  {
+   "name": "SHADOW.DAT",
+   "size": 4715,
+   "sha1": "cbc976a65730ca2b8f14a7cf79ca14f413701053"
+  },
+  {
+   "name": "VIZIER.DAT",
+   "size": 6111,
+   "sha1": "f3bbe710982bbcdb51f43ab5c97d0e23efd0f633"
+  },
+  {
+   "name": "PV.DAT",
+   "size": 25829,
+   "sha1": "da20d2c8ed3da6e93cc882e7023bd502e0fc7bf9"
+  },
+  {
+   "name": "VDUNGEON.DAT",
+   "size": 10933,
+   "sha1": "9f71fa4d364175035fb07b4396aae21e2cfdf41b"
+  },
+  {
+   "name": "VPALACE.DAT",
+   "size": 14212,
+   "sha1": "09f261c0493c90d8fa16123c5215a881e138fa58"
+  },
+  {
+   "name": "TITLE.DAT",
+   "size": 36799,
+   "sha1": "8c6e587317b34f6a7e79798df38731b693138b42"
+  },
+  {
+   "name": "LEVELS.DAT",
+   "size": 37031,
+   "sha1": "2cd58bb1eece062ef98fd8411377b58f3c72c031"
+  },
+  {
+   "name": "GUARD1.DAT",
+   "size": 117,
+   "sha1": "1f3bd8b571d7e42f230d6d4740b6ec6a81400af0"
+  },
+  {
+   "name": "GUARD2.DAT",
+   "size": 117,
+   "sha1": "32540281af1594610d2cb83d41f1b5691e89b50d"
+  },
+  {
+   "name": "MIDISND1.DAT",
+   "size": 7096,
+   "sha1": "30bbcc0c3e893dba2e4288f600294cc5ba1fc11a"
+  },
+  {
+   "name": "MIDISND2.DAT",
+   "size": 18958,
+   "sha1": "8320c09113c4e3b31f00959402f79f31738b09e3"
+  },
+  {
+   "name": "DIGISND1.DAT",
+   "size": 50101,
+   "sha1": "27dc74b67e3ef9e261762b9d36dc3e01f9c318f5"
+  },
+  {
+   "name": "DIGISND2.DAT",
+   "size": 32426,
+   "sha1": "cb5b90c548233f7d48f85769aa8f96d55a2ce087"
+  },
+  {
+   "name": "DIGISND3.DAT",
+   "size": 31008,
+   "sha1": "41cb8eaf953e1d54bd9a57727fb3e9cd6b029492"
+  },
+  {
+   "name": "IBM_SND1.DAT",
+   "size": 3684,
+   "sha1": "92f68afe878fa233d44bb0338de374c2c37264b9"
+  },
+  {
+   "name": "IBM_SND2.DAT",
+   "size": 3784,
+   "sha1": "cf74cae4a55521a41e618c1a21a0c6ad92b0412e"
+  }
+ ]
+}
