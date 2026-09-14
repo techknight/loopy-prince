@@ -41,7 +41,8 @@ TABLES = {
     'level_type':       (0x256, 16, 'u8', 'level -> 0 dungeon, 1 palace ([10B0]+0x256)', '1000:0E70, 1000:A736'),
     # room_draw.md
     'col_x':            (0x25D8, 20, 'u16', 'column -> x in 8-pixel units', '1000:A487'),
-    'tile_table':       (0x26AE, 32 * 12, 'u8', '12 bytes per tile type: +0 front image (AB5A), +2 y offset, +3 image A, +4 flag, +5 y of A, +6 palace extra, +7 below-left piece (A626), +8 lower piece (AA3D), +9 foreground image, +10 fore x, +11 fore y (ADE1)', '1000:A736 .. 1000:ADE1'),
+    'tile_table':       (0x26AE, 31 * 12, 'u8', '12 bytes per tile type 0..30: +0 front image (AB5A), +2 y offset, +3 image A, +4 flag, +5 y of A, +6 palace extra, +7 below-left piece (A626), +8 lower piece (AA3D), +9 foreground image, +10 fore x, +11 fore y (ADE1)', '1000:A736 .. 1000:ADE1'),
+    'loose_top':        (0x2822, 12, 'u8', 'loose floor state -> top image (AB5A)', '1000:AB5A, 1000:B0C2'),
     'loose_back':       (0x282E, 12, 'u8', 'loose floor state -> image (A981)', '1000:A981, 1000:B0C2'),
     'loose_front':      (0x283A, 12, 'u8', 'loose floor state -> image (AB04)', '1000:AB04'),
     'tbl_2846':         (0x2846, 12, 'u8', '(to read)', ''),

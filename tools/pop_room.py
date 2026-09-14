@@ -133,7 +133,7 @@ class RoomDrawer:
         self.files = files
         self.t = Tables(files)
         self.level_no = level_no
-        self.level = Level(Dat(files, 'LEVELS.DAT').resource(2000 + level_no))
+        self.level = Level(Dat(files, 'LEVELS.DAT').resource(2000 + level_no)).fixup(level_no)
         ltype = self.t.get('level_type')[level_no]
         self.palace = ltype != 0
         room_dat = Dat(files, 'VPALACE.DAT' if self.palace else 'VDUNGEON.DAT')
@@ -153,7 +153,7 @@ class RoomDrawer:
             if flags[k * 16 + level_no]:
                 self.slots[6].patch(room_dat, first[k], last[k])
         self.tile_table = self.t.get('tile_table')
-        self.tables = {n: self.t.get(n) for n in ('loose_back', 'loose_front', 'chomper_index',
+        self.tables = {n: self.t.get(n) for n in ('loose_top', 'loose_back', 'loose_front', 'chomper_index',
                        'chomper_top', 'chomper_back', 'chomper_y', 'chomper_fore', 'spikes_back',
                        'spikes_left', 'spikes_fore', 'gate_frames', 'gate_tops', 'tbl_28a0',
                        'tbl_28a4', 'empty_right', 'empty_right_y', 'floor_right_var', 'wall_lower',
@@ -376,8 +376,17 @@ class RoomDrawer:
     def ab5a(self):
         c = self.ctx
         t = c['type']
-        img = self.tt(t, 0)
-        self.hook(0x10, self.tts(t, 2) + c['y'], 0, c['xh'], img, 6)
+        y = c['y']
+        if c['ltype'] == 0x1A and t == 0xC:
+            img = 6
+            y += 3
+        elif t == 0xB:
+            img = self.tables['loose_top'][self.b0c2(c['mod'])]
+        elif t == 0xF and c['ltype'] == 0 and not self.palace:
+            img = 0x94
+        else:
+            img = self.tt(t, 0)
+        self.hook(0x10, self.tts(t, 2) + y, 0, c['xh'], img, 6)
 
     def abf7(self):
         c = self.ctx

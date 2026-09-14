@@ -86,6 +86,48 @@ class Level:
             self.guards[r] = {n: body[0x846 + k * 24 + (r - 1)] for k, n in enumerate(names)}
         self.tail = body[0x8EE:]
 
+    def fixup(self, level_no):
+        """level_fixup_all 1000:BA03 / level_fixup_tile 1000:BA5A, as run
+        after loading: the modifiers the game keeps in memory.
+
+        For every room 1..count and tile 0..29, by type (tile & 0x1F):
+          4  (gate)      modifier 1 -> 0xBC, else 0
+          10 (potion)    modifier <<= 5 (the kind moves to the top bits;
+                         level 15's quiz potion is not reproduced)
+          11             modifier = 0
+          0x14 (wall)    modifier <<= 7, then bit 1 if the left neighbour
+                         is a wall (the left room's tile pos+9 at column 0;
+                         no room = wall) and bit 0 if the right neighbour is
+        """
+        for room in self.used_rooms():
+            tiles = self.tiles[room]
+            mods = self.mods[room]
+            left, right = self.links[room][0], self.links[room][1]
+            for pos in range(TILES):
+                t = tiles[pos] & 0x1F
+                if t == 4:
+                    mods[pos] = 0xBC if mods[pos] == 1 else 0
+                elif t == 10:
+                    mods[pos] = (mods[pos] << 5) & 0xFF
+                elif t == 11:
+                    mods[pos] = 0
+                elif t == 0x14:
+                    m = (mods[pos] << 7) & 0xFF
+                    if pos % 10 == 0:
+                        lw = (self.tiles[left][pos + 9] & 0x1F) == 0x14 if left else True
+                    else:
+                        lw = (tiles[pos - 1] & 0x1F) == 0x14
+                    if pos % 10 == 9:
+                        rw = (self.tiles[right][pos - 9] & 0x1F) == 0x14 if right else True
+                    else:
+                        rw = (tiles[pos + 1] & 0x1F) == 0x14
+                    if lw:
+                        m |= 2
+                    if rw:
+                        m |= 1
+                    mods[pos] = m
+        return self
+
     def used_rooms(self):
         # The count byte exceeds 24 on some levels (25); the tables hold
         # 24 rooms, and 1000:BA03's loop over the count then touches the
