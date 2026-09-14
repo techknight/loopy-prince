@@ -75,7 +75,7 @@ int16_t attract_countdown;
 int16_t keyboard_mode_2a6e = 1;
 int16_t start_level_arg;
 int16_t cheats;
-int16_t sound_flag_3188;
+int16_t sound_flag_3188 = 15;
 int16_t sound_pending;
 int16_t sound_flag_456e;
 int16_t flags_4f84, flags_454e;

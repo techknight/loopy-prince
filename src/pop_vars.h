@@ -97,7 +97,7 @@ extern int16_t attract_countdown;       // [4EA4]
 extern int16_t keyboard_mode_2a6e;      // [2A6E]: 1 unless a joystick was found at start (main 1000:0202), 0 after Ctrl-J; init 1
 extern int16_t start_level_arg;         // [44B2]
 extern int16_t cheats;                  // [12C]
-extern int16_t sound_flag_3188;         // [3188] (a byte): the sound volume, 0 off, 0xF on (1CC8:66D5)
+extern int16_t sound_flag_3188;         // [3188] (a byte): the sound volume, 0 off, 0xF on (1CC8:66D5; 1CC8:6560 sets it, init 15)
 extern int16_t sound_pending;           // [425E]: the sound to play this frame, -1 none (1000:1480)
 extern int16_t sound_flag_456e;         // [456E]
 extern int16_t flags_4f84, flags_454e;  // [4F84] [454E]

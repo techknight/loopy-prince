@@ -26,6 +26,7 @@ python3 tools/pop_levels.py --selftest
 python3 tools/pop_tables.py --selftest
 python3 tools/pop_seqtbl.py --selftest
 python3 tools/pop_room.py --selftest
+python3 tools/pop_sound.py --selftest
 python3 tools/extract_pop.py --check
 
 echo "== tree guard"

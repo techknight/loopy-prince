@@ -27,6 +27,7 @@
 #include "pop_draw.h"
 #include "pop_render.h"
 #include "pop_screen.h"
+#include "pop_audio.h"
 
 int pophost_load_blob(void);
 
@@ -157,10 +158,45 @@ static void load_playing(const char *path)
 	fclose(fh);
 }
 
-// The core's sound hooks (pop_char.h): the frame's tune state is the
-// recording's at the end of the frame before.
+// The core's sound hooks (pop_char.h). Two models of the sound state:
+// the recording's "playing" column (the default when a recording is
+// given), or, with POP_TRACE_DUR set, the resources' lengths
+// (pop_audio.h): a sound started at the end of frame f is heard from
+// then for its length; frame f + k's check comes at that frame's start,
+// the periods of the frames between having passed (5 or 6 ticks of
+// 1/60 s each), less the work time of frame f before the start
+// (POP_TRACE_WORK_MS, 10 by default).
+static int use_durations;
+static int work_ms = 10;
+static uint32_t clock_ticks;            // the frame's start, in 60 Hz ticks
+static uint32_t sound_end_ticks;        // when the current sound ends, in the same
+static int sound_on;
+
+void sound_stop_all(void)
+{
+	sound_on = 0;
+}
+
+void sound_start(int id)
+{
+	uint32_t ms;
+
+	if (id < 0 || id >= POP_SOUNDS || pop_sound_kind[id] == POP_SOUND_NONE) {
+		sound_on = 0;
+		return;
+	}
+	ms = pop_sound_ms[id];
+	if (pop_sound_kind[id] == POP_SOUND_DIGI && id >= 0x14 && id <= 0x16 && creak_rate > 0)
+		ms = (uint32_t) pop_sound_samples[id] * 1000u / (uint32_t) creak_rate;    // 1000:9852's rate
+	// started at this frame's end: this frame's start plus the work
+	sound_end_ticks = clock_ticks + (uint32_t) (((uint32_t) work_ms + ms) * 60u + 999u) / 1000u;
+	sound_on = 1;
+}
+
 int sound_playing(void)
 {
+	if (use_durations)
+		return sound_on && clock_ticks < sound_end_ticks;
 	if (nplaying < 0)
 		return 0;
 	return playing_at[trace_frame - 1 < nplaying ? trace_frame - 1 : nplaying - 1];
@@ -277,11 +313,18 @@ int Trace(int level, int frames, const char *keyfile, const char *seed, const ch
 	printf(" ");
 	hex16((const uint8_t *) &Guard);
 	printf(" %d\n", drawn_room);
+	if (getenv("POP_TRACE_DUR")) {
+		use_durations = 1;
+		if (getenv("POP_TRACE_WORK_MS"))
+			work_ms = atoi(getenv("POP_TRACE_WORK_MS"));
+	}
 	for (f = 1; f <= frames; ++f) {
 		int e;
 
 		trace_frame = f;
 		pop_render_debug = (f == frames && frame_out != NULL);
+		// 1000:5176: the frame's period, from the sword's state at its start
+		clock_ticks += Kid.sword == 2 ? 6u : 5u;
 		pop_level_frame();
 		e = pop_level_exit();
 		if (e == 1) {
