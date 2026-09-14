@@ -91,9 +91,9 @@ story and its attract demo (the ROM boots into it; `LEVEL=N` starts
 in a level instead), the ending with the hall of fame, the save game
 and the hall of fame in the cart's SRAM (C while paused saves, C at
 the title loads). M6: `PROFILE=1` reports the frame work on the debug
-serial; docs/hardware-checklist.md lists what a real console must
-still settle (the tick, the frame budget, the SRAM's battery, the
-sound maps by ear).
+serial. What a real console must still settle: the tick against a
+stopwatch, the frame budget, the SRAM's battery, the sound maps by
+ear.
 
 ## Layout
 
@@ -103,7 +103,6 @@ include/     Loopy hardware and BIOS headers
 platform/    the Casio Loopy backend; platform/lps/ the sound library
 src/         the game core, hardware-free; src/pop_gen/ is generated
 host/        the native harness (pophost)
-docs/        what only the console can settle (hardware-checklist.md)
 tools/       the identity gate, the unpacker, the extractors, the Ghidra harness
 assets/      the port's own hand-made data (instrument and effect maps)
 test/        golden hashes and replay inputs

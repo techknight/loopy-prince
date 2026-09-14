@@ -41,7 +41,7 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
   a playing frame averages 16-17 ms of its 83; the one frame that runs
   late is the entry into a room, drawn afresh in 90-120 ms, which the
   original also spends its time on. The console's own numbers are
-  still to be taken (docs/hardware-checklist.md).
+  still to be taken.
 
 ## Controls
 
