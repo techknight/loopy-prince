@@ -1,0 +1,33 @@
+// Prince of Persia for the Casio Loopy
+// Copyright (C) 2026 Derek Quenneville
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// The composed frame's shape, shared by the core, the Loopy backend and the
+// host harness: rendering conventions, not VDP properties.
+//
+// The original draws 320x200. The Loopy shows 256 columns, so the port
+// drops every fifth source column (x % 5 == 4) at extraction time -- the
+// user's decision of 2026-09-14, DIFFERENCES.md "Screen" -- and composes a
+// 256x200 frame that the backend centres in the 224-line field.
+//
+
+#ifndef POP_SCREEN_H_INCLUDED
+#define POP_SCREEN_H_INCLUDED
+
+#define POP_SRC_W 320
+#define POP_SRC_H 200
+
+#define POP_SCREEN_W 256
+#define POP_SCREEN_H 200
+
+// The 4:5 column map: source column x lands at POP_DROP5_X(x) when it is
+// kept, and the columns 4, 9, 14, ... are the dropped ones.
+#define POP_DROP5_X(x) ((x) - (x) / 5)
+#define POP_DROP5_DROPPED(x) ((x) % 5 == 4)
+
+// Palette slots in the 8bpp frame. Index 0 is not a colour on the Loopy's
+// bitmap layer (a zero pixel shows the backdrop), so the level palette's
+// colour 0 is mirrored into BACKDROP_A by the backend.
+#define POP_SLOT_LEVEL 0       // 0..15: the level's 16-colour VGA palette
+
+#endif

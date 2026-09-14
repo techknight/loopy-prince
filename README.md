@@ -1,0 +1,94 @@
+# Prince of Persia for the Casio Loopy
+
+A port of Broderbund's Prince of Persia (MS-DOS, v1.3, 1992) to the Casio
+Loopy.
+
+**This repository contains no part of the game.** The build extracts the
+art, levels, tables and sound from your own copy of the MS-DOS release,
+identified by SHA-1; nothing from it is committed here, and the ROM the
+build writes is yours alone. The files it needs:
+
+| File | Bytes | SHA-1 |
+|---|---|---|
+| PRINCE.EXE (uncracked v1.3) | 125115 | `205252335e188b1a56c3fb170da8c124955a9af4` |
+| PRINCE.DAT | 25600 | `57fede2fbf1bb4a211066393353b6a2e0060b9bd` |
+| KID.DAT | 37149 | `c7e841443c247bf65ff94c13a4b01fdaca767dca` |
+| GUARD.DAT | 6950 | `900c3b2eb4d84dc45e6fd086ae15b93347694103` |
+| FAT.DAT | 6521 | `cabacc01e292a54bae75a7c3514b10231a575454` |
+| SKEL.DAT | 3868 | `b02ddff312ed99ef529d3651fffd475e6f27c540` |
+| SHADOW.DAT | 4715 | `cbc976a65730ca2b8f14a7cf79ca14f413701053` |
+| VIZIER.DAT | 6111 | `f3bbe710982bbcdb51f43ab5c97d0e23efd0f633` |
+| PV.DAT | 25829 | `da20d2c8ed3da6e93cc882e7023bd502e0fc7bf9` |
+| VDUNGEON.DAT | 10933 | `9f71fa4d364175035fb07b4396aae21e2cfdf41b` |
+| VPALACE.DAT | 14212 | `09f261c0493c90d8fa16123c5215a881e138fa58` |
+| TITLE.DAT | 36799 | `8c6e587317b34f6a7e79798df38731b693138b42` |
+| LEVELS.DAT | 37031 | `2cd58bb1eece062ef98fd8411377b58f3c72c031` |
+| GUARD1.DAT, GUARD2.DAT | 117 | `1f3bd8b5…`, `32540281…` |
+| MIDISND1.DAT, MIDISND2.DAT | 7096, 18958 | `30bbcc0c…`, `8320c091…` |
+| DIGISND1.DAT, DIGISND2.DAT, DIGISND3.DAT | 50101, 32426, 31008 | `27dc74b6…`, `cb5b90c5…`, `41cb8eaf…` |
+| IBM_SND1.DAT, IBM_SND2.DAT | 3684, 3784 | `92f68afe…`, `cf74cae4…` |
+
+The full list with every hash is `tools/pop_manifest.json`. The 1990
+release is a different program and is refused. A cracked PRINCE.EXE from
+the same release is accepted with a warning (the port does not run the
+copy-protection level it patches).
+
+## The rules of the port
+
+Everything the port does, it does because the original's program does it:
+the game's machine code is read (Ghidra, on the unpacked executable) and
+its data files decoded as that code decodes them. Emulator observation
+verifies what the reading found; it is never the source. Every routine the
+port reproduces is cited by address in the code that reproduces it. What
+the Loopy cannot do the original's way is listed in `DIFFERENCES.md`.
+
+## Getting started
+
+What you need: Linux, WSL2 on Windows, or macOS; GNU make 4.3+; Python 3.11+;
+the game's files.
+
+1. Install the compiler: `scripts/setup-toolchain.sh` (the Wonderful
+   Toolchain's `gcc-sh-elf`, into `~/wonderful`).
+2. Put the game where the build can find it: a directory or a zip holding
+   the files above, at `../resources` beside this repository, or anywhere
+   `POP_DOS_DIR` points. `python3 tools/pop_files.py --info` says whether
+   it was recognised.
+3. Build: `scripts/build.sh`. It writes `LoopyPrince.bin` (for LoopyMSE and
+   the Floopy Drive) and `LoopyPrince-byteswapped.bin`.
+4. Run it: `scripts/run-emu.sh LoopyPrince.bin` with LoopyMSE and the BIOS
+   in `../emu` (or `LOOPYMSE_PATH`).
+
+## Checks, and hooks for contributors
+
+`scripts/check.sh` runs the host build's selftests under the sanitisers,
+verifies the game files and the extraction, and scans the tree for
+anything derived from the game. `scripts/setup-hooks.sh` installs the
+pre-commit hook that refuses such files.
+
+## Status
+
+M0 done: the build, the identity gate, the EXEPACK unpacker (verified
+against the running game's memory), the Ghidra harness and the BizHawk
+probes are in place; the ROM is a hardware bring-up screen. M1 has begun:
+the DAT archive format is read from the executable and
+`tools/pop_dat.py` verifies every resource of every archive. The game
+follows milestone by milestone (M1 data, M2 the kid, M3 the world, M4
+sound, M5 the whole game).
+
+## Layout
+
+```
+boot/        SH-1 startup and vector table (Kasami's template)
+include/     Loopy hardware and BIOS headers
+platform/    the Casio Loopy backend; platform/lps/ the sound library
+src/         the game core, hardware-free; src/pop_gen/ is generated
+host/        the native harness (pophost)
+tools/       the identity gate, the unpacker, the extractors, the Ghidra harness
+assets/      the port's own hand-made data (instrument and effect maps)
+test/        golden hashes and replay inputs
+scripts/     build, run, capture, check
+```
+
+## Licence
+
+GPL-2.0-or-later; `NOTICE.md` lists what came from where.
