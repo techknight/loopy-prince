@@ -988,6 +988,8 @@ void pop_room_draw(int room)
 	pop_list_clear();
 	pop_peel_drop();
 	pop_canvas_clear(POP_PLAY_H);
+	if (blind_4eb2 != 0)
+		return;                                 // 1000:4FF3: only the clear
 	if (pop_level.palace)
 		wall_init(room);
 	scan(room, 1);

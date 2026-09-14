@@ -2256,7 +2256,122 @@ void hotkeys_05a1(int key)
 	}
 }
 
-// 1000:07A5: the other keys.
+// 1000:0984: the cheat keys above 'T'.
+static void cheats_0984(int key)
+{
+	int args[3];
+
+	switch (key) {
+	case 0x57:                                  // W (1000:08CC -> 17BB): the level door opens
+		leveldoor_open = 1;
+		flags_4f84 = 2;
+		flags_454e = 3;
+		sound_stop_all();
+		sound_request(0x27);
+		break;
+	case 0x63:                                  // c (1000:0809): the rooms right, above, below
+		args[0] = room_R;
+		args[1] = room_A;
+		args[2] = room_B;
+		pop_text_message_fmt((const char *) pop_cheat_msgs, args, 3);
+		text_frames = 0x18;
+		text_frames2 = 0x18;
+		break;
+	case 0x68:                                  // h (1000:08D3): the room to the left
+		hud_hitpoints_draw(10, 0);
+		next_room_request = (int8_t) room_L;
+		break;
+	case 0x6A:                                  // j (1000:08E7): to the right
+		hud_hitpoints_draw(10, 0);
+		next_room_request = (int8_t) room_R;
+		break;
+	case 0x6B:                                  // k (1000:08B5): the guard dies
+		guard_hp_delta = (int16_t) -guard_hp;
+		Guard.alive = 0;
+		break;
+	case 0x6E:                                  // n (1000:0907): below
+		hud_hitpoints_draw(10, 0);
+		next_room_request = (int8_t) room_B;
+		break;
+	case 0x72:                                  // r (1000:0898): the dead kid rises
+		if (Kid.alive > 0) {
+			frozen_frames = 0x14;
+			Kid.alive = -1;
+			text_show_c781(1);
+		}
+		break;
+	case 0x75:                                  // u (1000:08F7): above
+		hud_hitpoints_draw(10, 0);
+		next_room_request = (int8_t) room_A;
+		break;
+	default:
+		break;
+	}
+}
+
+// 1000:07CA: the cheat keys ("improved" on the command line, [12C]),
+// reached after every key on the levels but 15. The port carries them
+// for the host's scripted walks; the pad has no keys for them
+// (DIFFERENCES.md).
+static void cheats_07ca(int key)
+{
+	int args[4];
+
+	switch (key) {
+	case 0x54:                                  // T: a hit point more
+		sound_request(0x1E);
+		flags_4f84 = 4;
+		flags_454e = 4;
+		kid_hp_max_up();
+		break;
+	case 0x2B:                                  // + (1000:0892): a minute more
+		++remaining_minutes;
+		text_frames = 0;
+		text_frames2 = 0;
+		hp_msg_pending = 1;
+		break;
+	case 0x2D:                                  // - (1000:0877): a minute less
+		if (remaining_minutes > 1)
+			--remaining_minutes;
+		text_frames = 0;
+		text_frames2 = 0;
+		hp_msg_pending = 1;
+		break;
+	case 0x42:                                  // B (1000:0917): the room drawn or not
+		blind_4eb2 = (int16_t) (blind_4eb2 == 0);
+		if (blind_4eb2 == 0)
+			redraw_all_4ed2 = 1;
+		break;
+	case 0x43:                                  // C: the diagonal rooms
+		args[0] = room_AL;
+		args[1] = room_AR;
+		args[2] = room_BL;
+		args[3] = room_BR;
+		pop_text_message_fmt((const char *) pop_cheat_msgs + 12, args, 4);
+		text_frames = 0x18;
+		text_frames2 = 0x18;
+		break;
+	case 0x49:                                  // I (1000:08C5 -> 17AC): the page flip toggled, a redraw
+		flags_5082 = (int16_t) ~flags_5082;
+		need_redraw_4e06 = 1;
+		break;
+	case 0x53:                                  // S (1000:0940): a hit point back
+		if (kid_hp != kid_hp_max) {
+			sound_request(0x21);
+			kid_hp_delta = 1;
+			flags_4f84 = 4;
+			flags_454e = 2;
+		}
+		break;
+	default:
+		if (key > 0x54)
+			cheats_0984(key);
+		break;
+	}
+}
+
+// 1000:07A5: the other keys; then the cheat keys (1000:0679's tail,
+// reached from every branch).
 void hotkeys_07a5(int key)
 {
 	if (key == 0x13) {                          // Ctrl-S: sound on / off
@@ -2277,4 +2392,6 @@ void hotkeys_07a5(int key)
 		}
 		sound_stop_all();
 	}
+	if (cheats != 0 && current_level != 0xF)
+		cheats_07ca(key);
 }

@@ -1,2 +1,2 @@
 # SHA-1 over the extracted data tables (tools/pop_tables.py)
-tables 850955a22ec3bd4b15f8b5a1aa0878170d4080da (77 tables)
+tables 4cd4e22b3427ffefe05d6c8eae4a0bd09acba8e9 (78 tables)

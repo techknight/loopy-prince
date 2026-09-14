@@ -23,5 +23,8 @@ void pop_text_band_clear(void);
 // 1000:C758: the band cleared, the message at DS:msg (pop_messages, with
 // its %d as n) printed centred at the band's bottom (1CC8:3DE7(s, 1, 0)).
 void pop_text_message(int msg, int n);
+// The same for a format string with up to four %d (the sprintf of
+// 1000:0809 / 07CA's cheat messages).
+void pop_text_message_fmt(const char *fmt, const int *args, int nargs);
 
 #endif

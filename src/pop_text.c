@@ -163,20 +163,17 @@ void pop_text_band_clear(void)
 	pop_fill_rect(0, BAND_X0, BAND_Y0, BAND_X1 - BAND_X0, BAND_Y1 - BAND_Y0);
 }
 
-// The message at DS:msg from the extracted strings, its %d filled in
-// (the original sprintf's into a local first, 1000:C6BC / C5BC).
-void pop_text_message(int msg, int n)
+// A format's %d's filled in (the original sprintf's into a local first,
+// 1000:C6BC / C5BC / 0809 / 07CA), then 1000:C758.
+void pop_text_message_fmt(const char *fmt, const int *args, int nargs)
 {
 	char buf[64];
-	const char *fmt;
-	int i = 0;
+	int i = 0, a = 0;
 
-	if (msg < POP_MESSAGES_BASE || msg >= POP_MESSAGES_BASE + (int) sizeof pop_messages)
-		return;
-	fmt = (const char *) pop_messages + (msg - POP_MESSAGES_BASE);
 	while (*fmt && i < (int) sizeof buf - 12) {
 		if (fmt[0] == '%' && fmt[1] == 'd') {
 			char digits[12];
+			int n = a < nargs ? args[a++] : 0;
 			int k = 0, v = n < 0 ? -n : n;
 
 			if (n < 0)
@@ -195,4 +192,11 @@ void pop_text_message(int msg, int n)
 	buf[i] = 0;
 	pop_text_band_clear();
 	pop_text_draw(buf, BAND_X0, BAND_Y0, BAND_X1, BAND_Y1, 1, 0);
+}
+
+void pop_text_message(int msg, int n)
+{
+	if (msg < POP_MESSAGES_BASE || msg >= POP_MESSAGES_BASE + (int) sizeof pop_messages)
+		return;
+	pop_text_message_fmt((const char *) pop_messages + (msg - POP_MESSAGES_BASE), &n, 1);
 }

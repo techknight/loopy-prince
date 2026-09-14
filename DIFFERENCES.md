@@ -52,7 +52,10 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
   to the title, Ctrl-G save, Ctrl-L load, Ctrl-J/K (joystick or
   keyboard) -- live in the pause overlay (M5); the joystick path is not
   carried, the pad is a keyboard.
-- The cheat mode (`prince improved`) and its keys are not carried.
+- The cheat mode (`prince improved`, `[12C]`) and its keys are carried
+  in the core (the host's scripted walks use them to reach rooms and
+  states: input.md), but the pad has no keys for them, so on the console
+  the game runs without them.
 
 ## Sound
 

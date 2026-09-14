@@ -681,7 +681,10 @@ void pop_render_frame(void)
 	pop_room_objects_hook = queue_tile_objects;
 	pop_room_scan_marked(drawn_room);
 	pop_room_objects_hook = 0;
-	// 1000:BCB7: the peels back, then the lists
+	// 1000:BCB7: (blind: the play area cleared first) the peels back,
+	// then the lists
+	if (blind_4eb2 != 0)
+		pop_canvas_clear(POP_PLAY_H);
 	pop_peel_restore();
 	pop_list_flush(POP_LIST_BACK);
 	pop_list_flush(POP_LIST_SPRITE);
@@ -699,6 +702,10 @@ void pop_render_room(void)
 {
 	room_changed_4f86 = 0;                      // 1000:4FF3
 	pop_room_draw(drawn_room);
+	if (blind_4eb2 != 0) {
+		room_change_delay_5d9a = 2;             // 1000:5163: nothing else
+		return;
+	}
 	pop_render_frame();
 	// the room's guard colours (guard_init_room 1000:3C12 picks the
 	// level record's per-room palette number): PRINCE.DAT resource 10's

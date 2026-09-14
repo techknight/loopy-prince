@@ -51,6 +51,7 @@ extern int16_t hp_msg_pending;          // [451A]
 extern int16_t text_frames;             // [4E56]
 extern int16_t text_frames2;            // [617A]
 extern int16_t need_redraw_4e06;        // [4E06]
+extern int16_t blind_4eb2;              // [4EB2]: the room not drawn (the cheat key B, 1000:0917)
 extern int16_t flags_5082;              // [5082]
 
 // ---- hit points ----

@@ -35,6 +35,7 @@ int pophost_load_blob(void);
 static struct {
 	int frame;
 	int8_t x, y, shift;
+	int code;               // the ASCII the game's key read returns (1CC8:0E31), 0 for none
 } keys[MAX_KEYS];
 static int nkeys;
 
@@ -59,6 +60,22 @@ static void key_controls(const char *name, int8_t *x, int8_t *y, int8_t *shift)
 		*shift = (int8_t) (*shift - 2);
 }
 
+// A letter or a sign held for a reset is one key press (the BIOS
+// buffer's typematic delay outlasts a game frame): its ASCII, upper
+// case with a Shift, as the hotkeys (input.md) and the cheat keys see it.
+static int key_code(const char *name, int shifted)
+{
+	if (strlen(name) == 1 && name[0] >= 'A' && name[0] <= 'Z')
+		return shifted ? name[0] : name[0] + ('a' - 'A');
+	if (strcmp(name, "Plus") == 0 || strcmp(name, "Equals") == 0)
+		return '+';
+	if (strcmp(name, "Minus") == 0)
+		return '-';
+	if (strcmp(name, "Space") == 0)
+		return ' ';
+	return 0;
+}
+
 static int load_keys(const char *path)
 {
 	FILE *fh = fopen(path, "r");
@@ -75,13 +92,18 @@ static int load_keys(const char *path)
 		if (sscanf(line, "%d %199s", &k, names) == 2) {
 			char *tok;
 			int8_t x = 0, y = 0, shift = 0;
+			int code = 0, shifted = strstr(names, "Shift") != NULL;
 
-			for (tok = strtok(names, ","); tok; tok = strtok(NULL, ","))
+			for (tok = strtok(names, ","); tok; tok = strtok(NULL, ",")) {
 				key_controls(tok, &x, &y, &shift);
+				if (key_code(tok, shifted))
+					code = key_code(tok, shifted);
+			}
 			keys[nkeys].frame = k;
 			keys[nkeys].x = x;
 			keys[nkeys].y = y;
 			keys[nkeys].shift = shift;
+			keys[nkeys].code = code;
 			++nkeys;
 		}
 	}
@@ -152,6 +174,8 @@ void input_read(void)
 {
 	int i;
 
+	int code = 0;
+
 	next_room_request = 0;
 	control_shift = 0;
 	control_y = 0;
@@ -161,9 +185,10 @@ void input_read(void)
 			control_x = keys[i].x;
 			control_y = keys[i].y;
 			control_shift = keys[i].shift;
+			code = keys[i].code;
 		}
 	}
-	hotkeys_05a1(0);
+	hotkeys_05a1(code);
 }
 
 static void hex16(const uint8_t *p)

@@ -38,6 +38,7 @@ int16_t hp_msg_pending;
 int16_t text_frames;
 int16_t text_frames2;
 int16_t need_redraw_4e06;
+int16_t blind_4eb2;
 int16_t flags_5082;
 int16_t kid_hp;
 int16_t kid_hp_max;
