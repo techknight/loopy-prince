@@ -8,6 +8,7 @@
 //
 
 #include "lp_sfx.h"
+#include "lp_clock.h"
 #include "lps.h"
 
 #if __has_include("pop_audio.h")

@@ -193,11 +193,10 @@ static int Rooms(int level, const char *out)
 // The core's sound hooks (pop_char.h): on the host nothing plays.
 int sound_loaded(int id)  { (void) id; return 1; }
 uint32_t rng_clock_seed(void) { return 0; }        // the host runs deterministic replays
-int sound_playing(void)   { return 0; }
 void sound_stop_all(void) { }
 void sound_start(int id)  { (void) id; }
 
-int Trace(int level, int frames, const char *keyfile, const char *seed);
+int Trace(int level, int frames, const char *keyfile, const char *seed, const char *playing);
 
 int main(int argc, char **argv)
 {
@@ -207,7 +206,7 @@ int main(int argc, char **argv)
 	if (argc >= 4 && strcmp(argv[1], "rooms") == 0)
 		return Rooms(atoi(argv[2]), argv[3]);
 	if (argc >= 4 && strcmp(argv[1], "trace") == 0)
-		return Trace(atoi(argv[2]), atoi(argv[3]), argc >= 5 ? argv[4] : NULL, argc >= 6 ? argv[5] : NULL);
+		return Trace(atoi(argv[2]), atoi(argv[3]), argc >= 5 ? argv[4] : NULL, argc >= 6 ? argv[5] : NULL, argc >= 7 ? argv[6] : NULL);
 #endif
 	fprintf(stderr, "usage: pophost selftest | rooms LEVEL OUT.bin | trace LEVEL FRAMES [KEYS.txt] [SEEDHEX]\n");
 	return 2;

@@ -2,14 +2,14 @@
 // Copyright (C) 2026 Derek Quenneville
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// pophost trace LEVEL FRAMES [KEYS.txt] [SEED]: run the level's frames
+// pophost trace LEVEL FRAMES [KEYS.txt] [SEED] [ORIGINAL.frames]: run the level's frames
 // on the host and print one row per game frame in the format of
 // notes/bizhawk/trace_align.py, so the two diff directly:
 //
 //   frame,kid,guard,room,ctrl,trobs,mobs,kidhp,guardhp,seed,range,next_room,fight
 //
 // KEYS.txt is trace.lua's "k KEY[,KEY]" list: the keys held from reset
-// k to reset k+1, which game frame k+1 reads. SEED is the hex random
+// k to reset k+1, which game frame k reads (trace_align.py's numbering). SEED is the hex random
 // seed the first frame starts with (the "start" line of the aligned
 // trace); the original seeds from the clock, so the host takes it from
 // the recording.
@@ -85,8 +85,63 @@ static int load_keys(const char *path)
 
 static int trace_frame;
 
+// The original's sound state per frame (the "playing" column of the
+// aligned recording): the host has no sound, so a replay follows the
+// recording's timing of the tunes the game waits on.
+static uint8_t playing_at[MAX_KEYS];
+static int nplaying = -1;
+
+static void load_playing(const char *path)
+{
+	FILE *fh = fopen(path, "r");
+	char line[512];
+
+	if (!fh) {
+		perror(path);
+		return;
+	}
+	nplaying = 0;
+	while (fgets(line, sizeof line, fh)) {
+		int f, v;
+		char *p;
+		int n = 0;
+
+		if (strncmp(line, "start", 5) == 0) {
+			// start SEED KID GUARD ROOM PLAYING
+			p = line;
+			for (n = 0; n < 5 && p; ++n)
+				p = strchr(p + 1, ' ');
+			playing_at[0] = (uint8_t) (p ? atoi(p + 1) : 0);
+			continue;
+		}
+		if (sscanf(line, "%d,", &f) != 1)
+			continue;
+		p = line;
+		for (n = 0; n < 13 && p; ++n)
+			p = strchr(p + 1, ',');
+		v = p ? atoi(p + 1) : 0;
+		if (f > 0 && f < MAX_KEYS) {
+			playing_at[f] = (uint8_t) v;
+			if (f >= nplaying)
+				nplaying = f + 1;
+		}
+	}
+	fclose(fh);
+}
+
+// The core's sound hooks (pop_char.h): the frame's tune state is the
+// recording's at the end of the frame before.
+int sound_playing(void)
+{
+	if (nplaying < 0)
+		return 0;
+	return playing_at[trace_frame - 1 < nplaying ? trace_frame - 1 : nplaying - 1];
+}
+
 // The core's input hook (1000:1650 through 1000:16C3): the controls
-// game frame `trace_frame` reads are the keys held during reset trace_frame-1.
+// game frame `trace_frame` reads are the keys held during reset
+// trace_frame of the recording (trace_align.py: game frame n starts at
+// reset n + 1, and the keys of reset r are held until then).
 void input_read(void)
 {
 	int i;
@@ -96,7 +151,7 @@ void input_read(void)
 	control_y = 0;
 	control_x = 0;
 	for (i = 0; i < nkeys; ++i) {
-		if (keys[i].frame == trace_frame - 1) {
+		if (keys[i].frame == trace_frame) {
 			control_x = keys[i].x;
 			control_y = keys[i].y;
 			control_shift = keys[i].shift;
@@ -123,9 +178,12 @@ static void row(int frame)
 	       trob_count, mob_count, kid_hp, guard_hp, rng_seed, guard_range, next_room_request, need_fight);
 }
 
-int Trace(int level, int frames, const char *keyfile, const char *seed)
+int Trace(int level, int frames, const char *keyfile, const char *seed, const char *playing)
 {
 	int f;
+
+	if (playing)
+		load_playing(playing);
 
 	if (keyfile && !load_keys(keyfile))
 		return 1;
