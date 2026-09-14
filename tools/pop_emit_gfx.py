@@ -139,6 +139,8 @@ def build(files, names=None):
         if names and name not in names:
             continue
         e.add_set(name, Dat(files, arch), base, patch)
+    prince = Dat(files, 'PRINCE.DAT')
+    e.extra = {rid: prince.resource(rid) for rid in (10, 20)}
     return e
 
 
@@ -170,6 +172,17 @@ def emit(e, gen_dir, stamp):
         c.append(f'const pop_set_t pop_set_{name} = {{ {count}, {len(patches)}, pop_set_{name}_img, '
                  f'{"pop_set_" + name + "_patch" if patches else "0"}, pop_set_{name}_pal }};')
         c.append('')
+    # PRINCE.DAT resources 10 and 20: 7 and 5 palettes of 16 VGA colours
+    # (load_level 1000:0E70 sends resource 20's to banks 5 and 6 on the
+    # levels DS:03B2 names; resource 10 is the guard colours, R9).
+    for rid, pname, count in ((10, 'pal10', 7), (20, 'pal20', 5)):
+        body = e.extra[rid]
+        h.append(f'extern const uint16_t pop_{pname}[{count}][16];')
+        c.append(f'const uint16_t pop_{pname}[{count}][16] = {{')
+        for k in range(count):
+            vals = [rgb555(tuple(body[k * 48 + 3 * i:k * 48 + 3 * i + 3])) for i in range(16)]
+            c.append('  { ' + ', '.join(f'0x{v:04x}' for v in vals) + ' },')
+        c.append('};')
     h.append('#endif')
     with open(os.path.join(gen_dir, 'pop_gfx.h'), 'w', encoding='utf-8', newline='\n') as fh:
         fh.write('\n'.join(h) + '\n')

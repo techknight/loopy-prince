@@ -115,8 +115,16 @@ void pop_level_slots(void)
 	}
 	pop_dac[12] = (uint16_t) (((0x38 >> 1) << 10) | ((0 >> 1) << 5) | (0x0C >> 1));
 	pop_dac[6] = (uint16_t) (((0x30 >> 1) << 10) | ((0x26 >> 1) << 5) | (0x14 >> 1));
-	// TODO(R2): the resource-20 palettes for the levels with their own
-	// scheme, once the extractor carries them.
+	// load_level 1000:0E70: on the levels DS:03B2 names (k != 0), bank 5
+	// takes palette k-1 of PRINCE.DAT resource 20 and bank 6 palette
+	// type+k-1.
+	k = pop_guard_palette_by_level[L->number];
+	if (k) {
+		for (i = 0; i < 16; ++i) {
+			pop_dac[16 * 5 + i] = pop_pal20[k - 1][i];
+			pop_dac[16 * 6 + i] = pop_pal20[(L->palace ? 1 : 0) + k - 1][i];
+		}
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -411,17 +419,65 @@ static void b05a(int a, int piece)
 	hook(0x10, c.y2 - pop_wall_rows_y2[piece], xlo, xh, img, 7);
 }
 
-// draw_wall_pattern 1000:C7A3 (dungeon branch; the palace pattern is not
-// read yet).
+// The palace wall shades (1000:18FE, run on every room change in the
+// palace by 1000:0AA3): seeded with the room number, three rows of four
+// groups of eleven DAC indices, 0x66 + rand(3) for the even groups and
+// 0x61 + rand(3) for the odd, never repeating the previous entry.
+static uint8_t wall[3][4][11];
+
+static void wall_init(int room)
+{
+	int row, g, i;
+
+	rseed = (uint32_t) room;
+	prandom(1);
+	for (row = 0; row < 3; ++row) {
+		for (g = 0; g < 4; ++g) {
+			int base = (g % 2 == 0) ? 0x66 : 0x61;
+			int last = -1;
+
+			for (i = 0; i < 11; ++i) {
+				int v;
+
+				do {
+					v = base + prandom(3);
+				} while (v == last);
+				wall[row][g][i] = (uint8_t) v;
+				last = v;
+			}
+		}
+	}
+}
+
+// draw_wall_pattern 1000:C7A3: the palace pattern is rectangles of the
+// shades with slot-7 pieces painted over them in colour 6 (mode 0x46);
+// the dungeon pattern is slot-7 pieces picked by the seeded rand.
 static void c7a3(int fore, int full)
 {
 	int saved = hook_list;
+	int list = fore ? POP_LIST_FORE : POP_LIST_BACK;
 	int i6, i7, i8, i9, m;
 
-	hook_list = fore ? POP_LIST_FORE : POP_LIST_BACK;
+	hook_list = list;
 	rseed = (uint32_t) (pop_level_row_base[c.row] + c.room + c.col);
 	prandom(1);
 	if (pop_level.palace) {
+		const uint8_t (*w)[11] = wall[c.row];
+		int col = c.col;
+
+		if (full) {
+			pop_list_add_rect(list, w[0][col], 4, 0x14, c.y - 0x28, c.xh);
+			pop_list_add_rect(list, w[1][col], 2, 0x15, c.y - 0x13, c.xh);
+			pop_list_add_rect(list, w[1][col + 1], 2, 0x15, c.y - 0x13, c.xh + 2);
+			pop_list_add_rect(list, w[2][col], 1, 0x13, c.y, c.xh);
+			pop_list_add_rect(list, w[2][col + 1], 3, 0x13, c.y, c.xh + 1);
+			hook(0x46, c.y - 0x35, 0, c.xh + 3, prandom(2) + 3, 7);
+			hook(0x46, c.y - 0x22, 0, c.xh, prandom(2) + 6, 7);
+			hook(0x46, c.y - 0xD, 0, c.xh, prandom(2) + 9, 7);
+			hook(0x46, c.y, 0, c.xh, prandom(2) + 0xC, 7);
+		}
+		pop_list_add_rect(list, w[3][col], 4, 3, c.y2, c.xh);
+		hook(0x46, c.y2, 0, c.xh, prandom(2) + 0xF, 7);
 		hook_list = saved;
 		return;
 	}
@@ -669,6 +725,8 @@ void pop_room_draw(int room)
 	pop_list_clear();
 	hook_list = POP_LIST_BACK;
 	memset(pop_canvas, 0, sizeof pop_canvas);
+	if (L->palace)
+		wall_init(room);
 
 	// room_neighbours 1000:A101: the diagonal below-left.
 	diag_dl = down ? L->links[down][0] : (left ? L->links[left][3] : 0);

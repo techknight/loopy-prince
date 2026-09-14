@@ -495,6 +495,31 @@ class RoomDrawer:
             yy += 4
         self.add('back', 0, y - 0x40, 0, c['xh'] + 1, 0x22, 6)
 
+    # The palace wall shades (1000:18FE, run on every room change in the
+    # palace, 1000:0AA3): seeded with the room number, three rows of four
+    # groups of eleven DAC indices 0x66+rand(3) (even groups) or
+    # 0x61+rand(3) (odd), never repeating the previous entry.
+    def wall_init(self, room):
+        self.rand.seed = room & 0xFFFFFFFF
+        self.rand(1)
+        self.wall = [[[0] * 11 for _ in range(4)] for _ in range(3)]
+        for row in range(3):
+            for g in range(4):
+                base = 0x66 if g % 2 == 0 else 0x61
+                last = -1
+                for i in range(11):
+                    while True:
+                        v = base + self.rand(3)
+                        if v != last:
+                            break
+                    self.wall[row][g][i] = v
+                    last = v
+
+    def rect(self, colour, w, h, ybottom, xh, fore):
+        """list_add_rect 1000:B320 -> list_draw_rect 1000:B7FC -> the VGA
+        fill: x0 = xh*8, x1 = x0 + 8*w, y1 = ybottom + 1, y0 = y1 - h."""
+        self.lists['fore' if fore else 'back'].append(('rect', colour, xh * 8, ybottom + 1 - h, xh * 8 + 8 * w, ybottom + 1))
+
     # walls (1000:C7A3)
     def c7a3(self, fore, full):
         c = self.ctx
@@ -504,8 +529,20 @@ class RoomDrawer:
         r = self.rand
         r(1)                                    # the first draw is discarded
         if self.palace:
-            # The palace pattern (rectangles from working arrays and the
-            # slot-7 pieces) is not read yet: room_draw.md "Open".
+            w = self.wall[c['row']]
+            col = c['col']
+            if full:
+                self.rect(w[0][col], 4, 0x14, c['y'] - 0x28, c['xh'], fore)
+                self.rect(w[1][col], 2, 0x15, c['y'] - 0x13, c['xh'], fore)
+                self.rect(w[1][col + 1], 2, 0x15, c['y'] - 0x13, c['xh'] + 2, fore)
+                self.rect(w[2][col], 1, 0x13, c['y'], c['xh'], fore)
+                self.rect(w[2][col + 1], 3, 0x13, c['y'], c['xh'] + 1, fore)
+                self.hook(0x46, c['y'] - 0x35, 0, c['xh'] + 3, r(2) + 3, 7)
+                self.hook(0x46, c['y'] - 0x22, 0, c['xh'], r(2) + 6, 7)
+                self.hook(0x46, c['y'] - 0xD, 0, c['xh'], r(2) + 9, 7)
+                self.hook(0x46, c['y'], 0, c['xh'], r(2) + 0xC, 7)
+            self.rect(w[3][col], 4, 3, c['y2'], c['xh'], fore)
+            self.hook(0x46, c['y2'], 0, c['xh'], r(2) + 0xF, 7)
             self.hook_list = saved
             return
         i6, i7, i8, i9 = r(1), r(4), r(1), r(4)
@@ -587,6 +624,8 @@ class RoomDrawer:
         L = self.level
         self.lists = {'back': [], 'fore': [], 'sprite': []}
         self.hook_list = 'back'
+        if self.palace:
+            self.wall_init(room)
         left = L.links[room][0]
         up = L.links[room][2]
         down = L.links[room][3]
@@ -622,6 +661,12 @@ class RoomDrawer:
         for listname in ('back', 'fore'):
             for e in self.lists[listname]:
                 if e is None:
+                    continue
+                if e[0] == 'rect':
+                    _, colour, x0, y0, x1, y1 = e
+                    for yy in range(max(0, y0), min(H, y1)):
+                        for xx in range(max(0, x0), min(W, x1)):
+                            canvas.px[yy * W + xx] = colour
                     continue
                 mode, x, y, img, bank = e
                 canvas._bank = bank

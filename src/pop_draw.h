@@ -57,6 +57,7 @@ void pop_blit(int mode, int x, int y, const pop_image_t *img, int bank);
 typedef struct {
 	int16_t x, y;
 	uint8_t slot, image, mode;
+	uint8_t rect;           // a filled rectangle: x, y its top-left, image its width, slot its height, mode its colour
 } pop_draw_t;
 
 #define POP_LIST_BACK 0
@@ -64,6 +65,10 @@ typedef struct {
 
 void pop_list_clear(void);
 void pop_list_add(int list, int mode, int ybottom, int xlo, int xhi, int image, int slot);
+// list_add_rect 1000:B320 -> list_draw_rect 1000:B7FC: a filled rectangle
+// of DAC colour `colour`, `w` and `h` in 8-pixel and pixel units, its
+// bottom row at ybottom, its left edge at xhi*8.
+void pop_list_add_rect(int list, int colour, int w, int h, int ybottom, int xhi);
 void pop_list_flush(int list);
 
 #endif

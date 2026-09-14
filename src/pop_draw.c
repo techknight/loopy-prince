@@ -124,7 +124,11 @@ void pop_blit(int mode, int x, int y, const pop_image_t *img, int bank)
 // The lists
 // ---------------------------------------------------------------------------
 
-#define LIST_MAX 200
+// The original caps its lists at 200 (list_add_back 1000:B0E3 errors past
+// it) but draws a full room immediately ([3F0E] set), so its lists never
+// fill; this drawer queues the whole room, and a wall-heavy palace room
+// queues over 300 entries.
+#define LIST_MAX 512
 
 static pop_draw_t lists[2][LIST_MAX];
 static int list_n[2];
@@ -147,6 +151,45 @@ void pop_list_add(int list, int mode, int ybottom, int xlo, int xhi, int image, 
 	e->slot = (uint8_t) slot;
 	e->image = (uint8_t) image;
 	e->mode = (uint8_t) mode;
+	e->rect = 0;
+}
+
+void pop_list_add_rect(int list, int colour, int w, int h, int ybottom, int xhi)
+{
+	pop_draw_t *e;
+
+	if (list_n[list] >= LIST_MAX)
+		return;
+	e = &lists[list][list_n[list]++];
+	e->x = (int16_t) (xhi * 8);
+	e->y = (int16_t) (ybottom + 1 - h);
+	e->image = (uint8_t) (w * 8);
+	e->slot = (uint8_t) h;
+	e->mode = (uint8_t) colour;
+	e->rect = 1;
+}
+
+// The VGA fill (1CC8:62B9) on the canvas: original columns x0..x1-1
+// become canvas columns by the drop rule.
+static void fill_rect(int colour, int x0, int y0, int w, int h)
+{
+	int y, x;
+
+	for (y = y0; y < y0 + h; ++y) {
+		uint8_t *dst;
+
+		if (y < 0 || y >= POP_SCREEN_H)
+			continue;
+		dst = pop_canvas + y * POP_SCREEN_W;
+		for (x = x0; x < x0 + w; ++x) {
+			int px;
+
+			if (x < 0 || x >= POP_SRC_W || POP_DROP5_DROPPED(x))
+				continue;
+			px = POP_DROP5_X(x);
+			dst[px] = (uint8_t) colour;
+		}
+	}
 }
 
 void pop_list_flush(int list)
@@ -156,7 +199,10 @@ void pop_list_flush(int list)
 	for (i = 0; i < list_n[list]; ++i) {
 		const pop_draw_t *e = &lists[list][i];
 
-		pop_blit(e->mode, e->x, e->y, pop_slot_image(e->slot, e->image), pop_slots[e->slot].bank);
+		if (e->rect)
+			fill_rect(e->mode, e->x, e->y, e->image, e->slot);
+		else
+			pop_blit(e->mode, e->x, e->y, pop_slot_image(e->slot, e->image), pop_slots[e->slot].bank);
 	}
 	list_n[list] = 0;
 }
