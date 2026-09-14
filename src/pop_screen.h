@@ -27,6 +27,17 @@
 // The 4:5 column map: source column x lands at POP_DROP5_X(x) when it is
 // kept, and the columns 4, 9, 14, ... are the dropped ones.
 #define POP_DROP5_X(x) ((x) - (x) / 5)
+
+// The pixel loops run from work RAM on the console: the BIOS leaves the
+// cartridge at two wait states, so an opcode fetched from ROM costs
+// three bus cycles to work RAM's one (the sibling ports measured the
+// leaf loops at half their time). The linker script carries .ramfunc
+// inside .data; noinline keeps the loop out of its ROM caller.
+#if defined(__sh__) && !defined(POP_HOST)
+#define POP_RAMLEAF __attribute__((section(".ramfunc"), noinline))
+#else
+#define POP_RAMLEAF
+#endif
 #define POP_DROP5_DROPPED(x) ((x) % 5 == 4)
 
 // Palette slots in the 8bpp frame. Index 0 is not a colour on the Loopy's

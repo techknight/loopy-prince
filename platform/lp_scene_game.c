@@ -40,11 +40,52 @@
 #define TICK_THIRDS   25u
 
 static uint32_t deadline3;              // the frame's end, in thirds of a clock tick
+static uint32_t start3;                 // its start
 
 static void Deadline(int ticks)
 {
-	deadline3 = LP_ClockTicks() * 3u + (uint32_t) ticks * TICK_THIRDS;
+	start3 = LP_ClockTicks() * 3u;
+	deadline3 = start3 + (uint32_t) ticks * TICK_THIRDS;
 }
+
+// PROFILE=1: the work of each frame (from its deadline's setting to the
+// picture's publication) against its budget, on the debug serial every
+// 120 frames: the count, the average and the worst in tenths of a
+// millisecond, and how many frames ran past their ticks.
+#ifdef LP_PROFILE
+#include <stdio.h>
+
+static uint32_t prof_n, prof_sum3, prof_max3, prof_late, prof_budget3;
+
+static void Profile(void)
+{
+	uint32_t work3 = LP_ClockTicks() * 3u - start3;
+
+	++prof_n;
+	prof_sum3 += work3;
+	if (work3 > prof_max3)
+		prof_max3 = work3;
+	if (work3 > deadline3 - start3) {
+		++prof_late;
+		printf("late %lu: %lu.%lu ms room %d kid frame %d x %d\n", (unsigned long) prof_n,
+		       (unsigned long) (work3 * 20 / 3 / 10), (unsigned long) (work3 * 20 / 3 % 10),
+		       drawn_room, Kid.frame, Kid.x);
+	}
+	prof_budget3 = deadline3 - start3;
+	if (prof_n % 120 == 0) {
+		// thirds of a 2 ms tick -> tenths of a ms: * 20 / 3
+		printf("prof %lu frames: avg %lu.%lu ms, max %lu.%lu ms, budget %lu.%lu ms, late %lu\n",
+		       (unsigned long) prof_n,
+		       (unsigned long) (prof_sum3 * 20 / 3 / prof_n / 10), (unsigned long) (prof_sum3 * 20 / 3 / prof_n % 10),
+		       (unsigned long) (prof_max3 * 20 / 3 / 10), (unsigned long) (prof_max3 * 20 / 3 % 10),
+		       (unsigned long) (prof_budget3 * 20 / 3 / 10), (unsigned long) (prof_budget3 * 20 / 3 % 10),
+		       (unsigned long) prof_late);
+		prof_max3 = 0;
+	}
+}
+#else
+#define Profile() ((void) 0)
+#endif
 
 // The spin: `while ([34C8] != 0)`.
 static void Spin(void)
@@ -89,6 +130,7 @@ static void RunScene(int which)
 		Deadline(attract_ticks_3f10);
 		done = pop_cutscene_frame();
 		Show();
+		Profile();
 		Spin();
 	} while (!done);
 	pop_cutscene_end();
@@ -260,6 +302,7 @@ static void TitleAndDemo(void)
 				break;
 			}
 			Show();
+			Profile();
 			Spin();
 		}
 		if (start_level_arg != 0)
@@ -348,6 +391,7 @@ int LP_SceneGame(void)
 			continue;
 		}
 		Show();
+		Profile();
 		Spin();
 	}
 }

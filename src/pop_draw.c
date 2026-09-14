@@ -101,9 +101,107 @@ static int phase_of(int x)
 // rectangle's original columns are canvas columns too (the kept columns
 // map one to one, in order), as the VGA driver clips to its window.
 //
+// The rows of a blit: `src` at the first row's first byte, pixels xa..xb-1
+// of each row (two to a byte, the high nibble first) through the lut,
+// written by the mode. The pairs go two at a time; the odd ends alone.
+static POP_RAMLEAF void blit_rows(int mode, uint8_t *dst, const uint8_t *src, int rowbytes, int rows,
+                                  int xa, int xb, const uint8_t *lut, uint8_t colour)
+{
+	int r;
+
+	for (r = 0; r < rows; ++r, src += rowbytes, dst += POP_SCREEN_W) {
+		const uint8_t *s = src + (xa >> 1);
+		uint8_t *d = dst + xa;
+		int n = xb - xa;
+		unsigned b;
+
+#define ODD_HEAD(stmt) if (xa & 1) { b = *s++ & 0xF; stmt; ++d; --n; }
+#define TAIL(stmt)     if (n > 0) { b = *s >> 4; stmt; }
+		switch (mode) {
+		case POP_BLIT_COPY:
+			ODD_HEAD(*d = lut[b]);
+			for (; n >= 2; n -= 2, d += 2) {
+				b = *s++;
+				d[0] = lut[b >> 4];
+				d[1] = lut[b & 0xF];
+			}
+			TAIL(*d = lut[b]);
+			break;
+		case POP_BLIT_AND:
+			ODD_HEAD(*d &= lut[b]);
+			for (; n >= 2; n -= 2, d += 2) {
+				b = *s++;
+				d[0] &= lut[b >> 4];
+				d[1] &= lut[b & 0xF];
+			}
+			TAIL(*d &= lut[b]);
+			break;
+		case POP_BLIT_OR:
+			ODD_HEAD(*d |= lut[b]);
+			for (; n >= 2; n -= 2, d += 2) {
+				b = *s++;
+				d[0] |= lut[b >> 4];
+				d[1] |= lut[b & 0xF];
+			}
+			TAIL(*d |= lut[b]);
+			break;
+		case POP_BLIT_XOR:
+			ODD_HEAD(*d ^= lut[b]);
+			for (; n >= 2; n -= 2, d += 2) {
+				b = *s++;
+				d[0] ^= lut[b >> 4];
+				d[1] ^= lut[b & 0xF];
+			}
+			TAIL(*d ^= lut[b]);
+			break;
+		case POP_BLIT_PUNCH:
+			ODD_HEAD(if (b) *d = 0);
+			for (; n >= 2; n -= 2, d += 2) {
+				b = *s++;
+				if (b) {
+					if (b >> 4)
+						d[0] = 0;
+					if (b & 0xF)
+						d[1] = 0;
+				}
+			}
+			TAIL(if (b) *d = 0);
+			break;
+		case POP_BLIT_MASKED:
+			ODD_HEAD(if (b) *d = lut[b]);
+			for (; n >= 2; n -= 2, d += 2) {
+				b = *s++;
+				if (b) {
+					if (b >> 4)
+						d[0] = lut[b >> 4];
+					if (b & 0xF)
+						d[1] = lut[b & 0xF];
+				}
+			}
+			TAIL(if (b) *d = lut[b]);
+			break;
+		default:
+			ODD_HEAD(if (b) *d = colour);
+			for (; n >= 2; n -= 2, d += 2) {
+				b = *s++;
+				if (b) {
+					if (b >> 4)
+						d[0] = colour;
+					if (b & 0xF)
+						d[1] = colour;
+				}
+			}
+			TAIL(if (b) *d = colour);
+			break;
+		}
+#undef ODD_HEAD
+#undef TAIL
+	}
+}
+
 void pop_blit(int mode, int x, int y, const pop_image_t *img, int bank)
 {
-	int dx, w, rowbytes, yy, xa, xb, ya, yb, cx0, cx1, i;
+	int dx, w, rowbytes, xa, xb, ya, yb, cx0, cx1, i;
 	const uint8_t *src;
 	uint8_t lut[16];
 	uint8_t colour = (uint8_t) (mode & 0xBF);
@@ -141,49 +239,7 @@ void pop_blit(int mode, int x, int y, const pop_image_t *img, int bank)
 			lut[i] = (uint8_t) i;
 	}
 	src += (ya - y) * rowbytes;
-#define PIX(xx) lut[((xx) & 1) ? (src[(xx) >> 1] & 0xF) : (src[(xx) >> 1] >> 4)]
-	for (yy = ya; yy < yb; ++yy, src += rowbytes) {
-		uint8_t *dst = pop_canvas + yy * POP_SCREEN_W + dx;
-		int xx;
-		uint8_t v;
-
-		switch (mode) {
-		case POP_BLIT_COPY:
-			for (xx = xa; xx < xb; ++xx)
-				dst[xx] = PIX(xx);
-			break;
-		case POP_BLIT_AND:
-			for (xx = xa; xx < xb; ++xx)
-				dst[xx] &= PIX(xx);
-			break;
-		case POP_BLIT_OR:
-			for (xx = xa; xx < xb; ++xx)
-				dst[xx] |= PIX(xx);
-			break;
-		case POP_BLIT_XOR:
-			for (xx = xa; xx < xb; ++xx)
-				dst[xx] ^= PIX(xx);
-			break;
-		case POP_BLIT_PUNCH:
-			for (xx = xa; xx < xb; ++xx)
-				if (PIX(xx))
-					dst[xx] = 0;
-			break;
-		case POP_BLIT_MASKED:
-			for (xx = xa; xx < xb; ++xx) {
-				v = PIX(xx);
-				if (v)
-					dst[xx] = v;
-			}
-			break;
-		default:
-			for (xx = xa; xx < xb; ++xx)
-				if (PIX(xx))
-					dst[xx] = colour;
-			break;
-		}
-	}
-#undef PIX
+	blit_rows(mode, pop_canvas + ya * POP_SCREEN_W + dx, src, rowbytes, yb - ya, xa, xb, lut, colour);
 	touch(dx + xa, ya, xb - xa, yb - ya);
 }
 
@@ -370,26 +426,25 @@ void pop_list_add_rect(int list, int colour, int w, int h, int ybottom, int xhi)
 // become canvas columns by the drop rule.
 static void fill_rect(int colour, int x0, int y0, int w, int h)
 {
-	int y, x, px0 = POP_SCREEN_W, px1 = 0, py0 = POP_SCREEN_H, py1 = 0;
+	int y, x1 = x0 + w, px0, px1, py0 = POP_SCREEN_H, py1 = 0;
 
+	// the kept columns of x0..x1-1 are contiguous on the canvas
+	if (x0 < 0)
+		x0 = 0;
+	if (x1 > POP_SRC_W)
+		x1 = POP_SRC_W;
+	while (x0 < x1 && POP_DROP5_DROPPED(x0))
+		++x0;
+	while (x1 > x0 && POP_DROP5_DROPPED(x1 - 1))
+		--x1;
+	if (x0 >= x1)
+		return;
+	px0 = POP_DROP5_X(x0);
+	px1 = POP_DROP5_X(x1 - 1) + 1;
 	for (y = y0; y < y0 + h; ++y) {
-		uint8_t *dst;
-
 		if (y < 0 || y >= POP_SCREEN_H)
 			continue;
-		dst = pop_canvas + y * POP_SCREEN_W;
-		for (x = x0; x < x0 + w; ++x) {
-			int px;
-
-			if (x < 0 || x >= POP_SRC_W || POP_DROP5_DROPPED(x))
-				continue;
-			px = POP_DROP5_X(x);
-			dst[px] = (uint8_t) colour;
-			if (px < px0)
-				px0 = px;
-			if (px + 1 > px1)
-				px1 = px + 1;
-		}
+		memset(pop_canvas + y * POP_SCREEN_W + px0, colour, (size_t) (px1 - px0));
 		if (y < py0)
 			py0 = y;
 		py1 = y + 1;
