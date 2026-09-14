@@ -73,3 +73,50 @@
 1000:15bf level_extra_images  # per-level patches into the room set (1cc8:12e8, base 1200)
 1000:1314 hud_hitpoints_draw  # 1cc8:3a74 with slot-5 images at y 0xc2, x 314-7i
 1cc8:3a74 image_draw          # (?, ?, y, x, image lo, image hi, mode)
+
+# The VGA video driver (notes/docs/room_draw.md): 1cc8:388d copies the
+# driver's 8-entry table (1cc8:5df0 for VGA) to DS:3156; the stubs
+# 1cc8:39b1 [3158], 3a6c [315a], 3a70 [315e], 3a74 [3160] jump through it.
+1cc8:5d8e vga_init             # mode 13h, returns the table
+1cc8:5e00 vga_fn0
+1cc8:5fd9 vga_fn1
+1cc8:619b vga_fn2              # [315a]: 1cc8:3a6c's target
+1cc8:62b8 vga_fn3
+1cc8:62b9 vga_fill_rect        # [315e]: 1cc8:3a70's target
+1cc8:6384 vga_blit             # [3160]: 1cc8:3a74's target (mode, x, y, image)
+1cc8:64d0 vga_fn6
+1cc8:64ed vga_fn7
+1cc8:2270 vga_blit_masked      # zero bytes skipped (mode 0x10 via 1cc8:13ba)
+1cc8:0406 prandom              # C rand: seed*214013+2531011 >> 16, % (n+1); seed at DS:4280
+1000:a1f1 room_draw
+1000:a293 tile_draw_all
+1000:a2be tile_draw_top_row
+1000:a487 tile_context
+1000:a3ca tile_get
+1000:a52c row_below_cache
+1000:a4e6 left_column_cache
+1000:a5c6 draw_tile_belowleft
+1000:a606 tile_is_open
+1000:a626 draw_tile_belowleft_piece
+1000:a69d draw_gate_bars_belowleft
+1000:a736 draw_left_tile_right
+1000:a981 draw_left_tile_anim
+1000:aa3d draw_tile_lower
+1000:ab04 draw_loose_floor
+1000:ab5a draw_tile_front
+1000:abf7 draw_tile_objects
+1000:ade1 draw_tile_foreground
+1000:b883 draw_gate_back
+1000:b98a draw_gate_front
+1000:bdf5 draw_type16
+1000:c7a3 draw_wall_pattern
+1000:b0e3 list_add_back
+1000:b174 list_add_fore
+1000:b206 list_add_sprite
+1000:b320 list_add_rect
+1000:b407 list_draw_entry
+1000:b4d8 list_draw_sprite
+1000:b747 blit_by_mode
+1000:b7fc list_draw_rect
+1000:95b3 door_state
+1000:95ca door_state_set

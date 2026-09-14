@@ -23,6 +23,8 @@ python3 tools/pop_files.py
 python3 tools/pop_dat.py --selftest
 python3 tools/pop_gfx.py --selftest
 python3 tools/pop_levels.py --selftest
+python3 tools/pop_tables.py --selftest
+python3 tools/pop_room.py --selftest
 python3 tools/extract_pop.py --check
 
 echo "== tree guard"

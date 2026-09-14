@@ -86,7 +86,10 @@ class Level:
         self.tail = body[0x8EE:]
 
     def used_rooms(self):
-        return range(1, self.rooms + 1)
+        # The count byte exceeds 24 on some levels (25); the tables hold
+        # 24 rooms, and 1000:BA03's loop over the count then touches the
+        # modifiers as a 25th room's tiles -- harmless there, clamped here.
+        return range(1, min(self.rooms, ROOMS) + 1)
 
 
 def dump(n, lv):
