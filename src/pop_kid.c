@@ -2248,11 +2248,20 @@ void room_redraw_0aa3(void)
 
 // 1000:14BF: the frame's requested sound starts, if it may cut the
 // current one.
+// DS:25EC[id]: whether a new sound may cut the one playing. The exit
+// door's routine writes entry 15's at run time (1000:903C / 9093: the
+// closing rumble may be cut by the slam once the door is four steps
+// down), so that one is the variable, not the table's initial 0.
+static int sound_interruptible(int id)
+{
+	return id == 0xF ? leveldoor_sound_25fb != 0 : pop_sound_interrupt[id] != 0;
+}
+
 void play_pending_sound_14bf(void)
 {
 	if (sound_pending >= 0) {
 		if (sound_playing() == 0
-		    || (pop_sound_interrupt[saved_state_451e] != 0 && pop_sound_prio[sound_pending] <= pop_sound_prio[saved_state_451e])) {
+		    || (sound_interruptible(saved_state_451e) && pop_sound_prio[sound_pending] <= pop_sound_prio[saved_state_451e])) {
 			saved_state_451e = sound_pending;
 			sound_start(sound_pending);
 		}

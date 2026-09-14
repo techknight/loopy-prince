@@ -185,7 +185,7 @@ extern int16_t room_change_delay_5d9a;  // [5D9A]: frames after a room draw befo
 extern int16_t room_changed_4f86;       // [4F86]: the room to draw changed
 extern int16_t last_creak;              // [6174]: set only with the Sound Blaster (1000:9852)
 extern int16_t creak_rate;              // the sample rate the last creak was given (0x2904 + rand(1000))
-extern uint8_t leveldoor_sound_25fb;    // [25FB]
+extern uint8_t leveldoor_sound_25fb;    // [25FB] = DS:25EC[15], written by the exit door (1000:903C / 9093): the table's 0 to start
 extern uint8_t sound_mode_3187;         // [3187]: bit 0 = a sound card with samples; init 1 -- the port's reference setup is Sound Blaster + Adlib (the creak draws a rate then, objects.md)
 extern int16_t mob_tile_5b3a;           // [5B3A]
 extern int16_t mob_index;               // [4580]
