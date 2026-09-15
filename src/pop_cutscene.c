@@ -142,7 +142,7 @@ static const step_t script_ending[] = {
 // 1000:2E1F (1000:35FF -> 3638(1, 2E1F, 1)): the hourglass run out
 static const step_t script_timeout[] = {
 	{ S_KEYS_OFF, 0, 0 },
-	{ S_SAND, 7, 0 }, { S_SAND_ON, 0, 0 },      // 1000:312A(7)
+	{ S_SAND, 7, 0 },                           // 1000:312A(7), then [4568] = -1: the sand's top stays off, the level image 9 shows the glass run out
 	{ S_SOUND, 0x24, 0 },
 	{ S_FADE_IN, 0, 0 },
 	{ S_WAIT, 2, 0 }, { S_WAIT, 0x64, 0 },
@@ -195,8 +195,10 @@ static void flame(int paint, int i);
 // 1000:3638's picture on the page: set 950's image 1 from the top, set
 // 980's OR-ed from row 0x8E, the six flames (378B(0, i)). The page
 // ([457E]) is the play area's 320x192 in the game (1000:4C70 makes it
-// from DS:1098) and the whole 320x200 in the attract, the ending and
-// the time-out (1CC8:1781(DS:2A70)), so a level's scene loses the
+// from DS:1098), which the ending's scene inherits (1000:333A runs it
+// before making its own 320x200 page for the hall of fame), and the
+// whole 320x200 in the attract and the time-out (1000:35FF:
+// 1CC8:1781(DS:2A70) first), so a level's scene and the ending lose the
 // room's bottom eight rows: the screen keeps the black of 3638's clear.
 static void draw_room(void)
 {
@@ -206,7 +208,7 @@ static void draw_room(void)
 		return;
 	room_drawn = 1;
 	pop_canvas_clear(POP_SCREEN_H);
-	pop_clip_set(0, 0, POP_SRC_W, scene_level > 0 ? POP_PLAY_H : POP_SCREEN_H);
+	pop_clip_set(0, 0, POP_SRC_W, scene_level > 0 || scene_level == POP_CUTSCENE_ENDING ? POP_PLAY_H : POP_SCREEN_H);
 	pop_blit(0, 0, 0, pop_slot_image(8, 1), 13);
 	pop_blit(2, 0, 0x8E, pop_slot_image(9, 1), 14);
 	pop_clip_reset();

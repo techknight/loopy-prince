@@ -323,8 +323,6 @@ int Cutscene(int frames, const char *seed, const char *playing, const char *out,
 	if (!pophost_load_blob())
 		return 1;
 	rng_seeded = 1;
-	if (seed)
-		rng_seed = (uint32_t) strtoul(seed, NULL, 16);
 	{
 		extern int pop_blit_debug;
 		const char *b = getenv("POP_TRACE_BLITS");
@@ -357,8 +355,8 @@ int Cutscene(int frames, const char *seed, const char *playing, const char *out,
 	}
 	// a level's scene keeps the game's slot 2, KID.DAT's set in bank 7
 	// (1000:1EFA): the mouse's frames (charid 0x18, the kid's frame
-	// table) draw its images 0x82..0x84
-	if (level > 0) {
+	// table) draw its images 0x82..0x84; the ending's prince is the kid
+	if (level != 0) {
 		int i;
 
 		pop_slots[2].set = &pop_set_kid;
@@ -375,6 +373,18 @@ int Cutscene(int frames, const char *seed, const char *playing, const char *out,
 		if (pop_cutscene_frame())
 			break;
 	before_scene = 0;
+	// POP_SKIP_FRAMES=N: the recording's first row is N attract frames
+	// in (ending.lua's first sample lands inside the ending's first
+	// frame, which the countdown's reset then does not mark): run them,
+	// then take the recording's seed for what follows
+	if (getenv("POP_SKIP_FRAMES")) {
+		int n = atoi(getenv("POP_SKIP_FRAMES"));
+
+		while (n-- > 0)
+			pop_cutscene_frame();
+	}
+	if (seed)
+		rng_seed = (uint32_t) strtoul(seed, NULL, 16);
 	printf("start %08x ", rng_seed);
 	hex16((const uint8_t *) &Kid);
 	printf(" ");

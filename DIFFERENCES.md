@@ -17,8 +17,8 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
   ones by dropping the low bit.
 - **The cutscene room's bottom rows.** In the game the original's
   offscreen page is the play area's 192 rows, so a level's cutscene
-  shows the princess's room without its bottom eight rows (black
-  there); the intro, the ending and the time-out show them. The port
+  and the ending show the princess's room without its bottom eight
+  rows (black there); the intro and the time-out show them. The port
   does the same.
 - **A star in a dropped column.** The cutscene window's six flickering
   stars are single pixels; the one at column 24 falls on a dropped
