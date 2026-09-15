@@ -28,6 +28,7 @@
 #include "pop_render.h"
 #include "pop_screen.h"
 #include "pop_audio.h"
+#include "pop_gfx.h"
 #include "pop_cutscene.h"
 
 int pophost_load_blob(void);
@@ -354,6 +355,17 @@ int Cutscene(int frames, const char *seed, const char *playing, const char *out,
 		memcpy(&Guard, start_guard, sizeof Guard);
 		Char = Kid;
 	}
+	// a level's scene keeps the game's slot 2, KID.DAT's set in bank 7
+	// (1000:1EFA): the mouse's frames (charid 0x18, the kid's frame
+	// table) draw its images 0x82..0x84
+	if (level > 0) {
+		int i;
+
+		pop_slots[2].set = &pop_set_kid;
+		pop_slots[2].bank = 7;
+		for (i = 0; i < 16; ++i)
+			pop_dac[16 * 7 + i] = pop_set_kid.pal[i];
+	}
 	pop_cutscene_begin(level);
 	// 1000:3638's wait for silence is no attract frame: the recording's
 	// reset 1 is the scene's first
@@ -379,8 +391,14 @@ int Cutscene(int frames, const char *seed, const char *playing, const char *out,
 		// before it, so a fade that ends a frame apart (its steps follow
 		// the clocks' phase) does not put every later random pick -- the
 		// stars, the torches -- off the recording's
-		if (f > 1 && f - 1 < nplaying && getenv("POP_SEED_FOLLOW"))
-			rng_seed = seed_at[f - 1];
+		// (POP_SEED_FOLLOW=N: from row f - 1 + N - 1, for a compare that
+		// pairs host frame f with the recording's f + N - 1)
+		if (f > 1 && f - 1 < nplaying && getenv("POP_SEED_FOLLOW")) {
+			int r = f - 1 + atoi(getenv("POP_SEED_FOLLOW")) - 1;
+
+			if (r >= 1)
+				rng_seed = seed_at[r < nplaying ? r : nplaying - 1];
+		}
 		done = pop_cutscene_frame();
 		row(f);
 		if (done) {
