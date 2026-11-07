@@ -307,6 +307,16 @@ void LP_Present(void)
 // Init
 // ---------------------------------------------------------------------------
 
+// Bitmap VRAM's memory control (0x0C05E000; the Hardware Megadoc's
+// BM_MEM_CTRL, bit 0 FBM): the VDP holds the CPU's wait one cycle shorter on
+// every bitmap access. Measured on a console by Loopy Attorney's BENCH=mem
+// (2026-10-26): a DMA from work RAM into the bitmap 4.4 cycles a word
+// normally and 3.4 with it, and data written and read in either mode came
+// back right; that port has run with it on since. The BIOS's own fast DMA
+// list type sets it too. The blit is that DMA, so it costs about a fifth
+// less. Set with the registers bios_vdpMode() may rewrite.
+#define BM_MEM_FAST 1u
+
 // An OAM entry parked off-screen in both axes: x = 384, y = 240. Real
 // hardware powers up with OAM holding garbage -- 128 random sprites -- and
 // the emulator clears it, which is exactly why leaving it alone looked
@@ -341,6 +351,7 @@ void LP_VideoProgramRegs(void)
 	// bitmap layer looks up.
 	VDP.BM_SUBPAL     = BM_SUBPAL(0, 0, 0, 0);
 	VDP.BM_COL_LATCH[0] = 0;
+	VDP.UNK_5E000     = BM_MEM_FAST;
 
 	VDP.SCREENPRIO = SCREEN_A_ENABLE | PRIORITY_BM_A | PRIORITY_BG0_A |
 	                 PRIORITY_OBJ0_A;
