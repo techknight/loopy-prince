@@ -18,6 +18,7 @@ code; it contains none of that code.
 Everything else -- the sound library (`platform/lps/`, `tools/lps_*.py`,
 `tools/programs.json`), the video backend (`platform/lp_video.c`,
 `platform/lp_band.c`, from the author's SimCity and Shanghai ports), the
+console cost model (`tools/lp_cost.py`, from the author's Loopy Attorney), the
 extraction tools and the game core -- is this port's own work,
 GPL-2.0-or-later.
 
