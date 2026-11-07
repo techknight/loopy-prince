@@ -35,8 +35,20 @@
 // inside .data; noinline keeps the loop out of its ROM caller.
 #if defined(__sh__) && !defined(POP_HOST)
 #define POP_RAMLEAF __attribute__((section(".ramfunc"), noinline))
+// The hottest leaves, in the CPU's own 1 KB instead (tools/loopy.ld, .onchip).
+// Work RAM's rows are 1 KB and every access to another row reopens it, so a
+// loop running from work RAM that also touches work RAM pays on nearly every
+// instruction: 6.65 cycles an instruction against 1.90 from on-chip RAM on a
+// console (Loopy Attorney's BENCH=mem). A fill must stay a loop here, not
+// become a call to memset in the cartridge. tools/lp_cost.py says what a
+// routine is worth before it takes any of the room.
+#define POP_ONCHIP __attribute__((section(".onchip.text"), noinline, \
+                                  optimize("no-tree-loop-distribute-patterns")))
+#define POP_ONCHIP_DATA __attribute__((section(".onchip.data")))
 #else
 #define POP_RAMLEAF
+#define POP_ONCHIP
+#define POP_ONCHIP_DATA
 #endif
 #define POP_DROP5_DROPPED(x) ((x) % 5 == 4)
 

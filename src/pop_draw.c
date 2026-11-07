@@ -11,7 +11,7 @@
 #include "pop_tables.h"
 #include "pop_vars.h"
 
-uint8_t pop_canvas[POP_SCREEN_W * POP_SCREEN_H];
+uint8_t pop_canvas[POP_SCREEN_W * POP_SCREEN_H] __attribute__((aligned(4)));
 
 #ifdef POP_HOST
 #include <stdio.h>
@@ -48,9 +48,22 @@ static void touch(int x, int y, int w, int h)
 		pop_canvas_touch(x, y, w, h);
 }
 
+// Whole longwords to zero, two at a time. A room's clear is 48 KB: 12 ms by
+// memset from the cartridge against 6 from here (tools/lp_cost.py).
+static POP_ONCHIP void clear_longs(uint32_t *d, uint32_t *end)
+{
+	do {
+		d[0] = 0;
+		d[1] = 0;
+		d += 2;
+	} while (d != end);
+}
+
 void pop_canvas_clear(int rows)
 {
-	memset(pop_canvas, 0, (size_t) rows * POP_SCREEN_W);
+	if (rows > 0)
+		clear_longs((uint32_t *) (void *) pop_canvas,
+		            (uint32_t *) (void *) (pop_canvas + (size_t) rows * POP_SCREEN_W));
 	touch(0, 0, POP_SCREEN_W, rows);
 }
 
@@ -89,19 +102,30 @@ const pop_image_t *pop_slot_image(int slot, int index)
 	return img->h ? img : 0;
 }
 
+// floor(x / 5), from a 16-bit multiply where a blit's columns are: a division
+// is a call to libgcc, and a blit makes several. 13108 / 65536 is 1/5 plus
+// 1.3e-5, which stays under the 1/5 a multiple of five would need to go wrong
+// for any x this small.
+static inline int div5(int x)
+{
+	if ((unsigned) x < 1280u)
+		return (int) (((uint32_t) (uint16_t) x * (uint16_t) 13108) >> 16);
+	return x >= 0 ? x / 5 : -((4 - x) / 5);
+}
+
 // The canvas column of original column x: the kept columns before it
 // (x - floor(x / 5); a dropped x gives its right neighbour's). Floor
 // division, so a column left of the screen counts the same way.
 static int drop5_x(int x)
 {
-	return x - (x >= 0 ? x / 5 : -((4 - x) / 5));
+	return x - div5(x);
 }
 
 static int phase_of(int x)
 {
-	int p = x % 5;
+	int q = div5(x);
 
-	return p < 0 ? p + 5 : p;
+	return x - ((q << 2) + q);
 }
 
 //
@@ -113,6 +137,63 @@ static int phase_of(int x)
 // The rows of a blit: `src` at the first row's first byte, pixels xa..xb-1
 // of each row (two to a byte, the high nibble first) through the lut,
 // written by the mode. The pairs go two at a time; the odd ends alone.
+#define ODD_HEAD(stmt) if (xa & 1) { b = *s++ & 0xF; stmt; ++d; --n; }
+#define TAIL(stmt)     if (n > 0) { b = *s >> 4; stmt; }
+
+// The pixel values, kept for the next blit that wants the same ones. In
+// on-chip RAM with the modes that read them, where a read costs a cycle and
+// moves no work RAM row.
+static POP_ONCHIP_DATA uint8_t blit_lut[16];
+
+// The three modes that draw nearly every pixel (a room is opaque copies and
+// its foreground pieces masked; a sprite is a masked image, or an OR over the
+// shape a mask cleared), from on-chip RAM: only the source's cartridge reads
+// and the canvas's own row left to pay for. A room's tiles are narrow and tall,
+// so there are many rows: their shape is worked out once and the pairs run to
+// an end pointer. One routine a mode, so the choice is not made again each row.
+#define BLIT_HOT(name, one, pair)                                                  \
+	static POP_ONCHIP void name(uint8_t *dst, const uint8_t *src, int rowbytes, int rows, \
+	                            int xa, int xb)                                    \
+	{                                                                              \
+		const uint8_t *lut = blit_lut;                                             \
+		const int odd = xa & 1;                                                    \
+		const int pairbytes = (xb - xa - odd) & ~1;                                \
+		const int tail = (xb - xa - odd) & 1;                                      \
+		unsigned b;                                                                \
+                                                                                   \
+		src += xa >> 1;                                                            \
+		dst += xa;                                                                 \
+		do {                                                                       \
+			const uint8_t *s = src;                                                \
+			uint8_t *d = dst;                                                      \
+			uint8_t *end;                                                          \
+                                                                                   \
+			if (odd) {                                                             \
+				b = *s++ & 0xF;                                                    \
+				one;                                                               \
+				++d;                                                               \
+			}                                                                      \
+			for (end = d + pairbytes; d != end; d += 2) {                          \
+				b = *s++;                                                          \
+				pair;                                                              \
+			}                                                                      \
+			if (tail) {                                                            \
+				b = *s >> 4;                                                       \
+				one;                                                               \
+			}                                                                      \
+			src += rowbytes;                                                       \
+			dst += POP_SCREEN_W;                                                   \
+		} while (--rows > 0);                                                      \
+	}
+
+BLIT_HOT(blit_copy, *d = lut[b],
+         d[0] = lut[b >> 4]; d[1] = lut[b & 0xF])
+BLIT_HOT(blit_masked, if (b) *d = lut[b],
+         if (b) { if (b >> 4) d[0] = lut[b >> 4]; if (b & 0xF) d[1] = lut[b & 0xF]; })
+BLIT_HOT(blit_or, *d |= lut[b],
+         d[0] |= lut[b >> 4]; d[1] |= lut[b & 0xF])
+
+// The rest, which a frame meets far less, from work RAM.
 static POP_RAMLEAF void blit_rows(int mode, uint8_t *dst, const uint8_t *src, int rowbytes, int rows,
                                   int xa, int xb, const uint8_t *lut, uint8_t colour)
 {
@@ -124,18 +205,7 @@ static POP_RAMLEAF void blit_rows(int mode, uint8_t *dst, const uint8_t *src, in
 		int n = xb - xa;
 		unsigned b;
 
-#define ODD_HEAD(stmt) if (xa & 1) { b = *s++ & 0xF; stmt; ++d; --n; }
-#define TAIL(stmt)     if (n > 0) { b = *s >> 4; stmt; }
 		switch (mode) {
-		case POP_BLIT_COPY:
-			ODD_HEAD(*d = lut[b]);
-			for (; n >= 2; n -= 2, d += 2) {
-				b = *s++;
-				d[0] = lut[b >> 4];
-				d[1] = lut[b & 0xF];
-			}
-			TAIL(*d = lut[b]);
-			break;
 		case POP_BLIT_AND:
 			ODD_HEAD(*d &= lut[b]);
 			for (; n >= 2; n -= 2, d += 2) {
@@ -144,15 +214,6 @@ static POP_RAMLEAF void blit_rows(int mode, uint8_t *dst, const uint8_t *src, in
 				d[1] &= lut[b & 0xF];
 			}
 			TAIL(*d &= lut[b]);
-			break;
-		case POP_BLIT_OR:
-			ODD_HEAD(*d |= lut[b]);
-			for (; n >= 2; n -= 2, d += 2) {
-				b = *s++;
-				d[0] |= lut[b >> 4];
-				d[1] |= lut[b & 0xF];
-			}
-			TAIL(*d |= lut[b]);
 			break;
 		case POP_BLIT_XOR:
 			ODD_HEAD(*d ^= lut[b]);
@@ -176,19 +237,6 @@ static POP_RAMLEAF void blit_rows(int mode, uint8_t *dst, const uint8_t *src, in
 			}
 			TAIL(if (b) *d = 0);
 			break;
-		case POP_BLIT_MASKED:
-			ODD_HEAD(if (b) *d = lut[b]);
-			for (; n >= 2; n -= 2, d += 2) {
-				b = *s++;
-				if (b) {
-					if (b >> 4)
-						d[0] = lut[b >> 4];
-					if (b & 0xF)
-						d[1] = lut[b & 0xF];
-				}
-			}
-			TAIL(if (b) *d = lut[b]);
-			break;
 		default:
 			ODD_HEAD(if (b) *d = colour);
 			for (; n >= 2; n -= 2, d += 2) {
@@ -203,24 +251,25 @@ static POP_RAMLEAF void blit_rows(int mode, uint8_t *dst, const uint8_t *src, in
 			TAIL(if (b) *d = colour);
 			break;
 		}
-#undef ODD_HEAD
-#undef TAIL
 	}
 }
+#undef ODD_HEAD
+#undef TAIL
 
 void pop_blit(int mode, int x, int y, const pop_image_t *img, int bank)
 {
-	int dx, w, rowbytes, xa, xb, ya, yb, cx0, cx1, i;
+	static int lut_for = -1;
+	int dx, w, rowbytes, xa, xb, ya, yb, cx0, cx1, i, phase, want;
 	const uint8_t *src;
-	uint8_t lut[16];
 	uint8_t colour = (uint8_t) (mode & 0xBF);
 
 	if (!img || img->h == 0)
 		return;
 	dx = drop5_x(x);
-	w = img->ws[phase_of(x)];
+	phase = phase_of(x);
+	w = img->ws[phase];
 	rowbytes = (w + 1) >> 1;
-	src = pop_gfx_blob + img->off[phase_of(x)];
+	src = pop_gfx_blob + img->off[phase];
 	cx0 = drop5_x(clip_x0);
 	cx1 = drop5_x(clip_x1);
 	if (cx0 < 0)
@@ -241,16 +290,27 @@ void pop_blit(int mode, int x, int y, const pop_image_t *img, int bank)
 	        (unsigned long) img->off[0], clip_x0, clip_x1, pop_draw_tag);
 	// the pixel values: vga_expand_4bpp 1CC8:77FC adds the bank to the
 	// nonzero pixels; a 1bpp image is a mask
-	for (i = 0; i < 16; ++i) {
-		if (img->bpp == 4)
-			lut[i] = (uint8_t) (i ? i + (bank << 4) : 0);
-		else if (img->bpp == 1)
-			lut[i] = (uint8_t) (i ? 0xFF : 0);
-		else
-			lut[i] = (uint8_t) i;
+	want = img->bpp == 4 ? 0x100 + (bank & 0xFF) : img->bpp == 1 ? 1 : 0;
+	if (want != lut_for) {
+		lut_for = want;
+		for (i = 0; i < 16; ++i) {
+			if (img->bpp == 4)
+				blit_lut[i] = (uint8_t) (i ? i + (bank << 4) : 0);
+			else if (img->bpp == 1)
+				blit_lut[i] = (uint8_t) (i ? 0xFF : 0);
+			else
+				blit_lut[i] = (uint8_t) i;
+		}
 	}
 	src += (ya - y) * rowbytes;
-	blit_rows(mode, pop_canvas + ya * POP_SCREEN_W + dx, src, rowbytes, yb - ya, xa, xb, lut, colour);
+	if (mode == POP_BLIT_COPY)
+		blit_copy(pop_canvas + ya * POP_SCREEN_W + dx, src, rowbytes, yb - ya, xa, xb);
+	else if (mode == POP_BLIT_MASKED)
+		blit_masked(pop_canvas + ya * POP_SCREEN_W + dx, src, rowbytes, yb - ya, xa, xb);
+	else if (mode == POP_BLIT_OR)
+		blit_or(pop_canvas + ya * POP_SCREEN_W + dx, src, rowbytes, yb - ya, xa, xb);
+	else
+		blit_rows(mode, pop_canvas + ya * POP_SCREEN_W + dx, src, rowbytes, yb - ya, xa, xb, blit_lut, colour);
 	touch(dx + xa, ya, xb - xa, yb - ya);
 }
 
