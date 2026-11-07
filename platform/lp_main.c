@@ -23,6 +23,7 @@
 #include "lp_video.h"
 #include "lp_sfx.h"
 #include "lp_scene.h"
+#include "lp_splash.h"
 
 #include "lps.h"
 
@@ -114,6 +115,14 @@ int main(void)
 	LP_SfxInit();
 	LP_ClockInit();
 	LP_TRACE(3);
+
+	// The Sticker Shock splash, before anything of the game's (platform/
+	// lp_splash.c). A normal boot only: a LEVEL= or SCENE= test build goes
+	// straight to what it asked for, and SPLASH=0 leaves it out.
+#if defined(LP_SCENE_game) && LP_LEVEL == 0
+	if (LP_SPLASH)
+		LP_Splash();
+#endif
 
 #ifdef LP_SCENE_gallery
 	return LP_SceneGallery();

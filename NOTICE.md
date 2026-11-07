@@ -14,6 +14,8 @@ code; it contains none of that code.
 |---|---|---|
 | `boot/`, `include/`, `tools/*.ld`, `tools/fixrom.py`, `platform/serial.c`, the SCI1 setup in `platform/lps/lps_port.h` | [Kasami's loopy-homebrew-template](https://github.com/kasamikona/loopy-homebrew-template), altered for this port | zlib (notice in `LICENSE-loopy-template.txt`); alterations GPL-2.0-or-later |
 | the event-stream sequencer and sounding-note bitmaps in `platform/lps/lps_seq.*` and `platform/lps/lps_midi.*` | adapted from [LoopyDOOM](https://github.com/ThroatyMumbo/LoopyDOOM)'s `platform/i_music_loopy.c` | GPL-2.0-or-later |
+| the splash's lettering in `platform/lp_splash_art.h` | [Home Video](https://ggbot.itch.io/home-video-font) and [Public Pixel](https://ggbot.itch.io/public-pixel-font) by GGBotNet, from the author's loopy-photo-cart's tables of them | CC0 1.0 |
+| the Sticker Shock mark (`platform/lp_splash_art.h`) | the author's Sticker Shock event (loopystickershock.com) | the author's own |
 
 Everything else -- the sound library (`platform/lps/`, `tools/lps_*.py`,
 `tools/programs.json`), the video backend (`platform/lp_video.c`,

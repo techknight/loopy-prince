@@ -84,6 +84,12 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
 
 ## Title, demo, ending
 
+- **A Sticker Shock screen before the game.** The port's own: before the
+  title, the screen fades in to the Sticker Shock event's mark, its name and
+  its address (loopystickershock.com), with the build's version at the lower
+  right, holds two seconds and fades out. The version is the newest `vX.Y`
+  tag in the repository's history (`tools/pop_version.py`; v0.0 before the
+  first). (`platform/lp_splash.c`; `SPLASH=0` leaves it out.)
 - The original's title and ending reveal each picture by copying it
   from an offscreen page (a rectangle, or a 160-strip wipe with no
   delay between the strips); the port draws the picture straight into

@@ -74,6 +74,10 @@ CFLAGS += -DCASIO_LOOPY
 # through the Adlib as MIDI stay MIDI either way.
 SFX ?= gestures
 CFLAGS += -DPOP_SFX_$(SFX)
+# SPLASH: the Sticker Shock screen before the title (platform/lp_splash.c);
+# 0 leaves it out.
+SPLASH ?= 1
+CFLAGS += -DLP_SPLASH=$(SPLASH)
 
 # ---- Test and debug builds. None of these is a build to ship.
 #
@@ -131,7 +135,7 @@ endif
 # a sentinel every object depends on; its mtime bumps only when the set
 # changes. (Pattern from LoopyDOOM.)
 .DEFAULT_GOAL := all
-FLAGSIG := SFX=$(SFX) AUTOPILOT=$(AUTOPILOT) TRACE=$(TRACE) PROFILE=$(PROFILE) DIRTYTEST=$(DIRTYTEST) PAGETEST=$(PAGETEST) BLITALL=$(BLITALL) OPTIMIZE=$(OPTIMIZE) SCENE=$(SCENE) LEVEL=$(LEVEL)
+FLAGSIG := SFX=$(SFX) SPLASH=$(SPLASH) AUTOPILOT=$(AUTOPILOT) TRACE=$(TRACE) PROFILE=$(PROFILE) DIRTYTEST=$(DIRTYTEST) PAGETEST=$(PAGETEST) BLITALL=$(BLITALL) OPTIMIZE=$(OPTIMIZE) SCENE=$(SCENE) LEVEL=$(LEVEL)
 .PHONY: force
 force:
 $(OBJDIR)/.flags: force
@@ -163,18 +167,29 @@ GEN_ASM     = $(GEN_DIR)/pop_gfx_blob.s
 GEN_C       = $(GEN_DIR)/pop_gfx.c $(GEN_DIR)/pop_tables.c $(GEN_DIR)/pop_seqtbl.c $(GEN_DIR)/pop_audio.c
 GEN_TOOLS   = tools/extract_pop.py tools/pop_files.py tools/pop_manifest.json tools/pop_dat.py tools/pop_gfx.py tools/pop_levels.py tools/pop_tables.py tools/pop_seqtbl.py tools/pop_unpack.py tools/pop_emit_gfx.py
 
-.PHONY: all clean rom dump gen
+.PHONY: all clean rom dump gen version
 
 all: rom
 
-gen: $(GEN_HEADERS)
+# The version the splash shows (platform/lp_splash.c): the newest v* tag in
+# the git history, by tools/pop_version.py, which rewrites the header only
+# when it changes. Taken in gen, in the source tree: the work copy
+# scripts/build.sh builds in has no .git, and there the header already
+# exists, so the rule below (for a tree that never ran gen) does not run.
+GEN_VERSION = $(GEN_DIR)/pop_version.h
+version:
+	python3 tools/pop_version.py $(GEN_VERSION)
+$(GEN_VERSION):
+	python3 tools/pop_version.py $@
+
+gen: version $(GEN_HEADERS)
 
 $(GEN_HEADERS) $(GEN_ASM) $(GEN_C) &: $(GEN_TOOLS) $(OBJDIR)/.flags
 	python3 tools/extract_pop.py
 
 rom: $(ROM) $(ROMSWP)
 
-$(OBJS): $(GEN_HEADERS)
+$(OBJS): $(GEN_HEADERS) $(GEN_VERSION)
 
 $(ELF): $(OBJS)
 	$(CC) $(LDFLAGS) $^ $(LIBS) -o $@
