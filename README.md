@@ -98,8 +98,7 @@ in a level instead), the ending with the hall of fame, the save game
 and the hall of fame in the cart's SRAM (C while paused saves, C at
 the title loads). M6: `PROFILE=1` reports the frame work on the debug
 serial. What a real console must still settle: the tick against a
-stopwatch, the frame budget, the SRAM's battery, the sound maps by
-ear.
+stopwatch, the frame budget, the sound maps by ear.
 
 ## Layout
 
