@@ -5,6 +5,11 @@
 """Diff Ghidra's function list against what the notes cite.
 
     python3 tools/cited.py build/decomp/functions.txt ../notes/docs/*.md [more files...]
+    python3 tools/cited.py --baseline tools/cited_baseline.txt build/decomp/functions.txt FILES...
+
+With --baseline, only the uncited functions the list does not explain are
+printed (and those it lists that are cited now); the exit status is 1 when
+there are any.  The list's header gives the files it was measured against.
 
 FUNCTIONS is the index ExportDecomp.java wrote (SEG:OFF size name).  Every
 `FUN_SSSS_OOOO` / `LAB_SSSS_OOOO` label and every bare `SSSS:OOOO` address
@@ -44,14 +49,29 @@ def load_index(path):
     return funcs
 
 
+def load_baseline(path):
+    known = {}
+    for line in open(path, encoding='utf-8'):
+        if line.startswith('#') or not line.strip():
+            continue
+        f = line.split(None, 3)
+        known[f[0].upper()] = f[2]
+    return known
+
+
 def main():
-    if len(sys.argv) < 3:
+    args = sys.argv[1:]
+    baseline = None
+    if args[:1] == ['--baseline']:
+        baseline = load_baseline(args[1])
+        args = args[2:]
+    if len(args) < 2:
         sys.exit(__doc__)
-    funcs = load_index(sys.argv[1])
+    funcs = load_index(args[0])
     starts = sorted(funcs)
     cited = set()
     strays = set()
-    for path in sys.argv[2:]:
+    for path in args[1:]:
         text = open(path, encoding='utf-8', errors='replace').read()
         addrs = set()
         for m in LABEL.finditer(text):
@@ -71,6 +91,24 @@ def main():
                 strays.add(a)
     unread = [(funcs[s][0], s) for s in funcs if s not in cited]
     unread.sort(reverse=True)
+    if baseline is not None:
+        now = {funcs[s][2] for _, s in unread}
+        new = [(b, s) for b, s in unread if funcs[s][2] not in baseline]
+        gone = sorted(a for a in baseline if a not in now)
+        kinds = {}
+        for a in now & set(baseline):
+            kinds[baseline[a]] = kinds.get(baseline[a], 0) + 1
+        print(f'; functions {len(funcs)}, cited {len(cited)}, uncited {len(unread)}: '
+              f'{len(unread) - len(new)} in the baseline ('
+              + ', '.join(f'{k} {v}' for k, v in sorted(kinds.items(), key=lambda kv: -kv[1]))
+              + f'), {len(new)} new')
+        print('; --- uncited and not in the baseline ---')
+        for nbytes, s in new:
+            print(f'{funcs[s][2]}  {nbytes:6d}  {funcs[s][1]}')
+        print('; --- in the baseline but cited now (drop them from it) ---')
+        for a in gone:
+            print(a)
+        return 1 if new else 0
     print(f'; functions {len(funcs)}, cited {len(cited)}, '
           f'uncited {len(unread)} ({sum(b for b, _ in unread)} bytes)')
     print('; --- reached but never cited (bytes, name) ---')
@@ -83,4 +121,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

@@ -1,0 +1,350 @@
+# Functions of PRINCE.EXE that no file of this repository cites, by
+# address, as of 2026-11-08, with why. `tools/cited.py --baseline` reports
+# only what differs from this list, so a new gap shows. Measured as:
+#   python3 tools/cited.py --baseline tools/cited_baseline.txt \
+#     build/decomp/functions.txt $(git ls-files "src/*.[ch]" "platform/*.[ch]" "host/*.[ch]" "tools/*.py")
+# Kinds: crt, video, sound, timer, image, dat (DOS-side code the port
+# replaces or runs at build time); dos (a DOS/BIOS call); startup; dead (no
+# callers); split (a piece Ghidra cut out of a routine); scene (a cutscene
+# entry whose effect is in the scene scripts); carried (named without its
+# segment); helper (the library segment's own helpers); unread.
+#
+# address    bytes  kind     why
+1CC8:A282   1502  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1000:254E    770  startup  the sound card set-up from the config and command line
+1CC8:5FD9    540  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:021E    451  helper   library helper (input, pages, prompts), not read one by one
+1CC8:09EC    448  helper   library helper (input, pages, prompts), not read one by one
+1CC8:20CE    417  helper   library helper (input, pages, prompts), not read one by one
+1CC8:56F0    409  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:9D58    401  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:9136    401  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:5E00    373  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:A002    344  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:99DA    341  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:1B7E    321  carried  fade step, cited bare in src/pop_cutscene.c
+1CC8:A5AE    312  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:1DE7    305  carried  fade step, cited bare in src/pop_cutscene.c
+1CC8:85E2    303  image    run-time unpacking and conversion; done at build time (tools/pop_gfx.py)
+1CC8:1661    288  helper   library helper (input, pages, prompts), not read one by one
+1000:17DF    287  startup  video mode from the command-line words, then the page
+1CC8:7652    243  image    run-time unpacking and conversion; done at build time (tools/pop_gfx.py)
+1CC8:A99C    236  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:A6E8    232  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:D9C7    221  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:92DA    221  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:5083    211  dos      DOS/BIOS call wrapper (INT 0x10 IO DX)
+1CC8:94E5    209  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:4046    207  dos      DOS/BIOS call wrapper (INT 0x10 IO DX)
+1000:022E    206  split    Ghidra's split inside a routine (no prologue)
+1CC8:E164    205  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:18AF    202  carried  striped clear around the fades (1000:3998, 3A9C); verified with them
+1CC8:0834    195  helper   library helper (input, pages, prompts), not read one by one
+1CC8:A7D4    189  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1000:288C    183  startup  a file read whole into a new block
+1CC8:0D52    179  helper   library helper (input, pages, prompts), not read one by one
+1CC8:788A    173  image    run-time unpacking and conversion; done at build time (tools/pop_gfx.py)
+1CC8:4163    173  dos      DOS/BIOS call wrapper (INT 0x10)
+1CC8:93B8    168  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:37A7    166  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1000:21C6    165  startup  disk_name: the disk prompt for an archive
+1CC8:70D7    162  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:71BF    158  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:A1E4    157  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:AE7E    156  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:9BCC    156  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:AFAE    154  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:7514    152  timer    PIT timer service; LP_Clock replaces it
+1CC8:743B    152  timer    PIT timer service; LP_Clock replaces it
+1CC8:7392    149  timer    PIT timer service; LP_Clock replaces it
+1CC8:69D7    149  carried  digitised sound, cited bare in platform/lp_sfx.c
+1CC8:B55D    147  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:AF1A    146  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1000:213A    140  startup  the archives' insert-disk callback (DS:3500)
+1CC8:2043    138  helper   library helper (input, pages, prompts), not read one by one
+1CC8:1825    138  carried  fade-in creation (1000:3998); the fades are verified against recordings
+1CC8:7937    137  image    run-time unpacking and conversion; done at build time (tools/pop_gfx.py)
+1CC8:1D1E    132  carried  fade-out creation, cited bare in src/pop_cutscene.c
+1CC8:A160    131  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:6954    131  carried  digitised sound, cited bare in platform/lp_sfx.c
+1000:05EA    130  split    Ghidra's split inside a routine (no prologue)
+1CC8:DE92    129  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:348F    128  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:AACA    126  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:7278    125  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:002B    123  dos      DOS/BIOS call wrapper (INT 0x21)
+1CC8:AB72    122  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:8B78    122  dat      archive reading; done at build time (tools/pop_dat.py)
+1CC8:72F6    116  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:11A4    114  helper   an image set freed and its palette banks released
+1CC8:6A6C    113  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:ACFC    112  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:9EEA    110  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:9698    110  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:8CFF    110  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:AC8E    109  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:2426    109  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:9C9C    108  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:6BF2    107  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:A932    106  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:3D2D    105  helper   rectangle intersection
+1000:0A16    104  split    Ghidra's split inside a routine (no prologue)
+1000:56B2    102  split    Ghidra's split inside a routine (no prologue)
+1CC8:D271    101  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:9804    101  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:7F62    101  image    run-time unpacking and conversion; done at build time (tools/pop_gfx.py)
+1000:40A7    101  split    Ghidra's split inside a routine (no prologue)
+1CC8:E079    100  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:8C9B    100  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1000:64FA    100  split    Ghidra's split inside a routine (no prologue)
+1CC8:08F7     99  helper   library helper (input, pages, prompts), not read one by one
+1CC8:A8D2     96  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:ADCE     95  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:1CBF     95  helper   library helper (input, pages, prompts), not read one by one
+1CC8:0EF7     95  helper   library helper (input, pages, prompts), not read one by one
+1CC8:23C8     94  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:1517     93  helper   library helper (input, pages, prompts), not read one by one
+1CC8:0F56     93  helper   library helper (input, pages, prompts), not read one by one
+1CC8:0BE3     93  helper   library helper (input, pages, prompts), not read one by one
+1CC8:3AF6     92  dos      DOS/BIOS call wrapper (INT 0x10)
+1CC8:1605     92  helper   library helper (input, pages, prompts), not read one by one
+1CC8:DD9B     91  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:9036     91  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:8E50     91  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:8004     91  image    run-time unpacking and conversion; done at build time (tools/pop_gfx.py)
+1CC8:078D     90  helper   library helper (input, pages, prompts), not read one by one
+1CC8:97AA     89  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:98DE     87  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:9706     86  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:0E52     85  helper   library helper (input, pages, prompts), not read one by one
+1CC8:14C4     83  helper   library helper (input, pages, prompts), not read one by one
+1CC8:8840     82  dat      archive reading; done at build time (tools/pop_dat.py)
+1CC8:5D8E     82  dos      DOS/BIOS call wrapper (INT 0x10)
+1CC8:24D4     81  dos      DOS/BIOS call wrapper (INT 0x10)
+1CC8:9646     80  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:04AB     80  helper   library helper (input, pages, prompts), not read one by one
+1CC8:AE2E     79  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:3FF3     79  helper   rectangle union
+1CC8:C63E     78  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:87F4     76  dat      archive reading; done at build time (tools/pop_dat.py)
+1CC8:8060     73  image    run-time unpacking and conversion; done at build time (tools/pop_gfx.py)
+1CC8:3921     73  helper   a sub-page over a rectangle
+1CC8:8892     72  dat      archive reading; done at build time (tools/pop_dat.py)
+1CC8:1F4E     71  helper   library helper (input, pages, prompts), not read one by one
+1CC8:7179     70  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:E11E     69  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:AC4C     66  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:989C     66  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:90D4     66  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:DCC5     65  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:8C5A     65  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:74D3     65  timer    PIT timer service; LP_Clock replaces it
+1000:58DA     65  split    Ghidra's split inside a routine (no prologue)
+1CC8:9460     64  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:1450     64  helper   library helper (input, pages, prompts), not read one by one
+1CC8:0981     64  helper   library helper (input, pages, prompts), not read one by one
+1CC8:19A7     62  helper   blit dispatch by video mode
+1CC8:137C     62  helper   library helper (input, pages, prompts), not read one by one
+1CC8:A892     61  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:0C8C     61  helper   library helper (input, pages, prompts), not read one by one
+1000:555A     61  split    Ghidra's split inside a routine (no prologue)
+1CC8:7F24     60  image    run-time unpacking and conversion; done at build time (tools/pop_gfx.py)
+1CC8:6919     59  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:3542     59  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:95C8     58  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:7FC8     58  image    run-time unpacking and conversion; done at build time (tools/pop_gfx.py)
+1CC8:6526     58  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:C313     57  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:7745     56  image    run-time unpacking and conversion; done at build time (tools/pop_gfx.py)
+1CC8:2390     56  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:0BAC     55  helper   library helper (input, pages, prompts), not read one by one
+1CC8:C6F8     54  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:8A32     54  dat      archive reading; done at build time (tools/pop_dat.py)
+1CC8:1F18     54  helper   library helper (input, pages, prompts), not read one by one
+1CC8:0EA7     54  helper   library helper (input, pages, prompts), not read one by one
+1CC8:BF69     53  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:7BF4     53  image    run-time unpacking and conversion; done at build time (tools/pop_gfx.py)
+1CC8:D7E3     52  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:9C68     52  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:94AE     52  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:84FC     52  image    run-time unpacking and conversion; done at build time (tools/pop_gfx.py)
+1000:68E8     52  split    Ghidra's split inside a routine (no prologue)
+1CC8:DE3F     51  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:3D96     51  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:1016     51  helper   library helper (input, pages, prompts), not read one by one
+1CC8:00A6     51  dos      DOS/BIOS call wrapper (INT 0x21)
+1CC8:975C     50  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:7BA5     49  image    run-time unpacking and conversion; done at build time (tools/pop_gfx.py)
+1000:4825     49  split    Ghidra's split inside a routine (no prologue)
+1CC8:68EA     47  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:68BB     47  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:E0DD     46  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:9B40     46  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:688D     46  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:1979     46  carried  one DAC entry from DS:2CBA: the flash (1000:326B, 32E4)
+1000:4BE2     46  split    Ghidra's split inside a routine (no prologue)
+1CC8:9FD4     45  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:9962     45  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:9094     45  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:8DFE     45  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:17B3     45  helper   a page freed
+1000:754E     45  dead     no callers in the export
+1CC8:D1BC     44  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:9936     44  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:8C02     44  dat      archive reading; done at build time (tools/pop_dat.py)
+1CC8:0E05     44  helper   library helper (input, pages, prompts), not read one by one
+1000:67C0     44  split    Ghidra's split inside a routine (no prologue)
+1000:0776     44  split    Ghidra's split inside a routine (no prologue)
+1CC8:9F83     43  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:9F58     43  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:8C2E     43  dat      archive reading; done at build time (tools/pop_dat.py)
+1CC8:396A     43  helper   rectangle inset
+1CC8:D2D6     42  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:AAA0     42  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:7C29     42  image    run-time unpacking and conversion; done at build time (tools/pop_gfx.py)
+1CC8:3ACC     42  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:0763     42  helper   library helper (input, pages, prompts), not read one by one
+1CC8:D17F     41  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:B626     41  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:AC00     40  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:99B3     39  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:8A7E     39  dat      archive reading; done at build time (tools/pop_dat.py)
+1CC8:3A06     39  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:15DE     39  helper   library helper (input, pages, prompts), not read one by one
+1000:5AD0     39  split    Ghidra's split inside a routine (no prologue)
+1CC8:D8B3     38  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:9D32     38  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:39C9     38  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:3867     38  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:17FF     38  helper   library helper (input, pages, prompts), not read one by one
+1CC8:AB4A     37  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:AC28     36  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:9D08     36  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:8E2C     36  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:6502     36  video    a wait in the video driver
+1CC8:372F     36  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:1B5A     36  helper   library helper (input, pages, prompts), not read one by one
+1CC8:D15C     35  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:BF46     35  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:AD76     35  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:9990     35  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:0FD6     35  helper   library helper (input, pages, prompts), not read one by one
+1CC8:0FB3     35  helper   library helper (input, pages, prompts), not read one by one
+1CC8:9602     34  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:3E0F     34  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:3753     34  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:370D     34  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:D1E8     33  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:9624     33  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:01A6     33  dos      DOS/BIOS call wrapper (INT 0x21)
+1CC8:DE72     32  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:9116     32  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:1F96     32  helper   library helper (input, pages, prompts), not read one by one
+1CC8:8D84     31  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:816E     31  image    run-time unpacking and conversion; done at build time (tools/pop_gfx.py)
+1CC8:616C     31  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:2371     31  dos      DOS/BIOS call wrapper (INT 0x10)
+1CC8:17E0     31  helper   library helper (input, pages, prompts), not read one by one
+1CC8:9B94     30  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:7BD6     30  image    run-time unpacking and conversion; done at build time (tools/pop_gfx.py)
+1CC8:3DC9     30  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:0200     30  helper   library helper (input, pages, prompts), not read one by one
+1000:591B     30  split    Ghidra's split inside a routine (no prologue)
+1CC8:8DE1     29  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:64D0     29  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1000:2BD9     29  scene    the princess placed (2C2C), called by a cited scene
+1000:2BB2     29  scene    the princess placed (2BF6), called by a cited scene
+1000:2B95     29  scene    the princess placed (2C2C), called by a cited scene
+1CC8:8DA3     28  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:7376     28  timer    PIT timer service; LP_Clock replaces it
+1CC8:3995     28  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1000:5512     28  split    Ghidra's split inside a routine (no prologue)
+1CC8:978E     27  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:3775     27  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1000:0969     27  split    Ghidra's split inside a routine (no prologue)
+1CC8:725D     26  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:384D     26  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:0EDD     26  helper   library helper (input, pages, prompts), not read one by one
+1CC8:0011     26  dos      DOS/BIOS call wrapper (INT 0x21)
+1CC8:DD42     25  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:7639     25  image    run-time unpacking and conversion; done at build time (tools/pop_gfx.py)
+1CC8:09C1     25  helper   library helper (input, pages, prompts), not read one by one
+1CC8:AA88     24  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:39B1     24  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1000:2B5A     24  scene    the mouse placed (2B72), called by a cited scene
+1CC8:D382     23  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:C3B6     23  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:9B7C     23  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:8D6D     23  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:39EF     23  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1000:2A87     23  scene    cutscene step, cited bare in src/pop_cutscene.c
+1CC8:8A68     22  dat      archive reading; done at build time (tools/pop_dat.py)
+1CC8:0C76     22  helper   library helper (input, pages, prompts), not read one by one
+1CC8:096B     22  helper   library helper (input, pages, prompts), not read one by one
+1CC8:95B3     21  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:4115     21  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:D7CF     20  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:D1A8     20  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:ABEC     20  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:7427     20  timer    PIT timer service; LP_Clock replaces it
+1CC8:64ED     20  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:6158     20  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:5056     20  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:3A2D     20  helper   a far pointer into the page's record
+1CC8:347B     20  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:1FC9     20  helper   library helper (input, pages, prompts), not read one by one
+1000:2487     20  startup  a start-up string drawn on the page
+1CC8:9BB8     19  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:90C1     19  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:70C4     19  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:1FB6     19  helper   library helper (input, pages, prompts), not read one by one
+1000:6291     19  dead     no callers in the export
+1CC8:E10B     18  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:D370     18  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:988A     18  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:412A     18  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:09DA     18  helper   library helper (input, pages, prompts), not read one by one
+1CC8:03F3     18  dos      DOS/BIOS call wrapper (INT 0x10)
+1000:5AAC     18  split    Ghidra's split inside a routine (no prologue)
+1000:327A     18  split    Ghidra's split inside a routine (no prologue)
+1CC8:92C9     17  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:8DD0     17  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:8DBF     17  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:413C     17  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:095A     17  helper   library helper (input, pages, prompts), not read one by one
+1CC8:987A     16  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:986A     15  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1000:5D96     15  split    Ghidra's split inside a routine (no prologue)
+1CC8:94A0     14  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:D03A     13  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1CC8:9FC1     13  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:9B6E     13  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:9B32     13  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:9FB6     11  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1000:65B6     11  split    Ghidra's split inside a routine (no prologue)
+1CC8:AD6C     10  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1000:2BCF     10  scene    the princess placed (2C2C), called by a cited scene
+1CC8:0008      9  dos      DOS/BIOS call wrapper (INT 0x21)
+1000:2A25      9  split    Ghidra's split inside a routine (no prologue)
+1CC8:9FAE      8  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:65FA      8  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:019E      8  dos      DOS/BIOS call wrapper (INT 0x21)
+1000:4BA4      8  split    Ghidra's split inside a routine (no prologue)
+1CC8:D787      7  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1000:64EA      7  split    Ghidra's split inside a routine (no prologue)
+1CC8:9D2C      6  crt      Microsoft C runtime (heap, start-up, file I/O, printf, strings)
+1CC8:414D      4  video    the video driver's entry through DS:3162
+1CC8:4042      4  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:3A74      4  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1CC8:3A70      4  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1000:691C      4  split    Ghidra's split inside a routine (no prologue)
+1000:47CF      4  split    Ghidra's split inside a routine (no prologue)
+1CC8:C367      3  sound    speaker/Adlib/Sound Blaster/MIDI driver; the Loopy synth replaces it
+1000:58AE      3  split    Ghidra's split inside a routine (no prologue)
+1000:07D2      3  split    Ghidra's split inside a routine (no prologue)
+1000:C73B      2  split    Ghidra's split inside a routine (no prologue)
+1000:0A67      2  split    Ghidra's split inside a routine (no prologue)
+2BA7:36E4      1  other    a one-byte entry past the program segments
+1CC8:62B8      1  video    VGA/EGA/CGA/Tandy/Hercules driver; the Loopy video replaces it
+1000:655E      1  split    Ghidra's split inside a routine (no prologue)
+1000:642A      1  split    Ghidra's split inside a routine (no prologue)
