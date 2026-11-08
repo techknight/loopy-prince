@@ -58,6 +58,10 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
   fade in takes 18 frames, 1.83 s; the steps show at their times
   between frames). A real PC's phases vary from run to run; any one
   run of the original would show one of the patterns the model can.
+  The port keeps the intro's phase for every scene, so in the scenes
+  before levels 2, 4, 6, 8, 9 and 12 the fade's last step lands in frame
+  18 where the recordings of those scenes had it in frame 17: one frame,
+  within what the original varies by.
 
 ## Controls
 
