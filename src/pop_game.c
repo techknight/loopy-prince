@@ -5,7 +5,7 @@
 // The level flow: starting a level (1000:4C70, 1000:4CCC and the code
 // after its music wait at 1000:4DD8 / 1000:4F9E), the level loop's
 // exits (1000:5170's two returns) and the next level (the loop head at
-// 1000:4DEE). notes/docs/frame.md, levelflow.md.
+// 1000:4DEE).
 //
 
 #include <string.h>

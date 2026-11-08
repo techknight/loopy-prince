@@ -29,14 +29,13 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
 - The manual-lookup potion quiz that the original runs before level 2
   (the level loop's head routes level 2 through level 15 when the
   registration word is missing, `1000:4DEE`) is skipped: the port goes
-  straight to level 2. The routine still exists in the notes; only the
-  branch into it is not taken.
+  straight to level 2. Only the branch into it is not taken.
 
 ## Timing
 
 - The original's clock is the PC timer reprogrammed to 60 Hz (19886
   counts of 1193181.67 Hz = 16.6667 ms) and a game frame is 5 of its
-  ticks, 6 while the kid's sword is out (notes: frame.md). The port
+  ticks, 6 while the kid's sword is out (`1CC8:7376`, its ISR `1CC8:74D3`). The port
   keeps those periods from its own 2 ms hardware tick, counted in
   thirds (a 60 Hz tick is exactly 8 1/3 of them, a 5-tick frame 41 2/3),
   so the long-run rate is the original's and each frame ends within
@@ -67,7 +66,7 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
   B are Shift (the original counts the Shift keys held, but only ever
   tests the count as nonzero, so two buttons or one are the same);
   Start is Esc (pause); C is Space (the time left); D is Ctrl-S (sound
-  on/off). Notes: input.md.
+  on/off) (`platform/lp_game_input.c`).
 - The pause (Esc, 1000:066C) is Start: "GAME PAUSED" in the text line
   and the frame held until a button, as the original holds until a key
   (1000:1650); the clock does not run meanwhile in either. The
@@ -79,7 +78,7 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
   carried, the pad is a keyboard.
 - The cheat mode (`prince improved`, `[12C]`) and its keys are carried
   in the core (the host's scripted walks use them to reach rooms and
-  states: input.md), but the pad has no keys for them, so on the console
+  states), but the pad has no keys for them, so on the console
   the game runs without them.
 
 ## Title, demo, ending
@@ -117,7 +116,7 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
 
 - The Loopy's synth (a uPD937 wavetable reached as MIDI bytes) is not an
   OPL2 and has no sampled sound. The set-up reproduced is Sound Blaster
-  + Adlib (notes: sound.md): the 22 tunes are the original's standard
+  + Adlib: the 22 tunes are the original's standard
   MIDI files played on the synth's presets, one preset per Adlib
   instrument chosen from the instrument's operator parameters
   (`assets/audio/instruments.toml`, `tools/pop_audio.py --opl`); the
@@ -140,7 +139,7 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
 
 - The picture is drawn the original's way (the room on entry, then
   each frame the peels of the sprites put back and the marked tiles and
-  the sprites drawn again, notes: render.md) and matches it pixel for
+  the sprites drawn again, `src/pop_render.c`) and matches it pixel for
   pixel on the level-1 walk. Two edges are the port's own: the original
   stops with "Peels OverFlow" past 50 peels in a frame, the port keeps
   a 32 KB store and draws the room afresh on the next frame should it

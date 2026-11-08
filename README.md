@@ -41,6 +41,9 @@ its data files decoded as that code decodes them. Emulator observation
 verifies what the reading found; it is never the source. Every routine the
 port reproduces is cited by address in the code that reproduces it. What
 the Loopy cannot do the original's way is listed in `DIFFERENCES.md`.
+Comments that name a `*.md` file such as `frame.md` or `render.md` point
+to the author's research notes, which are not part of this repository; the
+addresses beside them are the citation.
 
 ## Getting started
 
