@@ -4,7 +4,6 @@
 //
 // See pop_kid.h. Each routine is the original's, cited by address, with
 // its reads and writes in the original's order (notes/docs/kid.md).
-// Routines not yet carried are in pop_todo.c.
 //
 
 #include <string.h>
@@ -989,8 +988,9 @@ static void pick_up_or_step(void)
 		} else {
 			pickup_start(cur_mods[tile_index] >> 5);
 			seq_start(0x4E);
-			if (current_level == 0xF)
-				quiz_potion_taken();        // the copy-protection level's list
+			// Here 69B6 also notes the potion on the copy-protection
+			// level (current_level 0xF); the port never loads that level
+			// (level_to_load, DIFFERENCES.md), so it is not carried.
 		}
 	} else {
 		int d = check_ahead();

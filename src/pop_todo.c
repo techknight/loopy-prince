@@ -30,8 +30,3 @@ void pop_fatal(const char *what)
 	for (;;)
 		;
 }
-
-void quiz_potion_taken(void)
-{
-	pop_todo_hit("1000:69B6's quiz_potion_taken");
-}
