@@ -432,6 +432,7 @@ static void b883(void)
 	}
 }
 
+// 1000:BDF5 (draw_type16 in the Ghidra export)
 static void bdf5(void)
 {
 	POP_DRAW_TAG("bdf5");

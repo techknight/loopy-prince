@@ -765,7 +765,8 @@ static void exit_right_events(void)
 }
 
 // 1000:4004: has the kid left the room? Returns the direction taken
-// (0 L, 1 R, 2 up, 3 down) or -1.
+// (0 L, 1 R, 2 up, 3 down) or -1. Ghidra splits off the switch on the
+// direction (1000:4044) and the -1 return (1000:407D).
 static int room_leave_check(void)
 {
 	int y = Char.y, action = Char.action;

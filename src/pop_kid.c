@@ -229,7 +229,7 @@ void get_row_collision_data(void)
 		row_collision_scan(curr_row_coll_flags, curr_row_coll_room, coll_row);
 		row_collision_scan(below_row_coll_flags, below_row_coll_room, (int8_t) (coll_row + 1));
 		row_collision_scan(above_row_coll_flags, above_row_coll_room, (int8_t) (coll_row - 1));
-		for (i = 9; i >= 0; --i) {
+		for (i = 9; i >= 0; --i) {              // 1000:5882 (Ghidra's split of this loop)
 			if (curr_row_coll_room[i] >= 0 && prev_coll_room[i] == curr_row_coll_room[i]) {
 				if ((prev_coll_flags[i] & 0x0F) == 0 && (curr_row_coll_flags[i] & 0x0F) != 0)
 					coll_col_right = (int8_t) i;
@@ -663,7 +663,8 @@ static void grab_ledge(void)
 	}
 }
 
-// 1000:6400: a fatal landing.
+// 1000:6400: a fatal landing. (Ghidra splits 6304's tail as 1000:63DC and
+// 1000:640E: the hurt and fatal landings' sound, sequence and step.)
 static void land_dead(void)
 {
 	take_damage(100);
@@ -2009,8 +2010,8 @@ void game_frame(void)
 			sound_stop_all();
 			loaded_game_5a78 = 1;   // the hit points carry into level 13
 		}
-		timer_c5bc();                           // 1000:C5BC
-		if (current_level < 0xD && remaining_minutes == 0)
+		timer_c5bc();                           // 1000:C5BC (at 1000:0A8A)
+		if (current_level < 0xD && remaining_minutes == 0)     // 1000:0A8F
 			time_up_35ff();
 	}
 }
@@ -2298,8 +2299,10 @@ void hotkeys_05a1(int key)
 		key = 1;                                // dead: Shift or Enter restart the level
 	if (key == 0)
 		return;
-	if (key == 0x12) {                          // Ctrl-R: the title
+	if (key == 0x12) {                          // Ctrl-R: the title (1000:070C)
 		start_level_arg = 0;
+		if (quiz_after_level_12e != -1)
+			quiz_after_level_12e = 2;
 		level_restart_0417 = 1;
 		return;
 	}
@@ -2312,7 +2315,7 @@ void hotkeys_05a1(int key)
 			sound_stop_all();
 			level_end = 1;
 		}
-	} else if (key == 7) {                      // Ctrl-G: save
+	} else if (key == 7) {                      // Ctrl-G: save (1000:06B0; Ghidra's 1000:06AD starts mid-instruction)
 		if (current_level > 2 && current_level < 0xE)
 			save_game_1f13();
 	} else if (key == 0xA) {                    // Ctrl-J: the joystick (1CC8:1574 finds none here)
