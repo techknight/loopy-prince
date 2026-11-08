@@ -330,21 +330,31 @@ int pop_x_scale_c716(int x)
 // aligns to the pixel) a peel is the image's whole rectangle, clipped to
 // the screen only.
 #define PEEL_MAX   50
+#ifndef PEEL_BYTES              // CFLAGS_EXTRA=-DPEEL_BYTES=n forces the overflow path in a test
 #define PEEL_BYTES 32768
+#endif
+// The port's: should the store fill, a peel's rows on the text line (below
+// the play area, which the fallback's room redraw does not cover) are kept
+// here, so that the text line still comes back whole (pop_render.c).
+#define PEEL_LINE_MAX   PEEL_MAX
+#define PEEL_LINE_BYTES 4096
 
 static struct {
 	int16_t x, y, w, h;
 	uint32_t off;
-} peels[PEEL_MAX];
-static int npeels;
-static uint32_t peel_used;
+	uint8_t line;               // in peel_line_store
+} peels[PEEL_MAX + PEEL_LINE_MAX];
+static int npeels, nline;
+static uint32_t peel_used, line_used;
 static uint8_t peel_store[PEEL_BYTES];
+static uint8_t peel_line_store[PEEL_LINE_BYTES];
 int pop_peel_overflow;
 
 static void peel_save(int x, int y, int w, int h)
 {
-	int x1 = x + w, y1 = y + h, r;
+	int x1 = x + w, y1 = y + h, r, line = 0;
 	uint8_t *dst;
+	uint32_t off;
 
 	if (x < 0)
 		x = 0;
@@ -358,19 +368,34 @@ static void peel_save(int x, int y, int w, int h)
 	h = y1 - y;
 	if (w <= 0 || h <= 0)
 		return;
-	if (npeels >= PEEL_MAX || peel_used + (uint32_t) (w * h) > PEEL_BYTES) {
+	if (npeels - nline >= PEEL_MAX || peel_used + (uint32_t) (w * h) > PEEL_BYTES) {
 		pop_peel_overflow = 1;
-		return;
+		// keep the rows on the text line, if any and if they fit
+		if (y1 <= POP_PLAY_H)
+			return;
+		if (y < POP_PLAY_H)
+			y = POP_PLAY_H;
+		h = y1 - y;
+		if (nline >= PEEL_LINE_MAX || line_used + (uint32_t) (w * h) > PEEL_LINE_BYTES)
+			return;
+		line = 1;
 	}
+	off = line ? line_used : peel_used;
 	peels[npeels].x = (int16_t) x;
 	peels[npeels].y = (int16_t) y;
 	peels[npeels].w = (int16_t) w;
 	peels[npeels].h = (int16_t) h;
-	peels[npeels].off = peel_used;
-	dst = peel_store + peel_used;
+	peels[npeels].off = off;
+	peels[npeels].line = (uint8_t) line;
+	dst = (line ? peel_line_store : peel_store) + off;
 	for (r = 0; r < h; ++r, dst += w)
 		memcpy(dst, pop_canvas + (y + r) * POP_SCREEN_W + x, (size_t) w);
-	peel_used += (uint32_t) (w * h);
+	if (line) {
+		line_used += (uint32_t) (w * h);
+		++nline;
+	} else {
+		peel_used += (uint32_t) (w * h);
+	}
 	++npeels;
 }
 
@@ -378,19 +403,23 @@ void pop_peel_restore(void)
 {
 	while (npeels > 0) {
 		int i = --npeels, r;
-		const uint8_t *src = peel_store + peels[i].off;
+		const uint8_t *src = (peels[i].line ? peel_line_store : peel_store) + peels[i].off;
 
 		for (r = 0; r < peels[i].h; ++r, src += peels[i].w)
 			memcpy(pop_canvas + (peels[i].y + r) * POP_SCREEN_W + peels[i].x, src, (size_t) peels[i].w);
 		touch(peels[i].x, peels[i].y, peels[i].w, peels[i].h);
 	}
 	peel_used = 0;
+	line_used = 0;
+	nline = 0;
 }
 
 void pop_peel_drop(void)
 {
 	npeels = 0;
+	nline = 0;
 	peel_used = 0;
+	line_used = 0;
 }
 
 // ---------------------------------------------------------------------------

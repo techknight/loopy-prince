@@ -690,11 +690,27 @@ static void objects_c39e(void)
 	hud_13c6();
 }
 
+// The port's: the peel store overflowed last frame (pop_draw.c), so some
+// sprite's background was not kept. The original stops with "Peels
+// OverFlow" past 0x32 peels; the port's store is sized far above what a
+// frame holds, and should it ever fill, the next frame starts with the
+// room drawn afresh on a cleared play area, as on entry (DIFFERENCES.md).
+// Only the picture: the original's redraw flag [4E06] and the room-change
+// state are left alone.
+static int peels_lost;
+
 void pop_render_frame(void)
 {
 	POP_DRAW_TAG("pop_render_frame");
 	int i;
 
+	if (peels_lost) {
+		peels_lost = 0;
+		if (blind_4eb2 == 0) {
+			pop_peel_restore();                 // what was kept, the text line's rows among it
+			pop_room_draw(drawn_room, 1);       // the play area afresh; the lists below draw over it
+		}
+	}
 	// 1000:0AA3: the list counts cleared; 1000:BBC4: the falling floors
 	// (9DAB), the characters (C39E), the tile scan (BBD2)
 	pop_list_clear();
@@ -713,12 +729,9 @@ void pop_render_frame(void)
 	pop_list_flush(POP_LIST_BACK);
 	pop_list_flush(POP_LIST_SPRITE);
 	pop_list_flush(POP_LIST_FORE);
-	// The original stops with "Peels OverFlow" past 0x32 peels; the port's
-	// store is sized for far more than a frame holds, and should it ever
-	// fill, the next frame draws the room afresh (DIFFERENCES.md).
 	if (pop_peel_overflow) {
 		pop_peel_overflow = 0;
-		need_redraw_4e06 = 1;
+		peels_lost = 1;
 	}
 }
 
