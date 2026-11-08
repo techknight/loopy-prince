@@ -280,7 +280,7 @@ def tune_events(sound):
     os.makedirs(tmp, exist_ok=True)
     path = os.path.join(tmp, f'snd{sound.id:02d}.mid')
     with open(path, 'wb') as fh:
-        fh.write(sound.smf)
+        fh.write(sound.smf_played)      # the tempos the original's sequencer plays (pop_sound)
     return lps_smf.read(path)[0]
 
 

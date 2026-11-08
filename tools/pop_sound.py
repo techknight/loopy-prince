@@ -57,12 +57,99 @@ class Sound:
         elif self.type & 2:
             self.kind = 'midi'
             self.smf = body[1:]
-            self.ms = smf_end_ms(self.smf)
+            self.smf_played = played_smf(self.smf)
+            self.ms = smf_end_ms(self.smf_played)
         else:
             # (IBM_SND1's ids 1, 11, 19..22 are a lone type byte: nothing)
             self.kind = 'speaker'
             self.rate = struct.unpack_from('<H', body, 1)[0] if len(body) >= 3 else 0
             self.ms = speaker_ms(body) if len(body) >= 3 else 0
+
+
+# The sequencer's clock. 1CC8:6FD0 installs its interrupt 1CC8:70D7 at
+# [327A] = 240 Hz through timer_install 1CC8:7392, which programs the PIT
+# with floor(0x1234DD / rate) (the base at DS:34E6). Each interrupt adds
+# the step [3280]:[3282] (MIDI ticks, 16.16) that 1CC8:7179 makes from the
+# tempo with three truncating 16.16 divides (1CC8:7278):
+#   floor(floor(256e6 / rate) * 65536 / floor(tempo * 256 / division)).
+# A tempo event reaches 7179 through 1CC8:7248, which loads the meta's
+# first byte into DL and the next two as a little-endian word, so the
+# tempo the sequencer uses has its two low bytes swapped (0x0B71B0, 750000,
+# plays as 0x0BB071, 766065). The default before any event, 500000 from
+# [3325]:[3327], is passed whole. Measured in BizHawk (notes: title.md):
+# tune 55 steps 2 + 40025/65536 ticks an interrupt, as this gives.
+SEQ_RATE = 240
+SEQ_HZ = 1193181.67 / (0x1234DD // SEQ_RATE)
+SEQ_DEFAULT_TEMPO = 500000
+
+
+def _fixdiv(a, b):
+    return (a << 16) // b                               # 1CC8:7278
+
+
+def seq_step(tempo, division):
+    """MIDI ticks an interrupt, 16.16, for the tempo 7179 is given."""
+    r1 = _fixdiv(tempo << 8, division << 16)
+    r2 = _fixdiv(0x0F424000, SEQ_RATE << 16)
+    return _fixdiv(r2, r1)
+
+
+def played_tempo(tempo, division, from_event=True):
+    """The microseconds a quarter note really lasts on the original's
+    sequencer for a tempo event's value (or the default's)."""
+    if from_event:
+        tempo = (tempo & 0xFF0000) | ((tempo & 0xFF) << 8) | ((tempo >> 8) & 0xFF)
+    step = seq_step(tempo, division)
+    return int(round(division * 1e6 * 65536 / (step * SEQ_HZ)))
+
+
+def played_smf(data):
+    """The SMF with each tempo event holding the tempo the original plays
+    (played_tempo); a file with no tempo at its start gets the default's
+    played value as a first event. Format 0, one track, as every tune is."""
+    division = struct.unpack('>H', data[12:14])[0]
+    i = 14
+    assert data[i:i + 4] == b'MTrk'
+    n = struct.unpack('>I', data[i + 4:i + 8])[0]
+    start = i + 8
+    end = start + n
+    out = bytearray(data)
+    i = start
+    status = 0
+    first_tempo_at_zero = False
+    t = 0
+    while i < end:
+        v = 0
+        while True:
+            b = data[i]
+            i += 1
+            v = (v << 7) | (b & 0x7F)
+            if b < 0x80:
+                break
+        t += v
+        b = data[i]
+        if b == 0xFF:
+            typ, ln = data[i + 1], data[i + 2]
+            if typ == 0x51 and ln == 3:
+                tempo = int.from_bytes(data[i + 3:i + 6], 'big')
+                out[i + 3:i + 6] = played_tempo(tempo, division).to_bytes(3, 'big')
+                if t == 0:
+                    first_tempo_at_zero = True
+            if typ == 0x2F:
+                break
+            i += 3 + ln
+        elif b in (0xF0, 0xF7):
+            i += 2 + data[i + 1]
+        else:
+            if b >= 0x80:
+                status = b
+                i += 1
+            i += 1 if (status & 0xF0) in (0xC0, 0xD0) else 2
+    if not first_tempo_at_zero:
+        ev = b'\x00\xff\x51\x03' + played_tempo(SEQ_DEFAULT_TEMPO, division, False).to_bytes(3, 'big')
+        out[start:start] = ev
+        out[start - 4:start] = struct.pack('>I', n + len(ev))
+    return bytes(out)
 
 
 def smf_end_ms(data):
