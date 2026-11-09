@@ -35,16 +35,25 @@
 // One 60 Hz tick = 19886 / 1193181.67 s = 16.66667 ms = 8 1/3 of the
 // clock's 2 ms ticks; in thirds: 25 per tick. (The fine counter would
 // place a frame within a microsecond, but LoopyMSE cannot emulate the
-// 16-bit TCNT read it needs, lp_clock.c; the 2 ms tick keeps the
-// long-run rate exact and lands each frame within 2 ms.)
+// 16-bit TCNT read it needs, lp_clock.c; the 2 ms tick lands each frame
+// within 2 ms, and Deadline keeps the waits on the 60 Hz grid, so the
+// long-run rate is exact.)
 #define TICK_THIRDS   25u
 
 static uint32_t deadline3;              // the frame's end, in thirds of a clock tick
 static uint32_t start3;                 // its start
 
+// The countdown is set when the frame starts and the timer's 60 Hz
+// interrupt takes it down: the wait ends on the n-th tick after the
+// start, on the ticks' grid. Counted from the 2 ms tick the spin left on
+// instead, every frame would run up to 2 ms long (5 ticks: 84 ms, not
+// 83 1/3) and the game would fall behind the music -- level 1's exit
+// tune ended a frame early by the game's count over its 156 frames.
 static void Deadline(int ticks)
 {
-	start3 = LP_ClockTicks() * 3u;
+	uint32_t now3 = LP_ClockTicks() * 3u;
+
+	start3 = now3 - now3 % TICK_THIRDS;
 	deadline3 = start3 + (uint32_t) ticks * TICK_THIRDS;
 }
 
