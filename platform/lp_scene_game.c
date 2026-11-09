@@ -354,6 +354,57 @@ static void BackToTitle(void)
 		RunCutscene(start_level_arg);
 }
 
+#ifdef LP_AUTOPILOT
+// AUTOPILOT=1: the level starts as pophost trace starts it (host/trace.c
+// Trace: "prince improved", no cutscene, the start's draws counted and the
+// seed stepped back so the first frame starts from the script's seed), and
+// each game frame leaves a record on the trace register (LoopyMSE logs
+// every write to it): 0xFEED, the frame, the kid's and the guard's
+// records' bytes 0..13 in pairs, the two hit points, the seed's halves
+// and the drawn room. tools/autopilot_compare.py reads them back.
+#include "lp_autopilot.h"
+
+extern int lp_autopilot_frame;
+
+static void ApStart(int level)
+{
+	uint32_t d0, n, s = LP_AUTOPILOT_SEED;
+
+	rng_seeded = 1;
+	cheats = 1;
+	pop_cutscene_skip = 1;
+	d0 = rng_draws;
+	pop_game_new(level);
+	for (n = rng_draws - d0; n > 0; --n)
+		s = (s - 2531011u) * 3115528533u;       // the inverse of 214013 modulo 2^32
+	rng_seed = s;
+	pop_game_new(level);
+	if (rng_seed != LP_AUTOPILOT_SEED)
+		LP_TRACE_RAW(0xBAD5);
+}
+
+static void ApWords(const uint8_t *p)
+{
+	int i;
+
+	for (i = 0; i < 14; i += 2)
+		LP_TRACE_RAW((p[i] << 8) | p[i + 1]);
+}
+
+static void ApEmit(int frame)
+{
+	LP_TRACE_RAW(0xFEED);
+	LP_TRACE_RAW(frame);
+	ApWords((const uint8_t *) &Kid);
+	ApWords((const uint8_t *) &Guard);
+	LP_TRACE_RAW(kid_hp);
+	LP_TRACE_RAW(guard_hp);
+	LP_TRACE_RAW(rng_seed >> 16);
+	LP_TRACE_RAW(rng_seed & 0xFFFF);
+	LP_TRACE_RAW(drawn_room);
+}
+#endif
+
 static void LevelBegin(int level)
 {
 	pop_level_begin(level);
@@ -372,7 +423,12 @@ int LP_SceneGame(void)
 		game_over_35ff = 0;
 		BackToTitle();
 	} else {
+#ifdef LP_AUTOPILOT
+		ApStart(level);
+		lp_autopilot_frame = 0;
+#else
 		pop_game_new(level);
+#endif
 		if (pop_cutscene_pending())
 			RunCutscene(level);
 	}
@@ -384,8 +440,32 @@ int LP_SceneGame(void)
 
 		// 1000:5176: the countdown first, then the frame's work
 		Deadline(Kid.sword == 2 ? 6 : 5);
+#ifdef LP_AUTOPILOT
+		if (lp_autopilot_frame >= 0)
+			++lp_autopilot_frame;
+#endif
 		pop_level_frame();
 		e = pop_level_exit();
+#ifdef LP_AUTOPILOT
+		if (lp_autopilot_frame > 0) {
+			if (e == 1) {
+				// pophost: the reload's sample, then one more for the
+				// opening wait
+				pop_level_begin(current_level);
+				ApEmit(lp_autopilot_frame);
+				++lp_autopilot_frame;
+				ApEmit(lp_autopilot_frame);
+				Show();
+				Spin();
+				continue;
+			}
+			ApEmit(lp_autopilot_frame);
+			if (e == 2) {
+				LP_TRACE_RAW(0xE417);           // the level's exit: the script is over
+				lp_autopilot_frame = -1;
+			}
+		}
+#endif
 		if (pop_cutscene_pending_level() == POP_CUTSCENE_ENDING) {
 			// 1000:333A from room 5 of level 14: the ending, then the
 			// title ([44B2] = 0, 0417)

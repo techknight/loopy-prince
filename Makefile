@@ -83,10 +83,16 @@ CFLAGS += -DLP_SPLASH=$(SPLASH)
 #
 # AUTOPILOT=1 compiles a replay script into the cartridge and drives the
 # game from it; LoopyMSE's synthesised input lands on a minority of frames.
-# Implies TRACE.
+# Implies TRACE. With LEVEL=N: the level starts as pophost trace starts it
+# and plays src/pop_gen/lp_autopilot.h (tools/autopilot_gen.py KEYS SEED),
+# leaving a record of every frame on the trace register for
+# tools/autopilot_compare.py.
 AUTOPILOT ?= 0
 ifeq ($(AUTOPILOT),1)
 CFLAGS += -DLP_AUTOPILOT -DLP_TRACE_BOOT
+ifeq ($(wildcard src/pop_gen/lp_autopilot.h),)
+$(error AUTOPILOT=1 needs src/pop_gen/lp_autopilot.h: run tools/autopilot_gen.py KEYS SEED first)
+endif
 endif
 # TRACE=1: boot checkpoint trace via a scratch VDP register (lp_platform.h).
 TRACE ?= 0

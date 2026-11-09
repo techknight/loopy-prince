@@ -21,12 +21,46 @@
 #include "pop_save.h"
 #include "lp_save.h"
 
+#ifdef LP_AUTOPILOT
+// AUTOPILOT=1 (a test build): the controls come from the replay script
+// (tools/autopilot_gen.py), game frame lp_autopilot_frame reading the
+// keys of that frame, as pophost trace feeds them (host/trace.c).
+#include "lp_autopilot.h"
+
+int lp_autopilot_frame;                 // set by the scene; 0: the script is over
+static int ap_next;
+
+static void AutopilotRead(void)
+{
+	next_room_request = 0;
+	control_shift = 0;
+	control_y = 0;
+	control_x = 0;
+	while (ap_next < LP_AUTOPILOT_KEYS && lp_autopilot_keys[ap_next].frame < lp_autopilot_frame)
+		++ap_next;
+	if (lp_autopilot_frame > 0 && ap_next < LP_AUTOPILOT_KEYS
+	    && lp_autopilot_keys[ap_next].frame == lp_autopilot_frame) {
+		control_x = lp_autopilot_keys[ap_next].x;
+		control_y = lp_autopilot_keys[ap_next].y;
+		control_shift = lp_autopilot_keys[ap_next].shift;
+	}
+	hotkeys_05a1(0);
+	pause_507a = 0;
+}
+#endif
+
 // 1000:1650: the request flags and the three controls are cleared,
 // then read.
 void input_read(void)
 {
 	uint16_t held = LP_PadHeld();
 
+#ifdef LP_AUTOPILOT
+	if (lp_autopilot_frame > 0) {
+		AutopilotRead();
+		return;
+	}
+#endif
 	next_room_request = 0;
 	control_shift = 0;
 	control_y = 0;
