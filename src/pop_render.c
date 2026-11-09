@@ -437,14 +437,33 @@ static void mirror_kid(void)
 	Char.direction = (int8_t) ~Char.direction;
 }
 
+// 1000:548E: the shadow steps out of the mirror (level 4; the kid jumped
+// into it, 1000:5B32 set [449A]): the kid's reflection becomes the guard
+// record, a shadow (charid 1) with the kid's full hit points; the kid is
+// left with one. The original does it here, in the draw.
+static void shadow_from_mirror(void)
+{
+	POP_DRAW_TAG("shadow_from_mirror");
+	kid_to_char();
+	frame_load();
+	mirror_kid();
+	flag_449a = 0;
+	Char.charid = 1;
+	sound_request(0x2D);
+	char_to_guard();
+	guard_hp = kid_hp_max;
+	guard_hp_max = kid_hp_max;
+	kid_hp = 1;
+	hud_kid_draw(kid_hp_max, 1);
+	hud_hitpoints_draw(guard_hp_max, guard_hp);
+}
+
 // 1000:541C: the kid's reflection in a mirror.
 static void obj_add_mirror(void)
 {
 	POP_DRAW_TAG("obj_add_mirror");
 	if (flag_449a == -1) {
-		// 1000:548E: the shadow steps out of the mirror (level 4): the
-		// guard record becomes the reflection; state work, done in the
-		// frame (pop_level.c) -- here nothing to draw
+		shadow_from_mirror();
 		return;
 	}
 	if (tile_at_feet() == 0xD) {
