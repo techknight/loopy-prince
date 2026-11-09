@@ -10,7 +10,7 @@ The sequence interpreter `1000:739C` (notes/docs/kid.md) walks bytecode
 at Char.curr_seq, a DS pointer; `1000:627E(id)` starts sequence `id` from
 the word table at DS:199A (115 entries, ids 0..114) whose pointers all
 fall in DS:1A80..2385. The frame definitions (`1000:72A2`) are 5-byte
-records: DS:10F2 for the kid (frames 0..0xEE), DS:12BF for the guards
+records: DS:10F2 for the kid (frames 0..0xF0), DS:12BF for the guards
 (frames 0x96..0xBD; 0x66..0x6A are taken as +0x46) and DS:1676 for
 charids 5 and 6 (frames 0..0xA0).
 
@@ -35,7 +35,7 @@ SEQ_TABLE = 0x199A          # 1000:627E
 SEQ_COUNT = 115
 SEQ_LO, SEQ_HI = 0x1A80, 0x2386
 FRAMES = {                  # name: (DS offset, first frame, last frame)
-    'kid': (0x10F2, 0x00, 0xEE),
+    'kid': (0x10F2, 0x00, 0xF0),     # 0xEF, 0xF0: the sword pickup's last two (images 0xAA, 0xAB)
     'guard': (0x12BF, 0x96, 0xBD),
     'other': (0x1676, 0x00, 0xA0),
 }

@@ -459,11 +459,8 @@ int LP_SceneGame(void)
 				Spin();
 				continue;
 			}
-			ApEmit(lp_autopilot_frame);
-			if (e == 2) {
-				LP_TRACE_RAW(0xE417);           // the level's exit: the script is over
-				lp_autopilot_frame = -1;
-			}
+			if (e != 2)
+				ApEmit(lp_autopilot_frame);     // (an exit's after the next level's start, below)
 		}
 #endif
 		if (pop_cutscene_pending_level() == POP_CUTSCENE_ENDING) {
@@ -491,6 +488,15 @@ int LP_SceneGame(void)
 		}
 		if (e == 2) {
 			LevelBegin(next_level);
+#ifdef LP_AUTOPILOT
+			if (lp_autopilot_frame > 0) {
+				// the frame's record shows the next level loaded, as
+				// the recordings' and pophost's do
+				ApEmit(lp_autopilot_frame);
+				LP_TRACE_RAW(0xE417);           // the script is over
+				lp_autopilot_frame = -1;
+			}
+#endif
 			Show();
 			Deadline(5);
 			Spin();

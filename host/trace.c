@@ -498,11 +498,16 @@ int Trace(int level, int frames, const char *keyfile, const char *seed, const ch
 			row(f);
 			continue;
 		}
-		row(f);
 		if (e == 2) {
+			// The next level, as the restart above: the recording's sample
+			// for this frame already shows it loaded (the cutscene skipped,
+			// as the recordings begin after it).
+			pop_level_begin(next_level);
+			row(f);
 			printf("exit at %d: next level %d\n", f, next_level);
 			break;
 		}
+		row(f);
 	}
 	if (frame_out)
 		dump_frame();
