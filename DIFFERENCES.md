@@ -161,4 +161,10 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
   no image (0xFF). The original measures it anyway (1000:786B), reading
   entry 255 of KID.DAT's 219-entry image table, which is whatever heap lies
   past it; the port measures an empty image there (the draw already skips
-  it). It is the level's last frame.
+  it). The frame lasts until the exit's tune ends and the level changes
+  (about 150 frames). What the original measures (height 0x8F4E, half
+  width 2678 in BizHawk) gives a span to x 2784, whose columns 1000:7538
+  reads past its table, from the C runtime's stdio records, which change
+  as the game runs. At level 8's exit (room 3) that span raises spikes in
+  rooms 4 and 23, off screen, in those last frames; the port raises none.
+  Nothing of it outlives the level.

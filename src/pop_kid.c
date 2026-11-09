@@ -116,7 +116,11 @@ void char_extent(void)
 	// Frame 0 (image 0xFF), which the kid's frame becomes as the exit's
 	// stairs end, has no image: 786B reads table entry 255 of KID.DAT's 219,
 	// heap past the table. The port measures nothing (0 x 0), as the draw
-	// lists skip it.
+	// lists skip it. (The original measures height 0x8F4E, half width 2678:
+	// a span to x 2784, whose columns 7538 then reads from the C runtime's
+	// stdio records past its table; at level 8's exit 1000:82ED raises
+	// spikes in rooms 4 and 23 in the frames before the level ends.
+	// DIFFERENCES.md.)
 	if (!img)
 		img = &none;
 	char_half_width = (int16_t) ((img->w + 1) / 2);

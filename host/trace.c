@@ -292,6 +292,14 @@ static void row(int frame)
 	// authoring routes (the recordings have no such column)
 	if (getenv("POP_TRACE_EXTRA"))
 		printf(",%d,%d,%d,%d", have_sword, current_level, next_level, leave_dir_4ee8);
+	// POP_TRACE_TROBS=1: the trob records (tile, room, type), as [4582]
+	if (getenv("POP_TRACE_TROBS")) {
+		int i;
+
+		printf(",");
+		for (i = 0; i < trob_count; ++i)
+			printf("%02x%02x%02x", trobs[i][0], trobs[i][1], trobs[i][2]);
+	}
 	printf("\n");
 }
 
