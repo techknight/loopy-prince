@@ -12,8 +12,11 @@
 #include <stdint.h>
 
 // One iteration of level_loop 1000:5170's body up to the spin: returns
-// nonzero when the level ended ([44CA]).
+// nonzero when the level ended ([44CA]). When the loop leaves for
+// next_level (another level, no sound playing) it does so before the
+// frame's drawing, and pop_level_leaving is set for pop_level_exit.
 int pop_level_frame(void);
+extern int pop_level_leaving;
 
 // game_frame 1000:09D0
 void game_frame(void);

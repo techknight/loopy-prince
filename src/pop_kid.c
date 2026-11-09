@@ -2023,6 +2023,8 @@ void game_frame(void)
 	}
 }
 
+int pop_level_leaving;
+
 // The level loop's body (1000:5170), from the countdown to the spin.
 int pop_level_frame(void)
 {
@@ -2032,8 +2034,14 @@ int pop_level_frame(void)
 	game_frame();
 	if (level_end != 0)
 		return 1;
-	if (next_level != current_level && sound_playing() == 0)
-		sound_stop_all();
+	// 1000:5170 tests this right after game_frame: another level and no
+	// sound playing, it returns before the frame's drawing (whose sound
+	// start, 14BF, would otherwise be heard first: level 6's fall then
+	// counted twice, to level 8)
+	if (next_level != current_level && sound_playing() == 0) {
+		pop_level_leaving = 1;
+		return 0;
+	}
 	hp_flash_5780();                            // 1000:5780
 	room_redraw_0aa3();                         // 1000:0AA3
 	hp_flash_end_579e();                        // 1000:579E

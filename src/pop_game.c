@@ -263,7 +263,8 @@ int pop_level_exit(void)
 		level_end = 0;
 		return 1;
 	}
-	if (next_level != current_level && sound_playing() == 0) {
+	if (pop_level_leaving) {
+		pop_level_leaving = 0;
 		sound_stop_all();
 		flag_4806 = kid_hp_max;                // 1000:51E3: the hit points carry over
 		demo_flag_4e6c = 0;

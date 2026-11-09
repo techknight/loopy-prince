@@ -291,7 +291,7 @@ static void row(int frame)
 	// POP_TRACE_EXTRA=1: the kid's sword ([369E]) and the level, for
 	// authoring routes (the recordings have no such column)
 	if (getenv("POP_TRACE_EXTRA"))
-		printf(",%d,%d", have_sword, current_level);
+		printf(",%d,%d,%d,%d", have_sword, current_level, next_level, leave_dir_4ee8);
 	printf("\n");
 }
 
