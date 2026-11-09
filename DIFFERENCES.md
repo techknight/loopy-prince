@@ -157,3 +157,8 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
   original indexes a table whose other entries are the error strings
   around it (a shadow climbing while the kid is in another frame would
   read them; the port draws nothing there).
+- As the kid finishes the exit's stairs his frame becomes 0, which has
+  no image (0xFF). The original measures it anyway (1000:786B), reading
+  entry 255 of KID.DAT's 219-entry image table, which is whatever heap lies
+  past it; the port measures an empty image there (the draw already skips
+  it). It is the level's last frame.

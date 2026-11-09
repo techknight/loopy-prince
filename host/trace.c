@@ -287,7 +287,12 @@ static void row(int frame)
 		for (i = 0; i < 30; ++i)
 			printf("%02x", pop_level.mods[drawn_room][i]);
 	}
-	printf(",%d,%d,%d\n", text_frames2, text_frames, start_level_arg);
+	printf(",%d,%d,%d", text_frames2, text_frames, start_level_arg);
+	// POP_TRACE_EXTRA=1: the kid's sword ([369E]) and the level, for
+	// authoring routes (the recordings have no such column)
+	if (getenv("POP_TRACE_EXTRA"))
+		printf(",%d,%d", have_sword, current_level);
+	printf("\n");
 }
 
 // pophost trace LEVEL FRAMES KEYS SEED ORIGINAL OUT.bin: the frame after

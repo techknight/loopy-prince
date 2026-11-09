@@ -110,8 +110,15 @@ void char_image_pos(void)
 void char_extent(void)
 {
 	const pop_image_t *img = pop_slot_image(char_slot, char_image + 1);   // the frame's image is 0-based; the set's index 1-based (list_add_sprite adds 1 too)
+	static const pop_image_t none;
 	int t;
 
+	// Frame 0 (image 0xFF), which the kid's frame becomes as the exit's
+	// stairs end, has no image: 786B reads table entry 255 of KID.DAT's 219,
+	// heap past the table. The port measures nothing (0 x 0), as the draw
+	// lists skip it.
+	if (!img)
+		img = &none;
 	char_half_width = (int16_t) ((img->w + 1) / 2);
 	char_width = (int16_t) img->h;
 	char_x_left = (int16_t) (char_x2 / 2 + 0x3A);
