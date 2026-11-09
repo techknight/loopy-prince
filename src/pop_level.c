@@ -995,10 +995,12 @@ void room_enter_1178(void)
 	}
 }
 
-// 1000:3D69: a guard that died is taken off; level 12's shadow merges.
+// 1000:3D69: a guard that fell below the room ([44D8], his y, past 0xD2)
+// is taken off; level 3's skeleton goes on to room 3, level 12's shadow
+// merges.
 void guard_gone_3d69(void)
 {
-	if (Guard.direction != NO_GUARD && Guard.x > 0xD2) {
+	if (Guard.direction != NO_GUARD && Guard.y > 0xD2) {
 		if (Guard.charid == 1) {
 			if (Guard.action == 4) {
 				guard_to_char();
