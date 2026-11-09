@@ -38,12 +38,21 @@ if (-not $p) { exit 1 }
 try {
     $t0 = Get-Date
     $done = $false
+    $lastSeen = $null
     while (-not $done -and ((Get-Date) - $t0).TotalSeconds -lt $MaxSeconds) {
         Start-Sleep -Seconds 5
         if ($p.HasExited) { Write-Output "the emulator exited (code $($p.ExitCode))"; break }
-        # the exit marker: the script is over
-        $hit = Select-String -Path $logFull -Pattern "BM0_BUFFER_CTRL: E417" -SimpleMatch -Quiet
-        if ($hit) { $done = $true }
+        # The exit marker: an E417 with no record (FEED) after it at two polls
+        # in a row. A record's data word can be E417 too (level 13's seed half
+        # was, and stopped the run at frame 345); a record follows that one.
+        $last = Select-String -LiteralPath $logFull -Pattern "BM0_BUFFER_CTRL: (E417|FEED)" |
+            Select-Object -Last 1
+        if ($last -and $last.Matches[0].Groups[1].Value -eq "E417") {
+            if ($lastSeen -eq $last.LineNumber) { $done = $true }
+            $lastSeen = $last.LineNumber
+        } else {
+            $lastSeen = $null
+        }
     }
     $secs = [int]((Get-Date) - $t0).TotalSeconds
     if ($done) { Write-Output "exit marker seen after $secs s" }

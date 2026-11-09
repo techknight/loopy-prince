@@ -580,10 +580,12 @@ static void queue_object(int i)
 			return;
 		if (counter_5080 != 0 && counter_5080 % 2 == 0)
 			goto shadow;
-		if (type == 0 && counter_5080 == 2)
-			sound_request(0x29);
 	} else if (type == 1) {
 shadow:
+		// 1000:C1FF: the kid flashing after the merge (and the shadow):
+		// the flash's last even step plays sound 0x29 (level 12)
+		if (counter_5080 == 2)
+			sound_request(0x29);
 		pop_list_add_sprite(1, 2, y, xlo, xhi, image, slot);
 		pop_list_add_sprite(1, 3, y, xlo + 1, xhi, image, slot);
 		return;
