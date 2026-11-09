@@ -49,6 +49,58 @@ static void AutopilotRead(void)
 }
 #endif
 
+#ifdef LP_FULLRUN
+// FULLRUN=1 (a test build): the whole game from the title, every level's
+// keys from the script (tools/fullrun_gen.py), level lp_fullrun_level's
+// game frame lp_autopilot_frame reading its keys; the title is left by a
+// press a few seconds in (pop_cutscene_key, below).
+#include "lp_fullrun.h"
+#include "lp_clock.h"
+
+int lp_autopilot_frame = -1;            // the level's game frame; < 1: no script
+int lp_fullrun_level;                   // 0: the title; > LP_FULLRUN_LEVELS: over
+static int fr_next;
+static int fr_level_seen;
+
+static void FullrunRead(void)
+{
+	int end;
+
+	next_room_request = 0;
+	control_shift = 0;
+	control_y = 0;
+	control_x = 0;
+	if (lp_fullrun_level < 1 || lp_fullrun_level > LP_FULLRUN_LEVELS)
+		return;
+	if (fr_level_seen != lp_fullrun_level) {
+		fr_level_seen = lp_fullrun_level;
+		fr_next = lp_fullrun_first[lp_fullrun_level];
+	}
+	end = lp_fullrun_first[lp_fullrun_level + 1];
+	while (fr_next < end && lp_fullrun_keys[fr_next].frame < lp_autopilot_frame)
+		++fr_next;
+	if (fr_next < end && lp_fullrun_keys[fr_next].frame == lp_autopilot_frame) {
+		control_x = lp_fullrun_keys[fr_next].x;
+		control_y = lp_fullrun_keys[fr_next].y;
+		control_shift = lp_fullrun_keys[fr_next].shift;
+	}
+	hotkeys_05a1(0);
+	pause_507a = 0;
+}
+
+// The title is left by a press six seconds after it first asks.
+static int FullrunTitlePress(void)
+{
+	static uint32_t t0;
+
+	if (lp_fullrun_level != 0)
+		return 0;
+	if (t0 == 0)
+		t0 = LP_ClockTicks() | 1;
+	return LP_ClockTicks() - t0 >= 6 * 60;
+}
+#endif
+
 // 1000:1650: the request flags and the three controls are cleared,
 // then read.
 void input_read(void)
@@ -58,6 +110,12 @@ void input_read(void)
 #ifdef LP_AUTOPILOT
 	if (lp_autopilot_frame > 0) {
 		AutopilotRead();
+		return;
+	}
+#endif
+#ifdef LP_FULLRUN
+	if (lp_fullrun_level != 0) {
+		FullrunRead();
 		return;
 	}
 #endif
@@ -119,6 +177,10 @@ void input_read(void)
 // key or Shift): any button press ends a cutscene.
 int pop_cutscene_key(void)
 {
+#ifdef LP_FULLRUN
+	(void) LP_PadEdges();
+	return FullrunTitlePress();
+#endif
 	// the detect bit rises with the pad itself: not a press
 	return (LP_PadEdges() & ~GAMEPAD_BTN_DETECT) != 0;
 }
@@ -129,6 +191,9 @@ int pop_demo_key(void)
 {
 	uint16_t e = LP_PadEdges() & ~GAMEPAD_BTN_DETECT;
 
+#ifdef LP_FULLRUN
+	return FullrunTitlePress();
+#endif
 	if (e & GAMEPAD_BTN_C)
 		return 0xC;
 	return e != 0;

@@ -254,21 +254,47 @@ int spikes_state(void)
 // 1000:735B
 int x_facing(int dx)
 {
+	// the whole sum (AX), not a byte: off the room's left edge the foot's
+	// x goes negative and its column comes from before 7538's table (the
+	// callers that set Char.x keep the byte themselves)
 	if (Char.direction < 0)
 		dx = -dx;
-	return (uint8_t) (dx + Char.x);
+	return dx + Char.x;
+}
+
+// The byte at DS:23B0 + off, from the tables that lie there in the
+// original, one after another: y_land (DS:23B0, 4 words), x -> column
+// (DS:23B8), x -> x within the column (DS:24B8), col_to_x (DS:25B8, 20
+// bytes). Outside them: 0 (not modelled).
+static uint8_t ds_23b0(int off)
+{
+	if (off < 0)
+		return 0;
+	if (off < 8)
+		return (uint8_t) ((uint16_t) pop_y_land[off / 2] >> ((off & 1) * 8));
+	off -= 8;
+	if (off < 256)
+		return (uint8_t) pop_x_to_col[off];
+	off -= 256;
+	if (off < 256)
+		return pop_x_in_col[off];
+	off -= 256;
+	if (off < 20)
+		return pop_col_to_x[off];
+	return 0;
 }
 
 // 1000:7538 through 1000:7526 (x - 7)
 // 1000:7538: the column of a 280-grid x read straight from the tables
 // (DS:23B8, and DS:24B8 into [4814]); 1000:7526 is the same 7 to the
-// left. A negative x reads the bytes before the tables in the original
-// (a character off the left edge); the port reads the tables' first
-// entries.
+// left. The original indexes them with the whole x, so an x off either end
+// reads the neighbouring tables: a guard leaving at x 2 (x - 7 = -5) gets
+// DS:23B3, y_land's high byte, 0 (level 4 of the whole-game run; the port
+// had wrapped to the table's end, 13).
 int col_at_7538(int x)
 {
-	x_in_col = pop_x_in_col[x & 0xFF];
-	return pop_x_to_col[x & 0xFF];
+	x_in_col = ds_23b0(8 + 256 + x);
+	return (int8_t) ds_23b0(8 + x);
 }
 
 int x_to_col(int x)         // 1000:7526

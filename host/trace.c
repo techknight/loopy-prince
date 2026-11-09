@@ -474,6 +474,12 @@ int Trace(int level, int frames, const char *keyfile, const char *seed, const ch
 		if (rng_seed != want)
 			fprintf(stderr, "seed after the start %08x, wanted %08x\n", rng_seed, want);
 	}
+	// POP_LAST_CREAK=N: the last creak ([6174]) the level starts with. A game
+	// played from level 1 carries it over from the level before (1000:9852
+	// redraws a creak that repeats it), so a level reached in one sitting
+	// draws differently from the same level started alone.
+	if (getenv("POP_LAST_CREAK"))
+		last_creak = (int16_t) atoi(getenv("POP_LAST_CREAK"));
 	printf("start %08x ", rng_seed);
 	hex16((const uint8_t *) &Kid);
 	printf(" ");

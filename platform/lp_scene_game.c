@@ -363,6 +363,40 @@ static void BackToTitle(void)
 		RunCutscene(start_level_arg);
 }
 
+#ifdef LP_FULLRUN
+// FULLRUN=1: the whole game from the title (lp_game_input.c plays the keys).
+// Each level's start leaves 0x1E7E and the level on the trace register;
+// where the seed its first frame starts with is not the original's in the
+// same run (level 1 always: the console seeds from its clock), 0xBAD5 and
+// the port's seed follow and the original's is taken, so the rest of the
+// run draws what the original drew. Each game frame leaves ApEmit's record;
+// the run's end (the ending over) leaves 0xE417.
+#include "lp_fullrun.h"
+
+extern int lp_autopilot_frame;
+extern int lp_fullrun_level;
+
+static void FrStart(int level)
+{
+	LP_TRACE_RAW(0x1E7E);
+	LP_TRACE_RAW(level);
+	if (level >= 1 && level <= LP_FULLRUN_LEVELS && rng_seed != lp_fullrun_seed[level]) {
+		LP_TRACE_RAW(0xBAD5);
+		LP_TRACE_RAW(rng_seed >> 16);
+		LP_TRACE_RAW(rng_seed & 0xFFFF);
+		rng_seeded = 1;
+		rng_seed = lp_fullrun_seed[level];
+	}
+	lp_fullrun_level = level;
+	lp_autopilot_frame = 0;
+}
+#define LP_AP_EMIT 1
+#endif
+
+#ifdef LP_AUTOPILOT
+#define LP_AP_EMIT 1
+#endif
+
 #ifdef LP_AUTOPILOT
 // AUTOPILOT=1: the level starts as pophost trace starts it (host/trace.c
 // Trace: "prince improved", no cutscene, the start's draws counted and the
@@ -391,7 +425,9 @@ static void ApStart(int level)
 	if (rng_seed != LP_AUTOPILOT_SEED)
 		LP_TRACE_RAW(0xBAD5);
 }
+#endif
 
+#ifdef LP_AP_EMIT
 static void ApWords(const uint8_t *p)
 {
 	int i;
@@ -431,6 +467,9 @@ int LP_SceneGame(void)
 	if (level == 0) {
 		game_over_35ff = 0;
 		BackToTitle();
+#ifdef LP_FULLRUN
+		FrStart(start_level_arg);
+#endif
 	} else {
 #ifdef LP_AUTOPILOT
 		ApStart(level);
@@ -449,12 +488,18 @@ int LP_SceneGame(void)
 
 		// 1000:5176: the countdown first, then the frame's work
 		Deadline(Kid.sword == 2 ? 6 : 5);
-#ifdef LP_AUTOPILOT
+#if defined(LP_AUTOPILOT) || defined(LP_FULLRUN)
 		if (lp_autopilot_frame >= 0)
 			++lp_autopilot_frame;
 #endif
 		pop_level_frame();
 		e = pop_level_exit();
+#ifdef LP_FULLRUN
+		if (lp_autopilot_frame > 0 && e == 0)
+			ApEmit(lp_autopilot_frame);
+		if (lp_autopilot_frame > 0 && e == 1)
+			LP_TRACE_RAW(0xDEAD);               // a restart: the script is lost from here
+#endif
 #ifdef LP_AUTOPILOT
 		if (lp_autopilot_frame > 0) {
 			if (e == 1) {
@@ -476,6 +521,11 @@ int LP_SceneGame(void)
 			// 1000:333A from room 5 of level 14: the ending, then the
 			// title ([44B2] = 0, 0417)
 			RunEnding();
+#ifdef LP_FULLRUN
+			LP_TRACE_RAW(0xE417);               // the whole game is over
+			lp_fullrun_level = LP_FULLRUN_LEVELS + 1;
+			lp_autopilot_frame = -1;
+#endif
 			start_level_arg = 0;
 			level_restart_0417 = 1;
 			e = 0;
@@ -497,6 +547,11 @@ int LP_SceneGame(void)
 		}
 		if (e == 2) {
 			LevelBegin(next_level);
+#ifdef LP_FULLRUN
+			if (lp_autopilot_frame > 0)
+				ApEmit(lp_autopilot_frame);     // shows the next level loaded, as pophost's exit row
+			FrStart(current_level);
+#endif
 #ifdef LP_AUTOPILOT
 			if (lp_autopilot_frame > 0) {
 				// the frame's record shows the next level loaded, as
