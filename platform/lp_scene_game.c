@@ -370,7 +370,7 @@ static void BackToTitle(void)
 // same run (level 1 always: the console seeds from its clock), 0xBAD5 and
 // the port's seed follow and the original's is taken, so the rest of the
 // run draws what the original drew. Each game frame leaves ApEmit's record;
-// the run's end (the ending over) leaves 0xE417.
+// the run's end (the ending starting) leaves 0xE417.
 #include "lp_fullrun.h"
 
 extern int lp_autopilot_frame;
@@ -520,12 +520,14 @@ int LP_SceneGame(void)
 		if (pop_cutscene_pending_level() == POP_CUTSCENE_ENDING) {
 			// 1000:333A from room 5 of level 14: the ending, then the
 			// title ([44B2] = 0, 0417)
-			RunEnding();
 #ifdef LP_FULLRUN
-			LP_TRACE_RAW(0xE417);               // the whole game is over
+			// the whole game is over: the ending follows (and the hall of
+			// fame's name entry, which waits for the pad)
+			LP_TRACE_RAW(0xE417);
 			lp_fullrun_level = LP_FULLRUN_LEVELS + 1;
 			lp_autopilot_frame = -1;
 #endif
+			RunEnding();
 			start_level_arg = 0;
 			level_restart_0417 = 1;
 			e = 0;

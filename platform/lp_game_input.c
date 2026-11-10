@@ -53,7 +53,7 @@ static void AutopilotRead(void)
 // FULLRUN=1 (a test build): the whole game from the title, every level's
 // keys from the script (tools/fullrun_gen.py), level lp_fullrun_level's
 // game frame lp_autopilot_frame reading its keys; the title is left by a
-// press a few seconds in (pop_cutscene_key, below).
+// press twelve seconds in (pop_cutscene_key, below).
 #include "lp_fullrun.h"
 #include "lp_clock.h"
 
@@ -88,7 +88,7 @@ static void FullrunRead(void)
 	pause_507a = 0;
 }
 
-// The title is left by a press six seconds after it first asks.
+// The title is left by a press twelve seconds after it first asks.
 static int FullrunTitlePress(void)
 {
 	static uint32_t t0;
@@ -97,7 +97,7 @@ static int FullrunTitlePress(void)
 		return 0;
 	if (t0 == 0)
 		t0 = LP_ClockTicks() | 1;
-	return LP_ClockTicks() - t0 >= 6 * 60;
+	return LP_ClockTicks() - t0 >= 12 * 60;
 }
 #endif
 
