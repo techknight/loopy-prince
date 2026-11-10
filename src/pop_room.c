@@ -1041,9 +1041,11 @@ void pop_room_draw(int room, int clear)
 		wall_init(room);
 	scan(room, 1);
 	pop_room_marks_clear();
+	pop_page_set(POP_PLAY_H);                   // drawn on the page DS:1098
 	pop_list_flush(POP_LIST_BACK);
 	pop_list_flush(POP_LIST_SPRITE);
 	pop_list_flush(POP_LIST_FORE);
+	pop_page_set(POP_SCREEN_H);
 }
 
 // 1000:BBD2

@@ -26,12 +26,24 @@ void (*pop_canvas_touch)(int x, int y, int w, int h);
 
 static int clip_x0, clip_y0, clip_x1 = POP_SRC_W, clip_y1 = POP_SCREEN_H;
 
+// The rows of the surface drawn on ([3124]): the game draws its play area
+// on the page made from DS:1098 (1000:4C70 -> 1CC8:1781), 320x192 -- the
+// library gives it 192 rows, so nothing drawn there reaches the text line
+// -- and the hit points and the text on the screen's 200.
+static int page_h = POP_SCREEN_H;
+
+void pop_page_set(int h)
+{
+	page_h = h > POP_SCREEN_H ? POP_SCREEN_H : h;
+	pop_clip_reset();
+}
+
 void pop_clip_set(int x0, int y0, int x1, int y1)
 {
 	clip_x0 = x0 < 0 ? 0 : x0;
 	clip_y0 = y0 < 0 ? 0 : y0;
 	clip_x1 = x1 > POP_SRC_W ? POP_SRC_W : x1;
-	clip_y1 = y1 > POP_SCREEN_H ? POP_SCREEN_H : y1;
+	clip_y1 = y1 > page_h ? page_h : y1;
 }
 
 void pop_clip_reset(void)
@@ -39,7 +51,7 @@ void pop_clip_reset(void)
 	clip_x0 = 0;
 	clip_y0 = 0;
 	clip_x1 = POP_SRC_W;
-	clip_y1 = POP_SCREEN_H;
+	clip_y1 = page_h;
 }
 
 static void touch(int x, int y, int w, int h)
@@ -362,8 +374,8 @@ static void peel_save(int x, int y, int w, int h)
 		y = 0;
 	if (x1 > POP_SCREEN_W)
 		x1 = POP_SCREEN_W;
-	if (y1 > POP_SCREEN_H)
-		y1 = POP_SCREEN_H;
+	if (y1 > page_h)
+		y1 = page_h;
 	w = x1 - x;
 	h = y1 - y;
 	if (w <= 0 || h <= 0)
@@ -549,7 +561,7 @@ static void fill_rect(int colour, int x0, int y0, int w, int h)
 	px1 = POP_DROP5_X(x1 - 1) + 1;
 	BLITLOG("fill colour %d x %d..%d y %d h %d\n", colour, x0, x1, y0, h);
 	for (y = y0; y < y0 + h; ++y) {
-		if (y < 0 || y >= POP_SCREEN_H)
+		if (y < 0 || y >= page_h)
 			continue;
 		memset(pop_canvas + y * POP_SCREEN_W + px0, colour, (size_t) (px1 - px0));
 		if (y < py0)

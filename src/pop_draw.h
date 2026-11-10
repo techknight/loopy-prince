@@ -78,6 +78,9 @@ void pop_slot_patches(int slot, const uint8_t *enabled8);   // which of the 8 gr
 void pop_blit(int mode, int x, int y, const pop_image_t *img, int bank);
 void pop_clip_set(int x0, int y0, int x1, int y1);
 void pop_clip_reset(void);
+// The surface's rows (and the clip reset to them): POP_PLAY_H while the
+// game draws its play area on the page DS:1098, POP_SCREEN_H otherwise.
+void pop_page_set(int h);
 
 // The VGA fill (1CC8:3790 -> 62B9) of original columns x0..x0+w-1, rows
 // y0..y0+h-1 with a DAC colour.

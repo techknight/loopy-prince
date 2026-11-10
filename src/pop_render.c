@@ -747,9 +747,11 @@ void pop_render_frame(void)
 	if (blind_4eb2 != 0)
 		pop_canvas_clear(POP_PLAY_H);
 	pop_peel_restore();
+	pop_page_set(POP_PLAY_H);                   // the page DS:1098: 192 rows
 	pop_list_flush(POP_LIST_BACK);
 	pop_list_flush(POP_LIST_SPRITE);
 	pop_list_flush(POP_LIST_FORE);
+	pop_page_set(POP_SCREEN_H);
 	if (pop_peel_overflow) {
 		pop_peel_overflow = 0;
 		peels_lost = 1;
