@@ -37,5 +37,8 @@ __pycache__/
 /pophost.exe
 /pophost.dSYM/
 
-# Dev screenshots (none are committed)
+# Dev screenshots (none are committed but the three in docs/)
 *.png
+!/docs/title.png
+!/docs/dungeon.png
+!/docs/palace.png

@@ -10,7 +10,9 @@
 # What it catches:
 #   - generated headers (src/pop_gen/) and their DO NOT COMMIT stamp anywhere
 #   - the game's files, BIOS dumps, ROM builds, listings, decompiler output
-#   - screenshots
+#   - screenshots, but for the README's three (docs/title.png,
+#     docs/dungeon.png, docs/palace.png: the port's own picture in
+#     LoopyMSE, as Loopy Attorney's README carries its three)
 #
 set -e
 cd "$(git rev-parse --show-toplevel)"
@@ -32,6 +34,8 @@ while IFS= read -r f; do
     case "$f" in
         src/pop_gen/*|*.EXE|*.exe|*.DAT|*.dat|*.SAV|*.zip|*.bin|*.lst|*.gpr|*.wav|*.mid|build/*)
             echo "refused: $f (game-derived or build output)"; bad=1;;
+        docs/title.png|docs/dungeon.png|docs/palace.png)
+            ;;                  # the README's three pictures, and no others
         *.png)
             echo "refused: $f (screenshots are not committed)"; bad=1;;
     esac
@@ -41,6 +45,6 @@ while IFS= read -r f; do
 done <<< "$files"
 
 if [ $bad -ne 0 ]; then
-    echo "pre-commit: refusing. The repository never carries bytes from the game." >&2
+    echo "pre-commit: refusing. The repository carries no bytes from the game but the README's three pictures." >&2
     exit 1
 fi

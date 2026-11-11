@@ -1,122 +1,168 @@
-# Prince of Persia for the Casio Loopy
+# Loopy Prince
 
-A port of Broderbund's Prince of Persia (MS-DOS, v1.3, 1992) to the Casio
-Loopy.
+[![Part of Sticker Shock](docs/badge-event.svg)](https://loopystickershock.com/)
 
-**This repository contains no part of the game.** The build extracts the
-art, levels, tables and sound from your own copy of the MS-DOS release,
-identified by SHA-1; nothing from it is committed here, and the ROM the
-build writes is yours alone. The files it needs:
+A port of Prince of Persia to the Casio Loopy: Broderbund's MS-DOS
+release, version 1.3 (1992).
 
-| File | Bytes | SHA-1 |
-|---|---|---|
-| PRINCE.EXE (uncracked v1.3) | 125115 | `205252335e188b1a56c3fb170da8c124955a9af4` |
-| PRINCE.DAT | 25600 | `57fede2fbf1bb4a211066393353b6a2e0060b9bd` |
-| KID.DAT | 37149 | `c7e841443c247bf65ff94c13a4b01fdaca767dca` |
-| GUARD.DAT | 6950 | `900c3b2eb4d84dc45e6fd086ae15b93347694103` |
-| FAT.DAT | 6521 | `cabacc01e292a54bae75a7c3514b10231a575454` |
-| SKEL.DAT | 3868 | `b02ddff312ed99ef529d3651fffd475e6f27c540` |
-| SHADOW.DAT | 4715 | `cbc976a65730ca2b8f14a7cf79ca14f413701053` |
-| VIZIER.DAT | 6111 | `f3bbe710982bbcdb51f43ab5c97d0e23efd0f633` |
-| PV.DAT | 25829 | `da20d2c8ed3da6e93cc882e7023bd502e0fc7bf9` |
-| VDUNGEON.DAT | 10933 | `9f71fa4d364175035fb07b4396aae21e2cfdf41b` |
-| VPALACE.DAT | 14212 | `09f261c0493c90d8fa16123c5215a881e138fa58` |
-| TITLE.DAT | 36799 | `8c6e587317b34f6a7e79798df38731b693138b42` |
-| LEVELS.DAT | 37031 | `2cd58bb1eece062ef98fd8411377b58f3c72c031` |
-| GUARD1.DAT, GUARD2.DAT | 117 | `1f3bd8b5…`, `32540281…` |
-| MIDISND1.DAT, MIDISND2.DAT | 7096, 18958 | `30bbcc0c…`, `8320c091…` |
-| DIGISND1.DAT, DIGISND2.DAT, DIGISND3.DAT | 50101, 32426, 31008 | `27dc74b6…`, `cb5b90c5…`, `41cb8eaf…` |
-| IBM_SND1.DAT, IBM_SND2.DAT | 3684, 3784 | `92f68afe…`, `cf74cae4…` |
+The ROM this builds boots as the PC does -- the title with its story and
+its attract demo, then the fourteen levels, the princess's scenes between
+them, the ending and the hall of fame -- and runs the game's own logic,
+read from PRINCE.EXE's machine code, from there (`src/`), with the tunes
+and effects baked for the Loopy's synth (`tools/pop_audio.py`). A whole
+game played on the original in an emulator plays out the same on the
+cartridge, frame for frame, on every level.
 
-The full list with every hash is `tools/pop_manifest.json`. The 1990
-release is a different program and is refused. A cracked PRINCE.EXE from
-the same release is accepted with a warning (the port does not run the
-copy-protection level it patches).
+![The title](docs/title.png) ![The sword in level 1's dungeon](docs/dungeon.png) ![A sword fight in the palace](docs/palace.png)
 
-## The rules of the port
+Nothing from the game is in this repository but the three screenshots in
+`docs/`: no code, art, levels, tables, music or sound. Everything is
+extracted at build time from a copy of the game you supply.
 
-Everything the port does, it does because the original's program does it:
-the game's machine code is read (Ghidra, on the unpacked executable) and
-its data files decoded as that code decodes them. Emulator observation
-verifies what the reading found; it is never the source. Every routine the
-port reproduces is cited by address in the code that reproduces it. What
-the Loopy cannot do the original's way is listed in `DIFFERENCES.md`.
-Comments that name a `*.md` file such as `frame.md` or `render.md` point
-to the author's research notes, which are not part of this repository; the
-addresses beside them are the citation.
+## On the Loopy
 
-## Getting started
+What the port does its own way, because the Loopy is not a PC:
 
-What you need: Linux, WSL2 on Windows, or macOS; GNU make 4.3+; Python 3.11+;
-the game's files.
+- **The whole room on a narrower screen.** The original draws 320
+  columns; the Loopy shows 256. The art drops every fifth column as it
+  is extracted, so every room is seen whole, and the 200 rows sit in the
+  Loopy's 224 unscaled. ([DIFFERENCES.md](DIFFERENCES.md), "Screen".)
+- **A pad for the keyboard.** The game is played with the Loopy's pad;
+  the keyboard commands it needs (pause, save, restart the level, the
+  time left, the sound) are on its buttons, and the hall of fame's name
+  is picked letter by letter. ([DIFFERENCES.md](DIFFERENCES.md),
+  "Controls".)
+- **Saves on the cartridge.** The saved game and the hall of fame keep
+  the bytes PRINCE.SAV and PRINCE.HOF hold, in the cartridge's battery
+  RAM. ([DIFFERENCES.md](DIFFERENCES.md), "Save file".)
+- **The tunes and effects on the Loopy's synth.** The game's MIDI files
+  play on the synth's presets, chosen from the Adlib instruments, and
+  the digitised effects become short synthesised sounds.
+  ([DIFFERENCES.md](DIFFERENCES.md), "Sound".)
 
-1. Install the compiler: `scripts/setup-toolchain.sh` (the Wonderful
-   Toolchain's `gcc-sh-elf`, into `~/wonderful`).
-2. Put the game where the build can find it: a directory or a zip holding
-   the files above, at `../resources` beside this repository, or anywhere
-   `POP_DOS_DIR` points. `python3 tools/pop_files.py --info` says whether
-   it was recognised.
-3. Build: `scripts/build.sh`. It writes `LoopyPrince.bin` (for LoopyMSE and
-   the Floopy Drive) and `LoopyPrince-byteswapped.bin`.
-4. Run it: `scripts/run-emu.sh LoopyPrince.bin` with LoopyMSE and the BIOS
-   in `../emu` (or `LOOPYMSE_PATH`).
+The rest -- the Sticker Shock screen before the title, the copy
+protection's potion quiz left out -- is in
+[DIFFERENCES.md](DIFFERENCES.md) with everything else that differs from
+the PC.
 
-## Checks, and hooks for contributors
+## What you need
 
-`scripts/check.sh` runs the host build's selftests under the sanitisers,
-verifies the game files and the extraction, and scans the tree for
-anything derived from the game. `scripts/setup-hooks.sh` installs the
-pre-commit hook that refuses such files.
+- Your own copy of **Prince of Persia** for MS-DOS, **version 1.3**. The
+  build checks each file by SHA-1 and reads nothing else:
 
-## Status
+  | File | Bytes | SHA-1 |
+  |---|---|---|
+  | PRINCE.EXE (uncracked v1.3) | 125115 | `205252335e188b1a56c3fb170da8c124955a9af4` |
+  | PRINCE.DAT | 25600 | `57fede2fbf1bb4a211066393353b6a2e0060b9bd` |
+  | KID.DAT | 37149 | `c7e841443c247bf65ff94c13a4b01fdaca767dca` |
+  | GUARD.DAT | 6950 | `900c3b2eb4d84dc45e6fd086ae15b93347694103` |
+  | FAT.DAT | 6521 | `cabacc01e292a54bae75a7c3514b10231a575454` |
+  | SKEL.DAT | 3868 | `b02ddff312ed99ef529d3651fffd475e6f27c540` |
+  | SHADOW.DAT | 4715 | `cbc976a65730ca2b8f14a7cf79ca14f413701053` |
+  | VIZIER.DAT | 6111 | `f3bbe710982bbcdb51f43ab5c97d0e23efd0f633` |
+  | PV.DAT | 25829 | `da20d2c8ed3da6e93cc882e7023bd502e0fc7bf9` |
+  | VDUNGEON.DAT | 10933 | `9f71fa4d364175035fb07b4396aae21e2cfdf41b` |
+  | VPALACE.DAT | 14212 | `09f261c0493c90d8fa16123c5215a881e138fa58` |
+  | TITLE.DAT | 36799 | `8c6e587317b34f6a7e79798df38731b693138b42` |
+  | LEVELS.DAT | 37031 | `2cd58bb1eece062ef98fd8411377b58f3c72c031` |
+  | GUARD1.DAT, GUARD2.DAT | 117 | `1f3bd8b5…`, `32540281…` |
+  | MIDISND1.DAT, MIDISND2.DAT | 7096, 18958 | `30bbcc0c…`, `8320c091…` |
+  | DIGISND1.DAT, DIGISND2.DAT, DIGISND3.DAT | 50101, 32426, 31008 | `27dc74b6…`, `cb5b90c5…`, `41cb8eaf…` |
+  | IBM_SND1.DAT, IBM_SND2.DAT | 3684, 3784 | `92f68afe…`, `cf74cae4…` |
 
-M0 done: the build, the identity gate, the EXEPACK unpacker (verified
-against the running game's memory), the Ghidra harness and the BizHawk
-probes. M1 done: the DAT archives, the image formats, the levels and
-the executable's tables are read from the code and extracted at build
-time; `SCENE=gallery` composes every room on the console with the
-original's tile drawers (dungeon and palace, with the per-level
-palettes), and every room of levels 1 and 4 matches the running game
-pixel for pixel apart from the animated things (guards, flames,
-bubbles). M2 and M3: the timer, the input, the sequence tables, the
-kid, the guards, the traps, the fights and the level flow run in
-lockstep with the original over 900-frame recordings of every level from 1 to 13
-(`pophost trace`, the sound ids included), and the frame is drawn the
-original's way (the room on entry, then the peels and the marked tiles
-each frame, the text line in the executable's font), pixel for pixel
-against the running game at fourteen points of the level-1 and 2
-recordings and at every tenth frame of the level-3 to 13 ones (nearly
-a thousand screenshots; the dozen that differ are frames the
-original's display had half-updated when the emulator sampled them);
-`SCENE=game LEVEL=N` plays the level on the console at the original's
-pace with the pause on Start. M4: the tunes and the effects play on the
-Loopy's synth from the game's MIDI files and its digitised samples
-(`tools/pop_audio.py`, `assets/audio/*.toml`: chosen by numbers, not
-yet by ear; the intro cutscene and the scenes before levels 2, 4, 6,
-8, 9 and 12 match recordings of the original frame for frame, state
-and picture, the fades stepping on the original's retrace clock). M5:
-the cutscenes before the levels, the title with its
-story and its attract demo (the ROM boots into it; `LEVEL=N` starts
-in a level instead), the ending with the hall of fame, the save game
-and the hall of fame in the cart's SRAM (C while paused saves, C at
-the title loads). M6: `PROFILE=1` reports the frame work on the debug
-serial. What a real console must still settle: the tick against a
-stopwatch, the frame budget, the sound maps by ear.
+  The full list with every hash is `tools/pop_manifest.json`. The 1990
+  release is a different program and is refused; a cracked PRINCE.EXE
+  of version 1.3 is accepted with a warning (the port does not run the
+  copy-protection level it patches). Put the files, or a zip holding
+  them, in `../resources` (beside this repository), or point
+  `POP_DOS_DIR` at them; `python3 tools/pop_files.py --info` says
+  whether they were recognised.
+- Linux, macOS or WSL2 with GNU make 4.3+, Python 3.11+, git, rsync, dd,
+  and a native C compiler (`cc`; `scripts/check.sh` builds the host
+  tests with it under the address and undefined-behaviour sanitisers).
+  On Windows, clone and build from a WSL2 shell.
+- The [Wonderful Toolchain](https://wonderful.asie.pl/)'s `sh-elf-gcc`;
+  `scripts/setup-toolchain.sh` installs it. The build finds it in
+  `/opt/wonderful` or `~/wonderful`.
+
+## Building
+
+    scripts/build.sh
+
+produces
+
+- `LoopyPrince.bin`: native byte order, for LoopyMSE and the Floopy Drive
+- `LoopyPrince-byteswapped.bin`: for MAME
+- `LoopyPrince.elf`: the same with DWARF, for debugging
+
+Arguments go on to make: `scripts/build.sh LEVEL=4` starts in level 4
+instead of the title, `SPLASH=0` leaves out the Sticker Shock screen,
+`PROFILE=1` reports each frame's work on the debug serial. A tree on a
+Windows drive (`/mnt/...`) is built from a copy in
+`~/.cache/loopy-prince-build`, because compiling on the Windows drive is
+slow; the ROMs are copied back.
+
+`scripts/check.sh` runs everything that must pass before a commit.
+`scripts/setup-hooks.sh` installs the pre-commit guard that keeps
+game-derived bytes and screenshots (all but the three in `docs/`) out of
+the repository.
+
+## Playing
+
+Write `LoopyPrince.bin` to a Floopy Drive, or open it in LoopyMSE
+(`scripts/run-emu.sh LoopyPrince.bin`; LoopyMSE and the Loopy BIOS images
+it needs are not part of this repository). The game saves to the
+cartridge's battery RAM; the ROM's header declares 8 KB of it.
+
+| Loopy | What it does |
+|---|---|
+| D-pad | the arrow keys: run, jump, climb, crouch; Up+Left and Up+Right are the diagonal jumps |
+| A or B | Shift: step carefully, grab a ledge, pick up, drink; strike with the sword |
+| C | the time left (Space); at the title, load the saved game |
+| D | sound on or off |
+| Start | pause; while paused, C saves the game and D restarts the level |
+
+Any button starts the game from the title or the demo.
+[DIFFERENCES.md](DIFFERENCES.md), "Controls", has the whole mapping.
+
+## The rules of this port
+
+- **The port is driven by the original's code.** Every behaviour, timing,
+  animation and table is traced to the routine or data it came from in
+  PRINCE.EXE, and cited where it is implemented (`1000:XXXX` addresses in
+  the unpacked executable as Ghidra loads it). Emulator observation only
+  ever verifies a result derived from the code; it is never the source.
+  Comments that name a `*.md` file such as `render.md` point to the
+  author's research notes, which are not part of this repository; the
+  addresses beside them are the citation.
+- **One room, one screen.** Every room is shown whole, a fifth of its
+  columns dropped, never scrolled.
+- **The pad.** Everything the game needs from the keyboard is on the
+  Loopy's buttons.
+- **Every deviation is declared** in [DIFFERENCES.md](DIFFERENCES.md).
+- **One 4 MB cartridge.** The SH7021's cartridge window is 4 MB and the
+  whole game has to fit it.
 
 ## Layout
 
-```
-boot/        SH-1 startup and vector table (Kasami's template)
-include/     Loopy hardware and BIOS headers
-platform/    the Casio Loopy backend; platform/lps/ the sound library
-src/         the game core, hardware-free; src/pop_gen/ is generated
-host/        the native harness (pophost)
-tools/       the identity gate, the unpacker, the extractors, the Ghidra harness
-assets/      the port's own hand-made data (instrument and effect maps)
-test/        golden hashes and replay inputs
-scripts/     build, run, capture, check
-```
+    boot/       SH-1 startup and vector table (loopy-homebrew-template)
+    include/    Loopy hardware and BIOS headers
+    platform/   the Loopy backend: video, input, clock, save, sound glue
+    platform/lps/   the sound library: MIDI driver, sequencer, effects
+    src/        the game core, free of hardware dependencies
+    src/pop_gen/    generated from your copy at build time; never committed
+    host/       native harness for the core (pophost: sanitisers, tests)
+    tools/      linker scripts, ROM checksum, identity gate, unpacker,
+                extractors, bake tools, the Ghidra harness
+    assets/     hand-made inputs only (instrument and effect maps)
+    test/       goldens: hashes only; replay inputs
+    scripts/    build, check, emulator capture, hooks
 
 ## Licence
 
-GPL-2.0-or-later; `NOTICE.md` lists what came from where.
+GPL-2.0-or-later; see [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md) for the
+third-party parts: the start-up code and hardware headers are Kasami's
+loopy-homebrew-template (zlib), and the music sequencer is adapted from
+LoopyDOOM (GPL). Prince of Persia was created by Jordan Mechner and
+published by Broderbund; the name is Ubisoft's trademark. This project is
+not affiliated with or endorsed by Ubisoft, Jordan Mechner or Casio.

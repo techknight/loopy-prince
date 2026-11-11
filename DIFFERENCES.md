@@ -147,9 +147,8 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
   pixel on the level-1 walk. Two edges are the port's own: the original
   stops with "Peels OverFlow" past 50 peels in a frame, the port keeps
   a 32 KB store and, should it ever fill, starts the next frame with the
-  room drawn afresh on a cleared play area, a peel that did not fit
-  keeping only its rows on the text line (the picture only; no game state
-  moves). Forced with a 64-byte store (`CFLAGS_EXTRA=-DPEEL_BYTES=64`),
+  room drawn afresh on a cleared play area (the picture only; no game
+  state moves). Forced with a 64-byte store (`CFLAGS_EXTRA=-DPEEL_BYTES=64`),
   every frame takes that path and draws the same pictures as the normal
   store; no frame of the demo or the level walks tried fills even 4 KB.
   And the ledge image drawn over a climbing kid (1000:BF06)
