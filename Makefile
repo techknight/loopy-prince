@@ -118,7 +118,8 @@ TRACE ?= 0
 ifeq ($(TRACE),1)
 CFLAGS += -DLP_TRACE_BOOT
 endif
-# PROFILE=1: on-screen frame-time breakdown.
+# PROFILE=1: each frame's work against its budget, on the debug serial
+# (platform/lp_scene_game.c).
 PROFILE ?= 0
 ifeq ($(PROFILE),1)
 CFLAGS += -DLP_PROFILE -DLP_TRACE_BOOT

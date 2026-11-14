@@ -126,9 +126,10 @@ the repository.
 
 ## Playing
 
-Write `LoopyPrince.bin` to a Floopy Drive, or open it in LoopyMSE
-(`scripts/run-emu.sh LoopyPrince.bin`; LoopyMSE and the Loopy BIOS images
-it needs are not part of this repository). The game saves to the
+Write the ROM in `release/` to a Floopy Drive, or open it in LoopyMSE
+(`scripts/run-emu.sh LoopyPrince.bin`, the same bytes; LoopyMSE and the
+Loopy BIOS images it needs are not part of this repository). MAME takes
+the copy in `release/LittleEndian-for-MAME/`. The game saves to the
 cartridge's battery RAM; the ROM's header declares 8 KB of it.
 
 | Loopy | What it does |
