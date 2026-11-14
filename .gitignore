@@ -2,9 +2,9 @@
 /obj/
 /build/
 /LoopyPrince.bin
-/LoopyPrince-byteswapped.bin
-/LoopyPrince.elf
+/LoopyPrince-little-endian.bin
 /LoopyPrince*.sav
+/release/
 
 # The game's files, BIOS dumps and anything read from them. None of it may
 # ever be committed: the build extracts from the user's own copy.

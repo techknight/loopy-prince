@@ -6,8 +6,11 @@
 # repository.
 #
 # Produces:
-#   LoopyPrince.bin             - native big-endian (LoopyMSE, Floopy Drive)
-#   LoopyPrince-byteswapped.bin - byteswapped (mask-ROM / some flashers)
+#   LoopyPrince.bin               - native big-endian (LoopyMSE, Floopy Drive)
+#   LoopyPrince-little-endian.bin - little-endian 16-bit words (MAME)
+#   obj/LoopyPrince.elf           - the same with its debug info
+# scripts/build.sh with no arguments also files the two ROMs under
+# release/ by their No-Intro name.
 #
 # Layout follows Kasami's loopy-homebrew-template: boot/ is the SH-1
 # startup and vector table, platform/ is the Casio Loopy backend (with the
@@ -33,8 +36,9 @@ FIXROM = /usr/bin/env python3 ./tools/fixrom.py
 
 OBJDIR = ./obj
 ROM    = ./LoopyPrince.bin
-ROMSWP = ./LoopyPrince-byteswapped.bin
-ELF    = ./LoopyPrince.elf
+ROMSWP = ./LoopyPrince-little-endian.bin
+# Carries the DWARF info for debugging; kept in obj/, out of players' way.
+ELF    = $(OBJDIR)/LoopyPrince.elf
 
 LDSCRIPT = ./tools/loopy.ld
 
@@ -219,6 +223,7 @@ $(ROM): $(ELF)
 	$(OBJ) -O binary $< $@
 	$(FIXROM) $@
 
+# The little-endian image MAME takes: each 16-bit word's two bytes swapped.
 $(ROMSWP): $(ROM)
 	dd if=$< of=$@ conv=swab 2>/dev/null
 
@@ -235,7 +240,7 @@ dump:
 	@od -Ax -tx1 $(ROM) | head -2
 
 clean:
-	rm -rf $(OBJDIR) $(ELF) $(ROM) $(ROMSWP)
+	rm -rf $(OBJDIR) $(ROM) $(ROMSWP)
 
 # The generated assets too (they are rebuilt from the game by `make gen`).
 distclean: clean

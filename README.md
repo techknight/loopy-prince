@@ -92,8 +92,15 @@ the PC.
 produces
 
 - `LoopyPrince.bin`: native byte order, for LoopyMSE and the Floopy Drive
-- `LoopyPrince-byteswapped.bin`: for MAME
-- `LoopyPrince.elf`: the same with DWARF, for debugging
+- `LoopyPrince-little-endian.bin`: little endian, for MAME
+- `obj/LoopyPrince.elf`: the same with DWARF, for debugging
+
+and files the same ROM under `release/`, named by the
+[No-Intro](https://wiki.no-intro.org/index.php?title=Naming_Convention)
+convention with the version from the newest `v*` tag:
+`Prince of Persia (USA) (v1.0) (Aftermarket) (Unl).bin`, with the
+little-endian copy of the same name in `release/LittleEndian-for-MAME/`.
+A build given any argument is a test build and leaves `release/` alone.
 
 Arguments go on to make: `scripts/build.sh LEVEL=4` starts in level 4
 instead of the title, `SPLASH=0` leaves out the Sticker Shock screen,
