@@ -31,7 +31,27 @@ fi
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 
 # GNU make 4.3+ (grouped targets); on macOS that is Homebrew's gmake.
-MAKE="$(command -v gmake || command -v make)"
+MAKE="$(command -v gmake || command -v make || true)"
+
+# The tools the build needs, checked here so a missing or old one is named
+# instead of failing somewhere inside make. (README.md, "What you need".)
+need() {
+    echo "$1" >&2
+    echo "See README.md, \"What you need\"." >&2
+    exit 1
+}
+[ -n "$MAKE" ] || need "GNU make not found (4.3 or newer is needed)."
+MAKEVER="$("$MAKE" --version 2>/dev/null | sed -n '1s/^GNU Make \([0-9]*\)\.\([0-9]*\).*/\1 \2/p')"
+[ -n "$MAKEVER" ] || need "$MAKE is not GNU make; GNU make 4.3 or newer is needed (on macOS: brew install make, which installs gmake)."
+set -- $MAKEVER "$@"
+if [ "$1" -lt 4 ] || { [ "$1" -eq 4 ] && [ "$2" -lt 3 ]; }; then
+    need "GNU make $1.$2 found at $MAKE; 4.3 or newer is needed (on macOS: brew install make, which installs gmake)."
+fi
+shift 2
+command -v python3 >/dev/null || need "python3 not found (3.11 or newer is needed)."
+python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' ||
+    need "$(python3 --version 2>&1) found; Python 3.11 or newer is needed."
+command -v dd >/dev/null || need "dd not found (coreutils)."
 
 # The disc's directory, made absolute so the extractor finds it from the
 # WSL-native work copy too (a fresh flag sentinel there makes make run the
@@ -45,6 +65,8 @@ export POP_DOS_DIR="$(realpath "${POP_DOS_DIR:-$SRC/../resources}")"
 
 case "$SRC" in
     /mnt/*)
+        command -v rsync >/dev/null ||
+            need "rsync not found (sudo apt install rsync): a tree on a Windows drive is built from a copy it makes."
         WORK="$HOME/.cache/loopy-prince-build"
         mkdir -p "$WORK"
         # Deliberately not --delete: obj/ lives here and is what makes an
@@ -84,3 +106,17 @@ done
 cp "$SRC/LoopyPrince.bin" "$SRC/release/$NAME"
 cp "$SRC/LoopyPrince-little-endian.bin" "$LE/$NAME"
 echo "release/$NAME (and release/LittleEndian-for-MAME/)"
+echo "Made from your copy of the game: for your own cartridge, not to share."
+
+# Whether this is the released ROM, byte for byte (tools/pop_releases.txt).
+SUM="$(sha1sum "$SRC/LoopyPrince.bin" | cut -d' ' -f1)"
+REL="$(awk -v s="$SUM" '$1 !~ /^#/ && $2 == s { print $1; exit }' "$SRC/tools/pop_releases.txt")"
+if [ -n "$REL" ]; then
+    echo "Identical to the released $REL ROM (sha1 $SUM)."
+elif grep -q "^$VER " "$SRC/tools/pop_releases.txt"; then
+    RELGCC="$(awk -v v="$VER" '$1 == v { print $3; exit }' "$SRC/tools/pop_releases.txt")"
+    GCC="$("$WF/toolchain/gcc-sh-elf/bin/sh-elf-gcc" -dumpfullversion 2>/dev/null)"
+    echo "Not identical to the released $VER ROM (sha1 $SUM). That is expected"
+    echo "if the source has changed since $VER. If it has not, the likely"
+    echo "cause is another sh-elf-gcc: $VER was built with $RELGCC, this with $GCC."
+fi

@@ -101,6 +101,16 @@ convention with the version from the newest `v*` tag:
 `Prince of Persia (USA) (v1.0) (Aftermarket) (Unl).bin`, with the
 little-endian copy of the same name in `release/LittleEndian-for-MAME/`.
 A build given any argument is a test build and leaves `release/` alone.
+A release build ends by saying whether its ROM is byte-identical to the
+released one of that version (`tools/pop_releases.txt` lists their
+SHA-1s): the ROM is reproducible, so the same source, the same copy of
+the game and the same `sh-elf-gcc` give the same bytes. The version
+comes from git, or, in a copy downloaded as a zip from GitHub, from
+`tools/pop_version_archive.txt`, which GitHub fills in.
+
+The ROM holds the game's art, levels and music, extracted from your copy:
+it is for your own cartridge or emulator. Please don't post it or attach
+it to a release; share this repository instead.
 
 Arguments go on to make: `scripts/build.sh LEVEL=4` starts in level 4
 instead of the title, `SPLASH=0` leaves out the Sticker Shock screen,
@@ -131,6 +141,28 @@ cartridge's battery RAM; the ROM's header declares 8 KB of it.
 
 Any button starts the game from the title or the demo.
 [DIFFERENCES.md](DIFFERENCES.md), "Controls", has the whole mapping.
+
+## When the build fails
+
+- **"not a complete copy of Prince of Persia"**: the build lists each
+  file it could not find by its size and SHA-1; the names do not matter,
+  only the contents. `python3 tools/pop_files.py --info` shows what it
+  found where. The usual causes are the 1990 release (a different
+  program) or files changed by an installer or a patch.
+- **"the uncracked executable is preferred"**: a cracked PRINCE.EXE of
+  version 1.3 is being used. That's fine; the build goes on, because the
+  port never runs the copy-protection level the crack patches.
+- **"Wonderful Toolchain not found"**: run `scripts/setup-toolchain.sh`.
+  It installs to `~/wonderful`, or to `WONDERFUL_TOOLCHAIN` if set.
+- **"GNU make ... 4.3 or newer is needed"** or **"Python 3.11 or newer is
+  needed"**: the build checks both before it starts. On macOS, install
+  GNU make with `brew install make`; the build uses it as `gmake`.
+- **The ROM doesn't match the released one**: the release build names the
+  `sh-elf-gcc` the release was built with and the one you have. Any other
+  difference means the source or the game files differ.
+- **Which file goes where**: the file in `release/` (big endian) is for
+  the Floopy Drive and LoopyMSE. The copy in
+  `release/LittleEndian-for-MAME/` is for MAME.
 
 ## The rules of this port
 
