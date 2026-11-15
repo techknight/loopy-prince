@@ -24,11 +24,13 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
   captions and its copyright line are text drawn as pictures, and the
   plain drop cut letters (JAFFAR's A, the y's, "1990" read as "1970").
   In them each group of five columns still loses one, so the letters stay
-  where they were, but which one is chosen line by line: the one whose
-  loss changes the letters least (a column repeating its neighbours
-  before a lone pixel, a one-pixel gap or a stroke's split), the plain
-  rule's on a tie, never two side by side, a narrow space between words
-  kept (`text_keep`).
+  where they were, but which one is chosen for each line of text the
+  group crosses: the one whose loss leaves the four columns nearest a
+  true 4:5 shrink of the five, with a hole opened, a one-pixel gap
+  closed or a line split counted heavily against it; the plain rule's on
+  a tie, never two side by side (`text_keep`). A one-pixel diagonal that
+  crosses a whole group loses a pixel whichever column goes; that pixel
+  moves into the kept column beside it (`text_rescue`).
 - Everything else is the original's picture with the columns dropped.
 - **Colour.** The VGA palette's 6-bit components become the Loopy's 5-bit
   ones by dropping the low bit.

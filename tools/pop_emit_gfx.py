@@ -168,42 +168,43 @@ def _text_keep(rows, w, phase):
     story pages, the credits, the title's captions and copyright line):
     which columns each row keeps. The width and every group of five
     columns stay as the plain rule has them -- each group still loses one
-    column, so the letters stay where they were -- and the plain rule's
-    column goes wherever losing it leaves the letters' shapes as they
-    were. Where it would split a stroke, close a hole or join two letters
-    (it changes the count of the ink's pieces or of the gaps' around
-    them), another column of the group goes instead, the one that changes
-    least, chosen per line of text (a run of rows with ink between blank
-    rows); never two side by side."""
+    column, centred on the plain rule's, so the letters stay where they
+    were -- but which one is chosen for each line of text the group
+    crosses (its rows with ink near the group, between rows without: a
+    drop cap beside two lines leaves them two), the one whose loss changes
+    the letters least; the plain rule's on a tie, never beside the last
+    group's in the same rows."""
     h = len(rows)
 
     def px(y, c):
         return rows[y][c] & 0xF if 0 <= c < w else 0
 
-    def detail(c, band):
-        # the pixels the column holds unlike both neighbours
-        return sum(1 for r in band if px(r, c) != px(r, c - 1) and px(r, c) != px(r, c + 1))
+    drops = [set() for _ in range(h)]       # each row's dropped columns
+    # each group of five is centred on the plain rule's column
+    c0 = (4 - phase) % 5 - 2 - 5
+    for g in range(c0, w, 5):
+        cols = [c for c in range(g, g + 5) if 0 <= c < w]
+        default = [c for c in cols if (c + phase) % 5 == 4]
+        if not default:
+            continue                        # a part group at the edge loses none
+        d = default[0]
+        near = range(max(0, g - 4), min(w, g + 9))
 
-    plain = [i for i in range(w) if (i + phase) % 5 != 4]
-    keeps = [plain] * h
-    y = 0
-    while y < h:
-        if not any(px(y, c) for c in range(w)):
-            y += 1
-            continue
-        a = y
-        while y < h and any(px(y, c) for c in range(w)):
-            y += 1
-        band = range(a, y)
-        drop = set()
-        # each group of five is centred on the plain rule's column
-        c0 = (4 - phase) % 5 - 2 - 5
-        for g in range(c0, w, 5):
-            cols = [c for c in range(g, g + 5) if 0 <= c < w]
-            default = [c for c in cols if (c + phase) % 5 == 4]
-            if not default:
-                continue                    # a part group at the edge loses none
-            d = default[0]
+        def inked(r):
+            return any(px(r, c) for c in near)
+
+        y = 0
+        while y < h:
+            if not inked(y):
+                # no letter here: the plain column (or its neighbour, not
+                # beside the last group's)
+                drops[y].add(d if d - 1 not in drops[y] else d + 1 if d + 1 < w else d)
+                y += 1
+                continue
+            a = y
+            while y < h and inked(y):
+                y += 1
+            band = range(a, y)
 
             def blank(k):
                 return 0 <= k < w and not any(px(r, k) for r in band)
@@ -234,13 +235,68 @@ def _text_keep(rows, w, phase):
                         n += 1
                 return n + 10 * text_damage(rows, w, c, band, splits_only=True)
 
-            free = [c for c in cols if c - 1 not in drop]
-            best = min(free, key=lambda c: (change(c), abs(c - d)))
-            drop.add(best)
-        keep = [c for c in range(w) if c not in drop]
-        for r in band:
-            keeps[r] = keep
-    return keeps
+            # the four columns the group's five become, as a true 4:5
+            # shrink would cover them: output j takes original columns
+            # g + 1.25 j .. g + 1.25 (j + 1), each by its overlap
+            def target(r):
+                t = []
+                for j in range(4):
+                    lo, hi = g + 1.25 * j, g + 1.25 * (j + 1)
+                    s = 0.0
+                    for c in range(int(lo), int(hi) + 1):
+                        ov = min(hi, c + 1) - max(lo, c)
+                        if ov > 0:
+                            s += ov * (1 if px(r, c) else 0)
+                    t.append(s / 1.25)
+                return t
+
+            targets = {r: target(r) for r in band}
+
+            def error(c):
+                kept = [k for k in range(g, g + 5) if k != c]
+                e = 0.0
+                for r in band:
+                    t = targets[r]
+                    for j, k in enumerate(kept):
+                        v = 1 if px(r, k) else 0
+                        e += (v - t[j]) ** 2
+                # and the damage the shrink cannot weigh: a hole opened, a
+                # gap closed, a line split
+                return e + 20 * text_damage(rows, w, c, band)
+
+            free = [c for c in cols if not any(c - 1 in drops[r] for r in band)] or [d]
+            if len(cols) == 5:
+                best = min(free, key=lambda c: (round(error(c), 6), abs(c - d)))
+            else:
+                best = min(free, key=lambda c: (change(c), abs(c - d)))
+            for r in band:
+                drops[r].add(best)
+    return [[c for c in range(w) if c not in drops[r]] for r in range(h)]
+
+
+def text_rescue(rows, w, keeps, ink_value=None):
+    """After text_keep: a letter's pixel in a row's dropped column with no
+    ink either side of it in that row (a one-pixel diagonal stroke crossing
+    the whole group, which any choice cuts somewhere) moves into the kept
+    column to its left, or else its right, where that is clear, so the
+    stroke stays joined."""
+    def ink(r, c):
+        if not 0 <= c < w:
+            return False
+        v = rows[r][c] & 0xF
+        return v == ink_value if ink_value is not None else bool(v)
+
+    out = [list(r) for r in rows]
+    for r, keep in enumerate(keeps):
+        kept = set(keep)
+        for c in range(w):
+            if c in kept or not ink(r, c) or ink(r, c - 1) or ink(r, c + 1):
+                continue
+            for k in (c - 1, c + 1):
+                if k in kept and not ink(r, k):
+                    out[r][k] = rows[r][c]
+                    break
+    return out
 
 
 def variant(img, phase, flipped=False, bridged=False, text=False):
@@ -256,6 +312,8 @@ def variant(img, phase, flipped=False, bridged=False, text=False):
         rows = bridge(rows, img.w, phase)
     keeps = (text_keep(rows, img.w, phase, 15 if img.bpp == 4 else None) if text
              else [keep] * img.h)
+    if text:
+        rows = text_rescue(rows, img.w, keeps, 15 if img.bpp == 4 else None)
     for y, row in enumerate(rows):
         keep = keeps[y]
         assert len(keep) == w
