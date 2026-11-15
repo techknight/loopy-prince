@@ -16,7 +16,7 @@ cartridge, frame for frame, on every level.
 This is **version 1.0** (tag `v1.0`), the whole game. The Sticker Shock
 screen before the title shows the version a ROM was built from.
 
-![The title](docs/title.png) ![The sword in level 1's dungeon](docs/dungeon.png) ![A sword fight in the palace](docs/palace.png)
+![A game by Jordan Mechner](docs/title.png) ![The sword in level 1's dungeon](docs/dungeon.png) ![A sword fight in the palace](docs/palace.png)
 
 Nothing from the game is in this repository but the three screenshots in
 `docs/`: no code, art, levels, tables, music or sound. Everything is
