@@ -342,6 +342,17 @@ static void RunEnding(void)
 	sound_stop_all();
 }
 
+// 1000:0417's every call but the program's first ([266] is 1 only then)
+// runs 1000:20BD, which frees the level's sets and makes [10B0] -1, so the
+// next 4C70 loads the level's sets and palettes afresh (4CCC loads them
+// only for a level other than [10B0]): the demo after a title loads level
+// 0 again, whose palettes the title and the scene have overwritten. A
+// death's restart stays inside 4CCC and keeps them.
+static void Restart0417(void)
+{
+	current_level = -1;
+}
+
 // 1000:0417 with [44B2] = 0: the title until a key, then the demo
 // (1000:4C70(0)) whose end (1000:09D0) is the title again; a key
 // during the demo (1000:7E25) starts the game. Leaves start_level_arg
@@ -352,6 +363,7 @@ static void TitleAndDemo(void)
 		int e;
 
 		start_level_arg = 0;
+		Restart0417();                          // the title's 0417, then 19B8's 4C70(0)
 		pop_game_new(0);
 		Show();
 		Deadline(5);
@@ -390,6 +402,7 @@ static void BackToTitle(void)
 		RunScene(POP_CUTSCENE_TIMEOUT);
 	}
 	TitleAndDemo();
+	Restart0417();                              // a key's 05A1 -> 0417, then 4C70([44B2])
 	pop_game_new(start_level_arg);
 	if (pop_cutscene_pending())
 		RunCutscene(start_level_arg);
@@ -587,6 +600,7 @@ int LP_SceneGame(void)
 				// [44B2] its level, the new game there (1000:4C70
 				// keeps the loaded time, [44AE])
 				lp_load_requested = 0;
+				Restart0417();
 				pop_game_new(start_level_arg);
 				if (pop_cutscene_pending())
 					RunCutscene(start_level_arg);
