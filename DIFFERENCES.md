@@ -44,7 +44,8 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
   would have on a PC.
 - A frame whose work takes longer than its ticks runs late and the
   next one starts its countdown afresh, as in the original (no
-  catch-up). `PROFILE=1` measures it (the debug serial). Under LoopyMSE
+  catch-up). `PROFILE=1` measures it (the debug serial), as does
+  `PROFLOG=1` (into the cart's SRAM; `tools/proflog.py`). Under LoopyMSE
   a playing frame averages 16-17 ms of its 83; the one frame that runs
   late is the entry into a room, drawn afresh in 90-120 ms, which the
   original also spends its time on. The console's own numbers are

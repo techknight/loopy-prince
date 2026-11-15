@@ -24,6 +24,7 @@
 #include "lp_sfx.h"
 #include "lp_scene.h"
 #include "lp_splash.h"
+#include "lp_proflog.h"
 
 #include "lps.h"
 
@@ -114,6 +115,7 @@ int main(void)
 	LP_SoundInit();
 	LP_SfxInit();
 	LP_ClockInit();
+	LP_ProfLogInit();               // PROFLOG=1 only (lp_proflog.c)
 	LP_TRACE(3);
 
 	// The Sticker Shock splash, before anything of the game's (platform/

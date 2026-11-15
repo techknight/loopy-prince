@@ -26,6 +26,7 @@
 #include "lp_platform.h"
 #include "lp_band.h"
 #include "lp_video.h"
+#include "lp_proflog.h"
 
 #include "pop_draw.h"
 
@@ -274,6 +275,8 @@ void LP_Present(void)
 		}
 	}
 #endif
+
+	LP_ProfBlitDone();              // PROFLOG=1: the frame's work ends here
 
 	// The frame sync that works on real hardware (the vblank IRQ1 does
 	// not fire there). It also refreshes the BIOS's pad copy, and blocks

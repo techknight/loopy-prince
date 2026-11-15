@@ -20,6 +20,7 @@
 #include "lp_input.h"
 #include "lp_video.h"
 #include "lp_scene.h"
+#include "lp_proflog.h"
 
 #include "pop_game.h"
 #include "pop_kid.h"
@@ -55,7 +56,12 @@ static void Deadline(int ticks)
 
 	start3 = now3 - now3 % TICK_THIRDS;
 	deadline3 = start3 + (uint32_t) ticks * TICK_THIRDS;
+	LP_ProfFrameStart();
 }
+
+// PROFLOG=1 (lp_proflog.c): the frame's end, in segment `kind`, with the
+// room it showed.
+#define PROF_LOG(kind, room) LP_ProfFrameEnd((kind), (room), deadline3, deadline3 - start3)
 
 // PROFILE=1: the work of each frame (from its deadline's setting to the
 // picture's publication) against its budget, on the debug serial every
@@ -145,11 +151,13 @@ static void RunScene(int which)
 
 		Deadline(attract_ticks_3f10);
 		done = pop_cutscene_frame();
+		LP_ProfFrameCore();
 		// the frame's length as the core reckons it (a fade frame ends
 		// on one of its steps, pop_cutscene.c)
 		deadline3 = start3 + US_THIRDS(pop_cutscene_frame_us);
 		Show();
 		Profile();
+		PROF_LOG(LP_PROF_SCENE(which), -1);
 		// the spin, with the fade's steps published at their times
 		for (;;) {
 			uint32_t now3 = LP_ClockTicks() * 3u;
@@ -171,11 +179,24 @@ static void RunScene(int which)
 	pop_cutscene_end();
 }
 
+// pop_level_begin, timed for PROFLOG=1.
+static void LevelLoad(int level)
+{
+#ifdef LP_PROFLOG
+	uint32_t t = LP_ClockTicks();
+
+	pop_level_begin(level);
+	LP_ProfLoad(level, t);
+#else
+	pop_level_begin(level);
+#endif
+}
+
 // pop_level_begin with the cutscene before the level, when there is one.
 static void RunCutscene(int level)
 {
 	RunScene(level);
-	pop_level_begin(level);
+	LevelLoad(level);
 }
 
 // The hall of fame's name entry (1CC8:0538 reads the keyboard: up to
@@ -191,6 +212,7 @@ static void EnterName(void)
 
 	name[0] = 0;
 	(void) LP_PadEdges();
+	LP_ProfMark(LP_PROF_MARK_NAME, 0);
 	for (;;) {
 		uint16_t e;
 		char cur[POP_HOF_NAME + 1];
@@ -329,6 +351,7 @@ static void TitleAndDemo(void)
 		for (;;) {
 			Deadline(Kid.sword == 2 ? 6 : 5);
 			pop_level_frame();
+			LP_ProfFrameCore();
 			e = pop_level_exit();
 			if (e != 0 || level_restart_0417) {
 				// 1000:09D0's room 0x18, a death's message: the title
@@ -338,6 +361,7 @@ static void TitleAndDemo(void)
 			}
 			Show();
 			Profile();
+			PROF_LOG(LP_PROF_TITLE, drawn_room);
 			Spin();
 		}
 		if (start_level_arg != 0)
@@ -428,31 +452,41 @@ static void ApStart(int level)
 #endif
 
 #ifdef LP_AP_EMIT
+// Each word of a frame's record goes to the trace register and, in a
+// PROFLOG=1 build, into the log's hash of the level's frames, which says
+// whether a console played the same game as LoopyMSE (tools/proflog.py
+// --vs).
+static void ApOut(unsigned v)
+{
+	LP_TRACE_RAW(v);
+	LP_ProfHash((uint16_t) v);
+}
+
 static void ApWords(const uint8_t *p)
 {
 	int i;
 
 	for (i = 0; i < 14; i += 2)
-		LP_TRACE_RAW((p[i] << 8) | p[i + 1]);
+		ApOut((unsigned) ((p[i] << 8) | p[i + 1]));
 }
 
 static void ApEmit(int frame)
 {
-	LP_TRACE_RAW(0xFEED);
-	LP_TRACE_RAW(frame);
+	ApOut(0xFEED);
+	ApOut((unsigned) frame);
 	ApWords((const uint8_t *) &Kid);
 	ApWords((const uint8_t *) &Guard);
-	LP_TRACE_RAW(kid_hp);
-	LP_TRACE_RAW(guard_hp);
-	LP_TRACE_RAW(rng_seed >> 16);
-	LP_TRACE_RAW(rng_seed & 0xFFFF);
-	LP_TRACE_RAW(drawn_room);
+	ApOut((unsigned) kid_hp);
+	ApOut((unsigned) guard_hp);
+	ApOut(rng_seed >> 16);
+	ApOut(rng_seed & 0xFFFF);
+	ApOut((unsigned) drawn_room);
 }
 #endif
 
 static void LevelBegin(int level)
 {
-	pop_level_begin(level);
+	LevelLoad(level);
 	if (pop_cutscene_pending())
 		RunCutscene(level);
 }
@@ -493,12 +527,15 @@ int LP_SceneGame(void)
 			++lp_autopilot_frame;
 #endif
 		pop_level_frame();
+		LP_ProfFrameCore();
 		e = pop_level_exit();
 #ifdef LP_FULLRUN
 		if (lp_autopilot_frame > 0 && e == 0)
 			ApEmit(lp_autopilot_frame);
-		if (lp_autopilot_frame > 0 && e == 1)
+		if (lp_autopilot_frame > 0 && e == 1) {
 			LP_TRACE_RAW(0xDEAD);               // a restart: the script is lost from here
+			LP_ProfMark(LP_PROF_MARK_DEATH, current_level);
+		}
 #endif
 #ifdef LP_AUTOPILOT
 		if (lp_autopilot_frame > 0) {
@@ -524,6 +561,7 @@ int LP_SceneGame(void)
 			// the whole game is over: the ending follows (and the hall of
 			// fame's name entry, which waits for the pad)
 			LP_TRACE_RAW(0xE417);
+			LP_ProfMark(LP_PROF_MARK_END, 0);
 			lp_fullrun_level = LP_FULLRUN_LEVELS + 1;
 			lp_autopilot_frame = -1;
 #endif
@@ -570,6 +608,7 @@ int LP_SceneGame(void)
 		}
 		Show();
 		Profile();
+		PROF_LOG(current_level, drawn_room);
 		Spin();
 	}
 }

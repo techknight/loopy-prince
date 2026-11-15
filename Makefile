@@ -98,6 +98,15 @@ ifeq ($(wildcard src/pop_gen/lp_autopilot.h),)
 $(error AUTOPILOT=1 needs src/pop_gen/lp_autopilot.h: run tools/autopilot_gen.py KEYS SEED first)
 endif
 endif
+# PROFLOG=1 logs every game and cutscene frame's time into the cart's SRAM
+# after the game's own blocks (platform/lp_proflog.c), for a console
+# session with no serial cable: dump the SRAM and read it with
+# tools/proflog.py. With FULLRUN=1 the cartridge plays the whole game by
+# itself, and leaves the trace register (LoopyMSE's) alone.
+PROFLOG ?= 0
+ifeq ($(PROFLOG),1)
+CFLAGS += -DLP_PROFLOG
+endif
 # FULLRUN=1 plays the whole game from the title from
 # src/pop_gen/lp_fullrun.h (tools/fullrun_gen.py), each level's first frame
 # starting from the seed the original's run of the same keys reached it
@@ -108,7 +117,10 @@ ifeq ($(FULLRUN),1)
 ifeq ($(AUTOPILOT),1)
 $(error FULLRUN=1 and AUTOPILOT=1 are separate builds)
 endif
-CFLAGS += -DLP_FULLRUN -DLP_TRACE_BOOT
+CFLAGS += -DLP_FULLRUN
+ifneq ($(PROFLOG),1)
+CFLAGS += -DLP_TRACE_BOOT
+endif
 ifeq ($(wildcard src/pop_gen/lp_fullrun.h),)
 $(error FULLRUN=1 needs src/pop_gen/lp_fullrun.h: run tools/fullrun_gen.py DIR first)
 endif
@@ -161,7 +173,7 @@ endif
 # a sentinel every object depends on; its mtime bumps only when the set
 # changes. (Pattern from LoopyDOOM.)
 .DEFAULT_GOAL := all
-FLAGSIG := SFX=$(SFX) SPLASH=$(SPLASH) AUTOPILOT=$(AUTOPILOT) FULLRUN=$(FULLRUN) TRACE=$(TRACE) PROFILE=$(PROFILE) DIRTYTEST=$(DIRTYTEST) PAGETEST=$(PAGETEST) BLITALL=$(BLITALL) OPTIMIZE=$(OPTIMIZE) SCENE=$(SCENE) LEVEL=$(LEVEL)
+FLAGSIG := SFX=$(SFX) SPLASH=$(SPLASH) AUTOPILOT=$(AUTOPILOT) FULLRUN=$(FULLRUN) PROFLOG=$(PROFLOG) TRACE=$(TRACE) PROFILE=$(PROFILE) DIRTYTEST=$(DIRTYTEST) PAGETEST=$(PAGETEST) BLITALL=$(BLITALL) OPTIMIZE=$(OPTIMIZE) SCENE=$(SCENE) LEVEL=$(LEVEL)
 .PHONY: force
 force:
 $(OBJDIR)/.flags: force

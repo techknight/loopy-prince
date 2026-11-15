@@ -114,7 +114,9 @@ it to a release; share this repository instead.
 
 Arguments go on to make: `scripts/build.sh LEVEL=4` starts in level 4
 instead of the title, `SPLASH=0` leaves out the Sticker Shock screen,
-`PROFILE=1` reports each frame's work on the debug serial. A tree on a
+`PROFILE=1` reports each frame's work on the debug serial, and
+`PROFLOG=1` logs it into the cartridge's SRAM instead, for
+`tools/proflog.py` to read from a dump. A tree on a
 Windows drive (`/mnt/...`) is built from a copy in
 `~/.cache/loopy-prince-build`, because compiling on the Windows drive is
 slow; the ROMs are copied back.

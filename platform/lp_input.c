@@ -18,6 +18,7 @@
 
 #include "lp_platform.h"
 #include "lp_input.h"
+#include "lp_proflog.h"
 
 // Note the layout READ_GAMEPAD1_RAW unpacks: detect/Start/L/R arrive in bits
 // 0-3 of IO_GAMEPAD[0], but A/D/C/B are in bits 8-11 of the same register and
@@ -114,6 +115,11 @@ void LP_PadSample(void)
 	}
 
 	now = (uint16_t) READ_GAMEPAD1_RAW;
+#ifdef LP_PROFLOG
+	// PROFLOG=1: the clock at each press of A, the stopwatch's marks
+	if (now & ~pad_held & GAMEPAD_BTN_A)
+		LP_ProfMarkIsr(LP_PROF_MARK_PRESS);
+#endif
 	pad_edges |= (uint16_t) (now & ~pad_held);
 	pad_held   = now;
 
