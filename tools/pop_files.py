@@ -31,9 +31,9 @@ the hash that counts.
 
 The executable: the manifest pins the uncracked EXE (UNCRCKD.EXE in the
 distribution this was built against); the cracked variants that ship next
-to it are accepted with a warning, because their code differs only at the
-copy-protection branch and the port skips that level anyway.  Which bytes
-differ is recorded in the notes, not here.
+to it are accepted as well: their code differs only at the copy-protection
+branch, which the port skips, and either builds the same ROM byte for
+byte.  Which bytes differ is recorded in the notes, not here.
 """
 import hashlib
 import io
@@ -216,7 +216,7 @@ class Files:
         self.source = source
         self.entries = entries          # every candidate found
         self.chosen = {}                # NEEDED name -> _Entry
-        self.exe_note = None            # set when a cracked EXE stood in
+        self.exe_note = None            # which cracked EXE stood in, for --info
 
     @classmethod
     def open(cls, where=None, verify=True):
@@ -266,8 +266,7 @@ class Files:
                     for e in self.entries:
                         if e.name.endswith('.EXE') and e.sha1 in CRACKED_EXES:
                             hit = e
-                            self.exe_note = (f'using {e.where}: {CRACKED_EXES[e.sha1]}; '
-                                             f'the uncracked executable is preferred')
+                            self.exe_note = f'{CRACKED_EXES[e.sha1]}: builds the same ROM'
                             break
             if hit is None:
                 missing.append(w)
@@ -374,8 +373,7 @@ def main(argv):
                 fh.write(e.read())
             print(f'{name:14} {e.size:8d}')
     if not (a.info or a.list or a.extract):
-        print(f'ok: {RELEASE} ({len(files.chosen)} files, from {files.source})'
-              + (f'\nnote: {files.exe_note}' if files.exe_note else ''))
+        print(f'ok: {RELEASE} ({len(files.chosen)} files, from {files.source})')
     return 0
 
 

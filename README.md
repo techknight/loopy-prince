@@ -67,7 +67,7 @@ the PC.
 
   | File | Bytes | SHA-1 |
   |---|---|---|
-  | PRINCE.EXE (uncracked v1.3) | 125115 | `205252335e188b1a56c3fb170da8c124955a9af4` |
+  | PRINCE.EXE (v1.3, or a cracked copy of it) | 125115 | `205252335e188b1a56c3fb170da8c124955a9af4` |
   | PRINCE.DAT | 25600 | `57fede2fbf1bb4a211066393353b6a2e0060b9bd` |
   | KID.DAT | 37149 | `c7e841443c247bf65ff94c13a4b01fdaca767dca` |
   | GUARD.DAT | 6950 | `900c3b2eb4d84dc45e6fd086ae15b93347694103` |
@@ -87,8 +87,8 @@ the PC.
 
   The full list with every hash is `tools/pop_manifest.json`. The 1990
   release is a different program and is refused; a cracked PRINCE.EXE
-  of version 1.3 is accepted with a warning (the port does not run the
-  copy-protection level it patches). Put the files, a zip holding
+  of version 1.3 works too and builds the same ROM (the crack only
+  patches the copy-protection level, which the port skips). Put the files, a zip holding
   them, or the game's floppy disk images (`.img`, `.ima`: a two-disk
   set's images together in one folder) in `../resources` (beside this
   repository), or point `POP_DOS_DIR` at them;
@@ -172,11 +172,9 @@ Any button starts the game from the title or the demo.
 - **"not a complete copy of Prince of Persia"**: the build lists each
   file it could not find by its size and SHA-1; the names do not matter,
   only the contents. `python3 tools/pop_files.py --info` shows what it
-  found where. The usual causes are the 1990 release (a different
-  program) or files changed by an installer or a patch.
-- **"the uncracked executable is preferred"**: a cracked PRINCE.EXE of
-  version 1.3 is being used. That's fine; the build goes on, because the
-  port never runs the copy-protection level the crack patches.
+  found where, and names the release it found instead. The usual causes
+  are a 1990 release (a different program) or files changed by an
+  installer or a patch.
 - **"Wonderful Toolchain not found"**: run `scripts/setup-toolchain.sh`.
   It installs to `~/wonderful`, or to `WONDERFUL_TOOLCHAIN` if set.
 - **"GNU make ... 4.3 or newer is needed"** or **"Python 3.11 or newer is
