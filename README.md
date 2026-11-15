@@ -13,11 +13,24 @@ and effects baked for the Loopy's synth (`tools/pop_audio.py`). A whole
 game played on the original in an emulator plays out the same on the
 cartridge, frame for frame, on every level.
 
+This is **version 1.0** (tag `v1.0`), the whole game. The Sticker Shock
+screen before the title shows the version a ROM was built from.
+
 ![The title](docs/title.png) ![The sword in level 1's dungeon](docs/dungeon.png) ![A sword fight in the palace](docs/palace.png)
 
 Nothing from the game is in this repository but the three screenshots in
 `docs/`: no code, art, levels, tables, music or sound. Everything is
 extracted at build time from a copy of the game you supply.
+
+## New features
+
+Things the Loopy does that the PC did not:
+
+- **Save and load from the pause, on any level.** Start pauses, and the
+  text line says which button saves and which loads, and which level is
+  saved; both ask before they act. The original saves only on levels 3
+  to 13, from the keyboard, and loads only at the title.
+  ([DIFFERENCES.md](DIFFERENCES.md), "Controls", "Save file".)
 
 ## On the Loopy
 
@@ -26,18 +39,17 @@ What the port does its own way, because the Loopy is not a PC:
 - **The whole room on a narrower screen.** The original draws 320
   columns; the Loopy shows 256. The art drops every fifth column as it
   is extracted, so every room is seen whole, and the 200 rows sit in the
-  Loopy's 224 unscaled. ([DIFFERENCES.md](DIFFERENCES.md), "Screen".)
+  Loopy's 224 unscaled. Thin lines such as a sword's tip are kept joined,
+  and the story pages' letters keep their shapes.
+  ([DIFFERENCES.md](DIFFERENCES.md), "Screen".)
 - **A pad for the keyboard.** The game is played with the Loopy's pad;
   the keyboard commands it needs (pause, restart the level, the time
   left, the sound) are on its buttons, and the hall of fame's name is
   picked letter by letter. ([DIFFERENCES.md](DIFFERENCES.md),
   "Controls".)
-- **Save and load from the pause, on any level.** The pause screen says
-  which button saves and which loads, and which level is saved; both ask
-  before they act. The original saves only on levels 3 to 13, and loads
-  only at the title. The saved game and the hall of fame keep the bytes
-  PRINCE.SAV and PRINCE.HOF hold, in the cartridge's battery RAM.
-  ([DIFFERENCES.md](DIFFERENCES.md), "Save file".)
+- **Saves on the cartridge.** The saved game and the hall of fame keep
+  the bytes PRINCE.SAV and PRINCE.HOF hold, in the cartridge's battery
+  RAM. ([DIFFERENCES.md](DIFFERENCES.md), "Save file".)
 - **The tunes and effects on the Loopy's synth.** The game's MIDI files
   play on the synth's presets, chosen from the Adlib instruments, and
   the digitised effects become short synthesised sounds.
