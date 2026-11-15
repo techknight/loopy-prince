@@ -4,4 +4,4 @@
 # The ROM is reproducible: the same source, the same copy of the game and
 # the same sh-elf-gcc give the same bytes, wherever and whenever it is built.
 # version  sha1 of LoopyPrince.bin  sh-elf-gcc version it was built with
-v1.0  7223775780ed87cc23d43b6400d7f46ec4817d30  13.1.0
+v1.0  fcf8ed63df6c177b21064d54d8c21eb8f936b8ff  13.1.0
