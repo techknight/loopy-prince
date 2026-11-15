@@ -2335,7 +2335,10 @@ void hotkeys_05a1(int key)
 			level_end = 1;
 		}
 	} else if (key == 7) {                      // Ctrl-G: save (1000:06B0; Ghidra's 1000:06AD starts mid-instruction)
-		if (current_level > 2 && current_level < 0xE)
+		// the original allows levels 3..13 (current_level > 2 && < 0xE);
+		// the port any level of the game, 1..14 (DIFFERENCES.md "Save
+		// file"), never the demo's 0 or the quiz's 15
+		if (current_level >= 1 && current_level <= 14)
 			save_game_1f13();
 	} else if (key == 0xA) {                    // Ctrl-J: the joystick (1CC8:1574 finds none here)
 		text_show_c758(0xB56, 0);               // "JOYSTICK NOT FOUND"

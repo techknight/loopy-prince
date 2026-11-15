@@ -27,5 +27,9 @@ void pop_text_message(int msg, int n);
 // The same for a format string with up to four %d (the sprintf of
 // 1000:0809 / 07CA's cheat messages).
 void pop_text_message_fmt(const char *fmt, const int *args, int nargs);
+// The port's own messages (the pause screen): as pop_text_message_fmt with
+// one number, nudged a pixel or two so no D loses its stem to a dropped
+// column.
+void pop_text_message_port(const char *fmt, int n);
 
 #endif

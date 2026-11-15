@@ -16,6 +16,7 @@
 int LP_SceneGallery(void);
 int LP_SceneGame(void);                 // LEVEL=0: the title, its demo, then the game
 void LP_SceneGameShow(void);            // the game's frame published now (the pause holds inside a frame)
+extern int lp_load_requested;           // the pause screen loaded the saved game: start it (lp_game_input.c)
 int LP_SceneBringup(void);
 
 #endif

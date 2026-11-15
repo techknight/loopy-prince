@@ -15,6 +15,7 @@
 #include "lp_input.h"
 #include "lp_scene.h"
 #include "pop_kid.h"
+#include "pop_char.h"
 #include "pop_vars.h"
 #include "pop_text.h"
 #include "pop_cutscene.h"
@@ -101,6 +102,80 @@ static int FullrunTitlePress(void)
 }
 #endif
 
+// 1000:1650's pause, the port's way (DIFFERENCES.md "Controls", "Save
+// file"): the original holds the frame with "GAME PAUSED" in the text line
+// until a key, and saves (Ctrl-G) or loads (Ctrl-L, at the title) from the
+// keyboard. Here the pause is where the game is saved and loaded, and the
+// text line says how: C saves (any level), D loads the saved game (its
+// level shown), each after a second press of the same button confirms
+// it; R restarts the level (Ctrl-A); any other button resumes. The line is
+// cleared with its timers on the way out, as the original's C781(1).
+int lp_load_requested;
+
+static uint16_t PausePress(void)
+{
+	uint16_t e;
+
+	while ((e = LP_PadEdges() & ~GAMEPAD_BTN_DETECT) == 0)
+		;                                   // the tick's sampler fills the edges
+	return e;
+}
+
+static void PauseText(const char *fmt, int n)
+{
+	text_msg = 0xB78;                       // "GAME PAUSED"'s place: a message is up
+	pop_text_message_port(fmt, n);
+	LP_SceneGameShow();
+}
+
+static void PauseScreen(void)
+{
+	int saved = pop_saved_level();
+
+	for (;;) {
+		uint16_t e;
+
+		if (saved)
+			PauseText("PAUSED  C:SAVE  D:LOAD LEVEL %d", saved);
+		else
+			PauseText("PAUSED  C:SAVE", 0);
+		e = PausePress();
+		if (e & GAMEPAD_BTN_C) {
+			if (saved)
+				PauseText("SAVE OVER LEVEL %d? C:YES", saved);
+			else
+				PauseText("SAVE LEVEL %d? C:YES", current_level);
+			if (PausePress() & GAMEPAD_BTN_C) {
+				text_show_c781(1);
+				hotkeys_05a1(7);            // Ctrl-G: "GAME SAVED"
+				return;
+			}
+			continue;
+		}
+		if (e & GAMEPAD_BTN_D) {
+			if (!saved)
+				continue;
+			PauseText("LOAD LEVEL %d? D:YES", saved);
+			if (PausePress() & GAMEPAD_BTN_D) {
+				text_show_c781(1);
+				// 1000:05A1's Ctrl-L, then 0417 with [44B2] the saved
+				// level: the new game from there (lp_scene_game.c)
+				if (load_game()) {
+					sound_stop_all();
+					lp_load_requested = 1;
+					level_restart_0417 = 1;
+				}
+				return;
+			}
+			continue;
+		}
+		text_show_c781(1);
+		if (e & GAMEPAD_BTN_RTRIG)
+			hotkeys_05a1(1);                // Ctrl-A: restart the level
+		return;
+	}
+}
+
 // 1000:1650: the request flags and the three controls are cleared,
 // then read.
 void input_read(void)
@@ -152,41 +227,37 @@ void input_read(void)
 		hotkeys_05a1(code);
 	}
 	// (the cutscenes read the pad through pop_cutscene_key, below)
-	// 1000:1650's pause: "GAME PAUSED" in the text line, the frame held
-	// until a key (any button here), the line cleared with its timers.
-	// The keyboard-only commands live here (DIFFERENCES.md "Controls"):
-	// C saves the game (Ctrl-G, 1000:1F13, on levels 3..13), D restarts
-	// the level (Ctrl-A); any other button resumes.
 	if (pause_507a != 0) {
-		uint16_t e;
-
 		pause_507a = 0;
-		text_show_c758(0xB78, 0);
-		LP_SceneGameShow();
-		while ((e = LP_PadEdges() & ~GAMEPAD_BTN_DETECT) == 0)
-			;                               // the tick's sampler fills the edges
-		text_show_c781(1);
-		if (e & GAMEPAD_BTN_C)
-			hotkeys_05a1(7);
-		else if (e & GAMEPAD_BTN_D)
-			hotkeys_05a1(1);
+		PauseScreen();
 	}
 }
 
 // attract_loop 1000:2944's key test (1000:1650 returns nonzero for any
-// key or Shift): any button press ends a cutscene.
+// key or Shift): any button press ends a cutscene. In the attract
+// ([44B2] = 0: the title's intro scene, the time-out scene) 1650's call
+// of 05A1 takes the key as the title does (hotkeys_05a1, KeyPressed in
+// lp_scene_game.c): it sets [44B2] = 1, the game from level 1. (Ctrl-L,
+// the load, is the pause screen's on the pad, above.)
 int pop_cutscene_key(void)
 {
+	uint16_t e;
+
 #ifdef LP_FULLRUN
 	(void) LP_PadEdges();
 	return FullrunTitlePress();
 #endif
 	// the detect bit rises with the pad itself: not a press
-	return (LP_PadEdges() & ~GAMEPAD_BTN_DETECT) != 0;
+	e = LP_PadEdges() & ~GAMEPAD_BTN_DETECT;
+	if (e == 0)
+		return 0;
+	if (start_level_arg == 0)
+		start_level_arg = 1;
+	return 1;
 }
 
 // 1000:7E25's key read during the attract demo: any button starts the
-// game; C is Ctrl-L, the load.
+// game. (Ctrl-L, the load, is the pause screen's on the pad, above.)
 int pop_demo_key(void)
 {
 	uint16_t e = LP_PadEdges() & ~GAMEPAD_BTN_DETECT;
@@ -194,8 +265,6 @@ int pop_demo_key(void)
 #ifdef LP_FULLRUN
 	return FullrunTitlePress();
 #endif
-	if (e & GAMEPAD_BTN_C)
-		return 0xC;
 	return e != 0;
 }
 

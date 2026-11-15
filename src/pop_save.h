@@ -38,6 +38,7 @@ void pop_storage_write(int what, const void *src, int len);
 
 void save_game_1f13(void);                  // 1000:1F13: the file and "GAME SAVED"
 int load_game(void);                        // 1000:1FF3: 1 when loaded (start_level_arg, the time, the hit points)
+int pop_saved_level(void);                  // the port's: the saved game's level, 0 for none
 void pop_hof_load(void);                    // 1000:38DB
 void pop_hof_store(void);                   // 1000:3886
 int pop_hof_rank(void);                     // 1000:333A's search: the rank the time left earns (6: none)

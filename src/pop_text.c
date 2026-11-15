@@ -168,14 +168,59 @@ void pop_text_band_clear(void)
 	pop_fill_rect(0, BAND_X0, BAND_Y0, BAND_X1 - BAND_X0, BAND_Y1 - BAND_Y0);
 }
 
+// The port's own messages (the pause screen, platform/lp_game_input.c):
+// drawn centred like the original's, nudged by up to 2 pixels where that
+// keeps every D off a dropped column (the extracted art and the screen
+// lose original columns x % 5 == 4, DIFFERENCES.md "Screen"): a D that
+// starts on one loses its stem and reads as 0.
+static void format(char *buf, int size, const char *fmt, const int *args, int nargs);
+
+void pop_text_message_port(const char *fmt, int n)
+{
+	static const int tries[5] = { 0, 1, -1, 2, -2 };
+	char buf[64];
+	int t, i, lw;
+
+	format(buf, (int) sizeof buf, fmt, &n, 1);
+	lw = line_width(buf, (int) strlen(buf));
+	for (t = 0; t < 5; ++t) {
+		// where pop_text_draw's centring (halign 0) puts each character
+		int x = BAND_X0 + ((BAND_X1 - BAND_X0) >> 1) - (lw >> 1) + tries[t];
+		int bad = 0;
+
+		// never past the band, which is all the line's clearing clears
+		if (x < BAND_X0 || x + lw > BAND_X1)
+			continue;
+		for (i = 0; buf[i]; ++i) {
+			if (buf[i] == 'D' && x % 5 == 4)
+				bad = 1;
+			x += char_width((unsigned char) buf[i]);
+		}
+		if (!bad)
+			break;
+	}
+	if (t == 5)
+		t = 0;
+	pop_text_band_clear();
+	pop_text_draw(buf, BAND_X0 + tries[t], BAND_Y0, BAND_X1 + tries[t], BAND_Y1, 1, 0);
+}
+
 // A format's %d's filled in (the original sprintf's into a local first,
 // 1000:C6BC / C5BC / 0809 / 07CA), then 1000:C758.
 void pop_text_message_fmt(const char *fmt, const int *args, int nargs)
 {
 	char buf[64];
+
+	format(buf, (int) sizeof buf, fmt, args, nargs);
+	pop_text_band_clear();
+	pop_text_draw(buf, BAND_X0, BAND_Y0, BAND_X1, BAND_Y1, 1, 0);
+}
+
+static void format(char *buf, int size, const char *fmt, const int *args, int nargs)
+{
 	int i = 0, a = 0;
 
-	while (*fmt && i < (int) sizeof buf - 12) {
+	while (*fmt && i < size - 12) {
 		if (fmt[0] == '%' && fmt[1] == 'd') {
 			char digits[12];
 			int n = a < nargs ? args[a++] : 0;
@@ -195,8 +240,6 @@ void pop_text_message_fmt(const char *fmt, const int *args, int nargs)
 		}
 	}
 	buf[i] = 0;
-	pop_text_band_clear();
-	pop_text_draw(buf, BAND_X0, BAND_Y0, BAND_X1, BAND_Y1, 1, 0);
 }
 
 // The strings the executable keeps, by their DS offset: three extracted

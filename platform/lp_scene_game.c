@@ -302,15 +302,13 @@ static int RunSteps(int (*stepper)(int *), int keys_start)
 // The title 1000:19B8 (pop_title.h): its waits are [34C6] ticks spun
 // out with the key read (wait_ticks_or_key), its fades 2 ticks a step,
 // its intro the cutscene driver with the scene 2F3C. Any button starts
-// the game (1000:1650 -> 05A1: C is Ctrl-L, the load, and nothing
-// happens without a game to load). Returns 1 for the game, 0 for the
-// demo; start_level_arg says which level.
+// the game (1000:1650 -> 05A1; Ctrl-L, the load, is the pause screen's
+// on the pad, lp_game_input.c). Returns 1 for the game, 0 for the demo;
+// start_level_arg says which level.
 static int KeyPressed(void)
 {
 	int k = pop_demo_key();
 
-	if (k == 0xC)
-		return load_game();
 	if (k != 0)
 		start_level_arg = 1;
 	return k != 0;
@@ -574,7 +572,15 @@ int LP_SceneGame(void)
 			// 1000:0417: the level again (a death, Ctrl-A) when
 			// start_level_arg is set, else the title and its demo
 			level_restart_0417 = 0;
-			if (start_level_arg == 0) {
+			if (lp_load_requested) {
+				// the pause screen loaded the saved game: 0417 with
+				// [44B2] its level, the new game there (1000:4C70
+				// keeps the loaded time, [44AE])
+				lp_load_requested = 0;
+				pop_game_new(start_level_arg);
+				if (pop_cutscene_pending())
+					RunCutscene(start_level_arg);
+			} else if (start_level_arg == 0) {
 				BackToTitle();
 			} else {
 				start_level_arg = current_level;

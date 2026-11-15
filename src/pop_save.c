@@ -62,6 +62,19 @@ int load_game(void)
 	return 1;
 }
 
+// The port's pause screen (DIFFERENCES.md "Save file"): the level the
+// saved game starts on, 0 when there is none.
+int pop_saved_level(void)
+{
+	uint8_t rec[POP_SAVE_BYTES];
+	int level;
+
+	if (!pop_storage_read(0, rec, POP_SAVE_BYTES))
+		return 0;
+	level = get16(rec + 4);
+	return level >= 1 && level <= 14 ? level : 0;
+}
+
 // 1000:38DB: [4258] then the six entries from PRINCE.HOF; none without it.
 void pop_hof_load(void)
 {

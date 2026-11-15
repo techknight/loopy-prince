@@ -28,13 +28,16 @@ What the port does its own way, because the Loopy is not a PC:
   is extracted, so every room is seen whole, and the 200 rows sit in the
   Loopy's 224 unscaled. ([DIFFERENCES.md](DIFFERENCES.md), "Screen".)
 - **A pad for the keyboard.** The game is played with the Loopy's pad;
-  the keyboard commands it needs (pause, save, restart the level, the
-  time left, the sound) are on its buttons, and the hall of fame's name
-  is picked letter by letter. ([DIFFERENCES.md](DIFFERENCES.md),
+  the keyboard commands it needs (pause, restart the level, the time
+  left, the sound) are on its buttons, and the hall of fame's name is
+  picked letter by letter. ([DIFFERENCES.md](DIFFERENCES.md),
   "Controls".)
-- **Saves on the cartridge.** The saved game and the hall of fame keep
-  the bytes PRINCE.SAV and PRINCE.HOF hold, in the cartridge's battery
-  RAM. ([DIFFERENCES.md](DIFFERENCES.md), "Save file".)
+- **Save and load from the pause, on any level.** The pause screen says
+  which button saves and which loads, and which level is saved; both ask
+  before they act. The original saves only on levels 3 to 13, and loads
+  only at the title. The saved game and the hall of fame keep the bytes
+  PRINCE.SAV and PRINCE.HOF hold, in the cartridge's battery RAM.
+  ([DIFFERENCES.md](DIFFERENCES.md), "Save file".)
 - **The tunes and effects on the Loopy's synth.** The game's MIDI files
   play on the synth's presets, chosen from the Adlib instruments, and
   the digitised effects become short synthesised sounds.
@@ -138,9 +141,14 @@ cartridge's battery RAM; the ROM's header declares 8 KB of it.
 |---|---|
 | D-pad | the arrow keys: run, jump, climb, crouch; Up+Left and Up+Right are the diagonal jumps |
 | A or B | Shift: step carefully, grab a ledge, pick up, drink; strike with the sword |
-| C | the time left (Space); at the title, load the saved game |
+| C | the time left (Space) |
 | D | sound on or off |
-| Start | pause; while paused, C saves the game and D restarts the level |
+| Start | pause: the save and load screen |
+
+While paused, the text line says what you can do: C saves the game, on
+any level, and D loads the saved one (the line shows its level); each
+asks first, and a second press of the same button confirms. R restarts
+the level; any other button carries on.
 
 Any button starts the game from the title or the demo.
 [DIFFERENCES.md](DIFFERENCES.md), "Controls", has the whole mapping.

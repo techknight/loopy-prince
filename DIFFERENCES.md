@@ -72,15 +72,22 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
   tests the count as nonzero, so two buttons or one are the same);
   Start is Esc (pause); C is Space (the time left); D is Ctrl-S (sound
   on/off) (`platform/lp_game_input.c`).
-- The pause (Esc, 1000:066C) is Start: "GAME PAUSED" in the text line
-  and the frame held until a button, as the original holds until a key
-  (1000:1650); the clock does not run meanwhile in either. The
-  keyboard-only commands: Ctrl-G (save) is C while paused, Ctrl-A
-  (restart the level) is D while paused, Ctrl-L (load) is C at the
-  title or the demo; Ctrl-R (return to the title) has no button (a
-  death or the time running out gets there). Ctrl-J/K (joystick or
-  keyboard) have no meaning on the pad; the joystick path is not
-  carried, the pad is a keyboard.
+- The pause (Esc, 1000:066C) is Start, and it is where the game is saved
+  and loaded. The original holds the frame with "GAME PAUSED" in the
+  text line until a key (1000:1650); the port holds it with the commands
+  there instead: "PAUSED  C:SAVE  D:LOAD LEVEL n", n the saved game's
+  level (D:LOAD is left out when nothing is saved). C saves (Ctrl-G)
+  and D loads the saved game (Ctrl-L), each only after the line asks
+  ("SAVE OVER LEVEL n? C:YES", "LOAD LEVEL n? D:YES") and the same
+  button is pressed again; any other button goes back to the pause. R
+  restarts the level (Ctrl-A); any other button resumes. The clock does
+  not run while paused in either. The original loads only at the title
+  or in the demo (Ctrl-L there); the port only from the pause, and a
+  game loaded there starts as one loaded at the title does, at the start
+  of the saved level with its time and hit points. Ctrl-R (return to the
+  title) has no button (a death or the time running out gets there).
+  Ctrl-J/K (joystick or keyboard) have no meaning on the pad; the
+  joystick path is not carried, the pad is a keyboard.
 - The cheat mode (`prince improved`, `[12C]`) and its keys are carried
   in the core (the host's scripted walks use them to reach rooms and
   states), but the pad has no keys for them, so on the console
@@ -99,9 +106,9 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
   delay between the strips); the port draws the picture straight into
   the screen at the same moment. On the DOS machine the wipe took
   whatever the copy took; here it is one frame.
-- Any button starts the game from the title or the demo, as any key
-  does; C is Ctrl-L, the load of the saved game (nothing happens when
-  there is none).
+- Any button starts the game from the title, its intro or the demo, as
+  any key does there (the saved game is loaded from the pause instead,
+  "Controls").
 - The hall of fame's name entry (the ending, a keyboard line editor in
   the original: up to 24 printable characters, Backspace, Enter) is a
   letter picker on the pad: Up and Down choose the letter under the
@@ -110,12 +117,13 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
 
 ## Save file
 
-- PRINCE.SAV (the game saved with Ctrl-G on levels 3 to 13: the time
-  left, the level, the hit points) and PRINCE.HOF (the hall of fame)
-  live in the cart's battery-backed RAM as the same bytes the files
-  hold. Ctrl-G is C while paused (Start): "GAME SAVED" in the text
-  line as the original shows it. Ctrl-A (restart the level) is D while
-  paused.
+- PRINCE.SAV (the saved game: the time left, the level, the hit points)
+  and PRINCE.HOF (the hall of fame) live in the cart's battery-backed
+  RAM as the same bytes the files hold.
+- The game can be saved on any level, 1 to 14; the original allows
+  levels 3 to 13 only (1000:06B0's caller). Saving and loading are on
+  the pause screen ("Controls"); a save shows "GAME SAVED" in the text
+  line as the original does.
 
 ## Sound
 
