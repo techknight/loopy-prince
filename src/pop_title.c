@@ -204,6 +204,27 @@ void pop_ending_name_draw(const char *name, int cursor)
 	pop_text_colour(0xF);
 }
 
+// The port's (DIFFERENCES.md "Title, demo, ending"): whether `s` and the
+// cursor after it fit the entry box's text, r[1] + 4 .. r[3] - 0x28 (132
+// pixels). The original takes up to 0x18 characters whatever their width,
+// so a long name of wide letters wraps in the box and, in the list, runs
+// into its time; the box ends 40 pixels before the row does, clear of the
+// widest time.
+int pop_ending_name_fits(const char *s)
+{
+	const int16_t *r = entry_rect();
+	char buf[POP_HOF_NAME + 2];
+	int n = 0;
+
+	while (s[n] && n < POP_HOF_NAME) {
+		buf[n] = s[n];
+		++n;
+	}
+	buf[n++] = '_';
+	buf[n] = 0;
+	return n - 1 < POP_HOF_NAME && pop_text_width(buf) <= (r[3] - 0x28) - (r[1] + 4);
+}
+
 // 1CC8:3B52 puts the box's ground back, 1000:3932 draws the name, 3886
 // writes the file.
 void pop_ending_name_done(const char *name)

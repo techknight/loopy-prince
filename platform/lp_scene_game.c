@@ -202,13 +202,16 @@ static void RunCutscene(int level)
 // The hall of fame's name entry (1CC8:0538 reads the keyboard: up to
 // 0x18 printable characters, Backspace, Enter; the cursor blinks every
 // 6 ticks). The pad: Up / Down pick the letter under the cursor, Right
-// or A takes it and moves on, Left or B takes one back, Start ends.
+// or A takes it and moves on, Left or B takes one back, Start ends. A
+// letter is taken only while the name still fits the entry box
+// (pop_ending_name_fits); a letter under the cursor that would not fit is
+// not shown.
 static const char name_chars[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ .-'0123456789";
 
 static void EnterName(void)
 {
 	char name[POP_HOF_NAME];
-	int n = 0, pick = 0, blink = 0, on = 1;
+	int n = 0, pick = 0, blink = 0, on = 1, fits;
 
 	name[0] = 0;
 	(void) LP_PadEdges();
@@ -226,7 +229,12 @@ static void EnterName(void)
 			pick = pick == 0 ? (int) sizeof name_chars - 2 : pick - 1;
 		if (e & GAMEPAD_BTN_DOWN)
 			pick = pick == (int) sizeof name_chars - 2 ? 0 : pick + 1;
-		if ((e & (GAMEPAD_BTN_RIGHT | GAMEPAD_BTN_A)) && n < 0x18) {
+		for (i = 0; i < n; ++i)
+			cur[i] = name[i];
+		cur[i] = name_chars[pick];              // the letter under the cursor
+		cur[i + 1] = 0;
+		fits = n < 0x18 && pop_ending_name_fits(cur);
+		if ((e & (GAMEPAD_BTN_RIGHT | GAMEPAD_BTN_A)) && fits) {
 			name[n++] = name_chars[pick];
 			name[n] = 0;
 		}
@@ -238,8 +246,10 @@ static void EnterName(void)
 		}
 		for (i = 0; i < n; ++i)
 			cur[i] = name[i];
-		cur[i] = name_chars[pick];              // the letter under the cursor
+		cur[i] = name_chars[pick];
 		cur[i + 1] = 0;
+		if (!(n < 0x18 && pop_ending_name_fits(cur)))
+			cur[i] = 0;                         // full for this letter: none shown
 		pop_ending_name_draw(cur, on);
 		Show();
 		Spin();

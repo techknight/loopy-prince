@@ -44,5 +44,6 @@ int pop_ending_step(int *ticks);
 int pop_ending_rank(void);              // the entry's rank (POP_HOF_MAX: none)
 void pop_ending_name_draw(const char *name, int cursor);
 void pop_ending_name_done(const char *name);
+int pop_ending_name_fits(const char *s);    // the port's: s and the cursor fit the entry box
 
 #endif

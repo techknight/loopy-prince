@@ -163,6 +163,11 @@ void pop_text_draw(const char *s, int x0, int y0, int x1, int y1, int valign, in
 	pop_clip_reset();                           // 1CC8:3614
 }
 
+int pop_text_width(const char *s)
+{
+	return line_width(s, (int) strlen(s));
+}
+
 void pop_text_band_clear(void)
 {
 	pop_fill_rect(0, BAND_X0, BAND_Y0, BAND_X1 - BAND_X0, BAND_Y1 - BAND_Y0);

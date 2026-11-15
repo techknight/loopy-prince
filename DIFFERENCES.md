@@ -117,7 +117,11 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
   the original: up to 24 printable characters, Backspace, Enter) is a
   letter picker on the pad: Up and Down choose the letter under the
   cursor, Right or A takes it, Left or B takes one back, Start ends
-  the name. The letters are A-Z, space, . - ' and the digits.
+  the name. The letters are A-Z, space, . - ' and the digits. A name
+  ends where it fills the entry box (about 18 ordinary letters, 14
+  W's), not at the original's 24 characters whatever their width: a
+  longer one wrapped in the box and ran into its time in the list. A
+  letter under the cursor that would not fit is not shown.
 
 ## Save file
 
