@@ -72,16 +72,58 @@ SETS = [
 ]
 
 
-def variant(img, phase, flipped=False):
+def _opaque(rows, col):
+    return {y for y, r in enumerate(rows) if r[col] & 0xF}
+
+
+def _touch(a, b):
+    return any(abs(y - z) <= 1 for y in a for z in b)
+
+
+def bridge(rows, w, phase):
+    """The port's (DIFFERENCES.md "Screen"): a thin line through a dropped
+    column. For each run of pixels down a dropped column, the pixels of its
+    two kept neighbours beside it (its rows and one more each way): when
+    both sides have some and no pair of them touches -- a steep stroke, a
+    sword's tip, that the column alone held together -- the run's pixels
+    move into the left neighbour on the rows both neighbours leave clear,
+    so the line stays joined. Anything else drops as the plain rule drops
+    it."""
+    rows = [list(r) for r in rows]
+    h = len(rows)
+    for c in range(1, w - 1):
+        if (c + phase) % 5 != 4:
+            continue
+        y = 0
+        while y < h:
+            if not rows[y][c] & 0xF:
+                y += 1
+                continue
+            a = y
+            while y < h and rows[y][c] & 0xF:
+                y += 1
+            b = y - 1                       # the run is rows a..b
+            near = range(max(0, a - 1), min(h, b + 2))
+            left = {r for r in near if rows[r][c - 1] & 0xF}
+            right = {r for r in near if rows[r][c + 1] & 0xF}
+            if left and right and not _touch(left, right):
+                for r in range(a, b + 1):
+                    if not rows[r][c - 1] & 0xF and not rows[r][c + 1] & 0xF:
+                        rows[r][c - 1] = rows[r][c]
+    return rows
+
+
+def variant(img, phase, flipped=False, bridged=False):
     """The image's pixels (mirrored when asked) with the dropped columns
-    removed, packed 4bpp."""
+    removed, packed 4bpp; `bridged` keeps thin lines joined (bridge)."""
     keep = [i for i in range(img.w) if (i + phase) % 5 != 4]
     w = len(keep)
     rowbytes = (w + 1) // 2
     out = bytearray(rowbytes * img.h)
-    for y, row in enumerate(img.pixels):
-        if flipped:
-            row = row[::-1]
+    rows = [r[::-1] if flipped else r for r in img.pixels]
+    if bridged:
+        rows = bridge(rows, img.w, phase)
+    for y, row in enumerate(rows):
         base = y * rowbytes
         for k, i in enumerate(keep):
             v = row[i] & 0xF
@@ -119,9 +161,12 @@ class Emitted:
         for i in range(1, count + 1):
             body = dat.resource(base + i)
             img = Image(body)
-            records.append(self.add_image(img))
+            # the characters and the swords (the sets drawn mirrored too)
+            # are drawn over the room: their thin lines are kept joined
+            bridged = name in FLIPPED
+            records.append(self.add_image(img, bridged=bridged))
             if name in FLIPPED:
-                flips.append(self.add_image(img, True))
+                flips.append(self.add_image(img, True, bridged))
         # The level patches (1CC8:12E8) are extra resources 1200+i; carried
         # as a second table so the level loader can swap them in.
         patches = []
@@ -131,7 +176,7 @@ class Emitted:
                     patches.append((rid - patch_base, self.add_image(Image(dat.resource(rid)))))
         self.sets.append((name, count, records, [rgb555(c) for c in palette], patches, flips))
 
-    def add_image(self, img, flipped=False):
+    def add_image(self, img, flipped=False, bridged=False):
         if img.empty:
             return (0, img.w, 0, [0] * 5, [0] * 5)
         ws, offs = [], []
@@ -139,7 +184,7 @@ class Emitted:
         # all five (the title screens, 320 wide, are 600 KB otherwise).
         phases = 1 if img.w >= 320 else 5
         for p in range(phases):
-            w, data = variant(img, p, flipped)
+            w, data = variant(img, p, flipped, bridged)
             ws.append(w)
             offs.append(len(self.blob))
             self.blob += data
