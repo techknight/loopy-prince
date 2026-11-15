@@ -30,7 +30,9 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
   closed or a line split counted heavily against it; the plain rule's on
   a tie, never two side by side (`text_keep`). A one-pixel diagonal that
   crosses a whole group loses a pixel whichever column goes; that pixel
-  moves into the kept column beside it (`text_rescue`).
+  moves into the kept column beside it (`text_rescue`). Where a letter
+  still looked wrong, a pixel is set by hand (`TEXT_TOUCHUPS`: one, in
+  JAFFAR's A on the first story page).
 - Everything else is the original's picture with the columns dropped.
 - **Colour.** The VGA palette's 6-bit components become the Loopy's 5-bit
   ones by dropping the low bit.

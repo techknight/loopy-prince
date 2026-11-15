@@ -56,6 +56,16 @@ FLIPPED = {'font', 'kid', 'guard', 'fat', 'skel', 'shadow', 'vizier', 'pv800', '
 TEXT_PICTURES = {('title40', 2), ('title40', 3), ('title40', 4), ('title40', 5),
                  ('title50', 2), ('title50', 3), ('title50', 5)}
 
+# Pixels set by hand in a text picture's drawn variant, after the rules,
+# where the user judged one still wrong: (set, image) -> {phase: [(column,
+# row, value)]}, in the variant's own columns and rows. The pages are
+# drawn at x 0x18 (phase 4).
+TEXT_TOUCHUPS = {
+    # the first story page: JAFFAR's first A, its crossbar meeting the left
+    # stroke (2026-11-15, the user's picture of how it should look)
+    ('title40', 2): {4: [(158, 30, 1)]},
+}
+
 SETS = [
     ('dungeon', 'VDUNGEON.DAT', 200, 1200),
     ('dungeon2', 'VDUNGEON.DAT', 360, None),
@@ -299,10 +309,11 @@ def text_rescue(rows, w, keeps, ink_value=None):
     return out
 
 
-def variant(img, phase, flipped=False, bridged=False, text=False):
+def variant(img, phase, flipped=False, bridged=False, text=False, touchups=()):
     """The image's pixels (mirrored when asked) with the dropped columns
     removed, packed 4bpp; `bridged` keeps thin lines joined (bridge),
-    `text` chooses the dropped columns line by line (text_keep)."""
+    `text` chooses the dropped columns line by line (text_keep),
+    `touchups` sets pixels of the result by hand (TEXT_TOUCHUPS)."""
     keep = [i for i in range(img.w) if (i + phase) % 5 != 4]
     w = len(keep)
     rowbytes = (w + 1) // 2
@@ -324,6 +335,9 @@ def variant(img, phase, flipped=False, bridged=False, text=False):
                 out[base + k // 2] |= v
             else:
                 out[base + k // 2] = v << 4
+    for x, y, v in touchups:
+        b = y * rowbytes + x // 2
+        out[b] = (out[b] & 0xF0) | v if x & 1 else (out[b] & 0x0F) | (v << 4)
     return w, bytes(out)
 
 
@@ -359,7 +373,8 @@ class Emitted:
             # they are; the pictures of text drop their columns line by line
             text = (name, i) in TEXT_PICTURES
             bridged = not text and img.w < 320
-            records.append(self.add_image(img, bridged=bridged, text=text))
+            records.append(self.add_image(img, bridged=bridged, text=text,
+                                          touchups=TEXT_TOUCHUPS.get((name, i), {})))
             if name in FLIPPED:
                 flips.append(self.add_image(img, True, bridged))
         # The level patches (1CC8:12E8) are extra resources 1200+i; carried
@@ -372,7 +387,7 @@ class Emitted:
                     patches.append((rid - patch_base, self.add_image(pimg, bridged=pimg.w < 320)))
         self.sets.append((name, count, records, [rgb555(c) for c in palette], patches, flips))
 
-    def add_image(self, img, flipped=False, bridged=False, text=False):
+    def add_image(self, img, flipped=False, bridged=False, text=False, touchups=None):
         if img.empty:
             return (0, img.w, 0, [0] * 5, [0] * 5)
         ws, offs = [], []
@@ -380,7 +395,7 @@ class Emitted:
         # all five (the title screens, 320 wide, are 600 KB otherwise).
         phases = 1 if img.w >= 320 else 5
         for p in range(phases):
-            w, data = variant(img, p, flipped, bridged, text)
+            w, data = variant(img, p, flipped, bridged, text, (touchups or {}).get(p, ()))
             ws.append(w)
             offs.append(len(self.blob))
             self.blob += data
