@@ -49,6 +49,13 @@ from pop_unpack import unpack  # noqa: E402
 # other columns than the unflipped one at the same x).
 FLIPPED = {'font', 'kid', 'guard', 'fat', 'skel', 'shadow', 'vizier', 'pv800', 'pv850', 'pv900'}   # the cutscenes' princess, vizier and mouse are characters too (slots 3 and 4, DS:269A)
 
+# The pictures of text, by (set, 1-based image): TITLE.DAT 40's story pages
+# and credits (1000:19B8's images 1..4), 50's captions ("presents", "a
+# game by") and copyright line (its 1, 2, 4). Their dropped columns are
+# chosen line by line (text_keep).
+TEXT_PICTURES = {('title40', 2), ('title40', 3), ('title40', 4), ('title40', 5),
+                 ('title50', 2), ('title50', 3), ('title50', 5)}
+
 SETS = [
     ('dungeon', 'VDUNGEON.DAT', 200, 1200),
     ('dungeon2', 'VDUNGEON.DAT', 360, None),
@@ -113,9 +120,133 @@ def bridge(rows, w, phase):
     return rows
 
 
-def variant(img, phase, flipped=False, bridged=False):
+def text_damage(rows, w, c, band, splits_only=False):
+    """What losing column c does to the letters over the rows `band`,
+    counted where it happens: a gap one pixel wide that closes (two letters
+    touch, a hole fills), a stroke one pixel wide that goes (a hole opens,
+    a stem is cut), a thin line that splits (its run here was all that
+    joined the two sides, as bridge finds); only the splits when asked."""
+    def ink(r, k):
+        return 0 <= k < w and bool(rows[r][k] & 0xF)
+
+    n = 0
+    for r in band:
+        if splits_only:
+            break
+        if ink(r, c - 1) and ink(r, c + 1) and not ink(r, c):
+            n += 1                          # a one-pixel gap closes
+        elif not ink(r, c - 1) and not ink(r, c + 1) and ink(r, c):
+            n += 1                          # a one-pixel stroke goes
+    rs = list(band)
+    i = 0
+    while i < len(rs):
+        if not ink(rs[i], c):
+            i += 1
+            continue
+        j = i
+        while j < len(rs) and ink(rs[j], c):
+            j += 1
+        near = [r for r in range(rs[i] - 1, rs[j - 1] + 2) if rs[0] <= r <= rs[-1]]
+        left = {r for r in near if ink(r, c - 1)}
+        right = {r for r in near if ink(r, c + 1)}
+        if left and right and not _touch(left, right):
+            n += 2                          # a thin line splits
+        i = j
+    return n
+
+
+def text_keep(rows, w, phase, ink_value=None):
+    # the letters alone: in the 4-bit captions and copyright line they are
+    # colour 15 on a pattern (ink_value), in the 1-bit pages any set pixel
+    rows = [[1 if ((v & 0xF) == ink_value if ink_value is not None else v & 0xF) else 0
+             for v in r] for r in rows]
+    return _text_keep(rows, w, phase)
+
+
+def _text_keep(rows, w, phase):
+    """The port's (DIFFERENCES.md "Screen"), for the pictures of text (the
+    story pages, the credits, the title's captions and copyright line):
+    which columns each row keeps. The width and every group of five
+    columns stay as the plain rule has them -- each group still loses one
+    column, so the letters stay where they were -- and the plain rule's
+    column goes wherever losing it leaves the letters' shapes as they
+    were. Where it would split a stroke, close a hole or join two letters
+    (it changes the count of the ink's pieces or of the gaps' around
+    them), another column of the group goes instead, the one that changes
+    least, chosen per line of text (a run of rows with ink between blank
+    rows); never two side by side."""
+    h = len(rows)
+
+    def px(y, c):
+        return rows[y][c] & 0xF if 0 <= c < w else 0
+
+    def detail(c, band):
+        # the pixels the column holds unlike both neighbours
+        return sum(1 for r in band if px(r, c) != px(r, c - 1) and px(r, c) != px(r, c + 1))
+
+    plain = [i for i in range(w) if (i + phase) % 5 != 4]
+    keeps = [plain] * h
+    y = 0
+    while y < h:
+        if not any(px(y, c) for c in range(w)):
+            y += 1
+            continue
+        a = y
+        while y < h and any(px(y, c) for c in range(w)):
+            y += 1
+        band = range(a, y)
+        drop = set()
+        # each group of five is centred on the plain rule's column
+        c0 = (4 - phase) % 5 - 2 - 5
+        for g in range(c0, w, 5):
+            cols = [c for c in range(g, g + 5) if 0 <= c < w]
+            default = [c for c in cols if (c + phase) % 5 == 4]
+            if not default:
+                continue                    # a part group at the edge loses none
+            d = default[0]
+
+            def blank(k):
+                return 0 <= k < w and not any(px(r, k) for r in band)
+
+            def change(c):
+                # ink and background alike: a pixel both neighbours repeat
+                # costs nothing, one that only one repeats (a stroke or a
+                # gap two wide thins) 1, one neither repeats (a lone pixel,
+                # a gap one wide) 10; a thin line's split 20. A column with
+                # no ink at all is a space between words: the narrower the
+                # space, the dearer it is to narrow
+                if blank(c):
+                    lo = hi = c
+                    while blank(lo - 1):
+                        lo -= 1
+                    while blank(hi + 1):
+                        hi += 1
+                    run = hi - lo + 1
+                    return {1: 200, 2: 60, 3: 30, 4: 8}.get(run, 0)
+                n = 0
+                for r in band:
+                    # colours, not ink alone: the captions are letters on
+                    # a pattern
+                    v, lv, rv = px(r, c), px(r, c - 1), px(r, c + 1)
+                    if v != lv and v != rv:
+                        n += 10
+                    elif v != lv or v != rv:
+                        n += 1
+                return n + 10 * text_damage(rows, w, c, band, splits_only=True)
+
+            free = [c for c in cols if c - 1 not in drop]
+            best = min(free, key=lambda c: (change(c), abs(c - d)))
+            drop.add(best)
+        keep = [c for c in range(w) if c not in drop]
+        for r in band:
+            keeps[r] = keep
+    return keeps
+
+
+def variant(img, phase, flipped=False, bridged=False, text=False):
     """The image's pixels (mirrored when asked) with the dropped columns
-    removed, packed 4bpp; `bridged` keeps thin lines joined (bridge)."""
+    removed, packed 4bpp; `bridged` keeps thin lines joined (bridge),
+    `text` chooses the dropped columns line by line (text_keep)."""
     keep = [i for i in range(img.w) if (i + phase) % 5 != 4]
     w = len(keep)
     rowbytes = (w + 1) // 2
@@ -123,7 +254,11 @@ def variant(img, phase, flipped=False, bridged=False):
     rows = [r[::-1] if flipped else r for r in img.pixels]
     if bridged:
         rows = bridge(rows, img.w, phase)
+    keeps = (text_keep(rows, img.w, phase, 15 if img.bpp == 4 else None) if text
+             else [keep] * img.h)
     for y, row in enumerate(rows):
+        keep = keeps[y]
+        assert len(keep) == w
         base = y * rowbytes
         for k, i in enumerate(keep):
             v = row[i] & 0xF
@@ -161,10 +296,12 @@ class Emitted:
         for i in range(1, count + 1):
             body = dat.resource(base + i)
             img = Image(body)
-            # the characters and the swords (the sets drawn mirrored too)
-            # are drawn over the room: their thin lines are kept joined
-            bridged = name in FLIPPED
-            records.append(self.add_image(img, bridged=bridged))
+            # thin lines are kept joined (the swords, the bones, a few
+            # tiles and props), but in the full-width paintings, left as
+            # they are; the pictures of text drop their columns line by line
+            text = (name, i) in TEXT_PICTURES
+            bridged = not text and img.w < 320
+            records.append(self.add_image(img, bridged=bridged, text=text))
             if name in FLIPPED:
                 flips.append(self.add_image(img, True, bridged))
         # The level patches (1CC8:12E8) are extra resources 1200+i; carried
@@ -173,10 +310,11 @@ class Emitted:
         if patch_base is not None:
             for rid in dat.ids():
                 if patch_base < rid <= patch_base + count:
-                    patches.append((rid - patch_base, self.add_image(Image(dat.resource(rid)))))
+                    pimg = Image(dat.resource(rid))
+                    patches.append((rid - patch_base, self.add_image(pimg, bridged=pimg.w < 320)))
         self.sets.append((name, count, records, [rgb555(c) for c in palette], patches, flips))
 
-    def add_image(self, img, flipped=False, bridged=False):
+    def add_image(self, img, flipped=False, bridged=False, text=False):
         if img.empty:
             return (0, img.w, 0, [0] * 5, [0] * 5)
         ws, offs = [], []
@@ -184,7 +322,7 @@ class Emitted:
         # all five (the title screens, 320 wide, are 600 KB otherwise).
         phases = 1 if img.w >= 320 else 5
         for p in range(phases):
-            w, data = variant(img, p, flipped, bridged)
+            w, data = variant(img, p, flipped, bridged, text)
             ws.append(w)
             offs.append(len(self.blob))
             self.blob += data

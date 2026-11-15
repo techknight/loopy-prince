@@ -15,12 +15,21 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
   1:1 pixels would have to scroll the room, hiding a fifth of it.)
 - **Thin lines kept joined.** A steep one-pixel stroke -- a sword's tip,
   a skeleton's bone -- can hold a single pixel in a dropped column, and
-  dropping it split the stroke with a gap (seen in the duels). In the
-  characters' and the swords' images, the pixels of such a column move
+  dropping it split the stroke with a gap (seen in the duels). In every
+  image but the full-width paintings, the pixels of such a column move
   into its left neighbour where the neighbours would otherwise not touch
-  (`tools/pop_emit_gfx.py` bridge): about 150 pixels over all their
-  variants. Everything else is the original's picture with the columns
-  dropped.
+  (`tools/pop_emit_gfx.py` bridge): about 170 pixels over all their
+  variants, nearly all in the swords and the skeleton.
+- **The text pictures.** The story pages, the credits, the title's two
+  captions and its copyright line are text drawn as pictures, and the
+  plain drop cut letters (JAFFAR's A, the y's, "1990" read as "1970").
+  In them each group of five columns still loses one, so the letters stay
+  where they were, but which one is chosen line by line: the one whose
+  loss changes the letters least (a column repeating its neighbours
+  before a lone pixel, a one-pixel gap or a stroke's split), the plain
+  rule's on a tie, never two side by side, a narrow space between words
+  kept (`text_keep`).
+- Everything else is the original's picture with the columns dropped.
 - **Colour.** The VGA palette's 6-bit components become the Loopy's 5-bit
   ones by dropping the low bit.
 - **The cutscene room's bottom rows.** In the game the original's
