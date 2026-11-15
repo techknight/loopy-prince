@@ -88,10 +88,12 @@ the PC.
   The full list with every hash is `tools/pop_manifest.json`. The 1990
   release is a different program and is refused; a cracked PRINCE.EXE
   of version 1.3 is accepted with a warning (the port does not run the
-  copy-protection level it patches). Put the files, or a zip holding
-  them, in `../resources` (beside this repository), or point
-  `POP_DOS_DIR` at them; `python3 tools/pop_files.py --info` says
-  whether they were recognised.
+  copy-protection level it patches). Put the files, a zip holding
+  them, or the game's floppy disk images (`.img`, `.ima`: a two-disk
+  set's images together in one folder) in `../resources` (beside this
+  repository), or point `POP_DOS_DIR` at them;
+  `python3 tools/pop_files.py --info` says whether they were recognised,
+  and names the release it found when it is not v1.3.
 - Linux, macOS or WSL2 with GNU make 4.3+, Python 3.11+, git, rsync, dd,
   and a native C compiler (`cc`; `scripts/check.sh` builds the host
   tests with it under the address and undefined-behaviour sanitisers).

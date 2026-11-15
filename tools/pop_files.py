@@ -23,7 +23,9 @@ built from: the v1.3 DOS release of 1992-04-02.  tools/pop_manifest.json
 
 Sources accepted: a directory (searched recursively) or a .zip archive
 (searched recursively, zips inside it included), or a directory containing
-such a .zip.  Two copies of the same file (a cracked and an uncracked
+such a .zip; and floppy disk images (.img, .ima, .vfd, .dsk: FAT12) given
+directly or found in either, whose files are read as if copied out (a
+two-disk set's images in one directory make one copy).  Two copies of the same file (a cracked and an uncracked
 executable, a duplicate DAT in another folder) are fine: the manifest names
 the hash that counts.
 
@@ -37,6 +39,7 @@ import hashlib
 import io
 import json
 import os
+import struct
 import sys
 import zipfile
 
@@ -68,6 +71,9 @@ CRACKED_EXES = {
 OTHER_RELEASES = {
     'c980f942fc7ad27cd42a40a64c75ba1d43513947': 'the 1990-08-23 release (PRINCE.EXE, 122,135 bytes)',
     '3ed9ac0d6483cfc3ffea3d5abf98983bd999c053': 'the 1990-08-23 release (PRINCE1.EXE, cracked)',
+    # on TOSEC's disk images of the 1990 releases (v1.1 [a]; the French v1.0)
+    'f2c77cffe75d6483a6f8346be48a0cc7d7297d2e': 'a 1990 release (PRINCE.EXE, 122,167 bytes)',
+    'c9d4527fe3914b75be556c49baf06ef0583120d2': 'the French 1990 release (PRINCE.EXE, 122,295 bytes)',
 }
 
 
@@ -106,6 +112,73 @@ class _Entry:
         return self._sha1
 
 
+# Floppy disk images (TOSEC's .img and the like): raw FAT12 volumes. The
+# boot sector's layout is used when it is sane; an image without one (some
+# dumps of the original disks) is read with the standard layout for its
+# size: bytes/sector, sectors/cluster, reserved sectors, FATs, root
+# entries, sectors/FAT.
+IMAGE_EXTS = ('.IMG', '.IMA', '.VFD', '.DSK')
+FLOPPY_LAYOUTS = {
+    163840: (512, 1, 1, 2, 64, 1),          # 160 KB
+    184320: (512, 1, 1, 2, 64, 2),          # 180 KB
+    327680: (512, 2, 1, 2, 112, 1),         # 320 KB
+    368640: (512, 2, 1, 2, 112, 2),         # 360 KB
+    737280: (512, 2, 1, 2, 112, 3),         # 720 KB
+    1228800: (512, 1, 1, 2, 224, 7),        # 1.2 MB
+    1474560: (512, 1, 1, 2, 224, 9),        # 1.44 MB
+    2949120: (512, 2, 1, 2, 240, 9),        # 2.88 MB
+}
+
+
+def _scan_image(img, label, out):
+    """Every file of a FAT12 floppy image, its folders searched too."""
+    bps, spc, res, nfats, nroot = struct.unpack_from('<HBHBH', img, 11)
+    spf = struct.unpack_from('<H', img, 22)[0]
+    if not (bps in (512, 1024) and spc in (1, 2, 4, 8) and nfats in (1, 2) and nroot and spf):
+        if len(img) not in FLOPPY_LAYOUTS:
+            return                          # not a floppy image this can read
+        bps, spc, res, nfats, nroot, spf = FLOPPY_LAYOUTS[len(img)]
+    fat = img[res * bps:(res + spf) * bps]
+    root = (res + nfats * spf) * bps
+    data = root + nroot * 32
+    csize = spc * bps
+
+    def clusters(c):
+        seen = set()
+        while 2 <= c < 0xFF0 and c not in seen and c * 3 // 2 + 1 < len(fat):
+            seen.add(c)
+            yield c
+            v = struct.unpack_from('<H', fat, c * 3 // 2)[0]
+            c = v >> 4 if c & 1 else v & 0xFFF
+
+    def read(c, size=None):
+        b = b''.join(img[data + (k - 2) * csize:data + (k - 1) * csize] for k in clusters(c))
+        return b if size is None else b[:size]
+
+    def walk(raw, path, depth):
+        for i in range(0, len(raw) - 31, 32):
+            e = raw[i:i + 32]
+            if e[0] == 0:
+                break
+            if e[0] == 0xE5 or e[11] == 0x0F or e[11] & 0x08:
+                continue                    # deleted, a long name, the label
+            name = e[0:8].decode('latin-1').rstrip()
+            ext = e[8:11].decode('latin-1').rstrip()
+            name = (name + ('.' + ext if ext else '')).upper()
+            if name in ('.', '..'):
+                continue
+            clus = struct.unpack_from('<H', e, 26)[0]
+            size = struct.unpack_from('<I', e, 28)[0]
+            if e[11] & 0x10:
+                if depth < 8:
+                    walk(read(clus), path + name + '/', depth + 1)
+                continue
+            out.append(_Entry(name, label + '!' + path + name, size,
+                              (lambda c=clus, s=size: read(c, s) if s else b'')))
+
+    walk(img[root:data], '', 0)
+
+
 def _scan_zip(path, label, out):
     zf = zipfile.ZipFile(path)
     for info in zf.infolist():
@@ -117,6 +190,9 @@ def _scan_zip(path, label, out):
             # A zip inside a zip (eXoDOS keeps the game one level down).
             _scan_zip(io.BytesIO(zf.read(info)), where, out)
             continue
+        if base.endswith(IMAGE_EXTS):
+            _scan_image(zf.read(info), where, out)
+            continue
         out.append(_Entry(base, where, info.file_size,
                           (lambda zf=zf, info=info: zf.read(info))))
 
@@ -127,6 +203,9 @@ def _scan_dir(dirpath, out):
             p = os.path.join(root, n)
             if n.lower().endswith('.zip'):
                 _scan_zip(p, p, out)
+            elif n.upper().endswith(IMAGE_EXTS):
+                with open(p, 'rb') as fh:
+                    _scan_image(fh.read(), p, out)
             else:
                 out.append(_Entry(n.upper(), p, os.path.getsize(p),
                                   (lambda p=p: open(p, 'rb').read())))
@@ -147,11 +226,14 @@ class Files:
             _scan_dir(where, entries)
         elif os.path.isfile(where) and where.lower().endswith('.zip'):
             _scan_zip(where, where, entries)
+        elif os.path.isfile(where) and where.upper().endswith(IMAGE_EXTS):
+            with open(where, 'rb') as fh:
+                _scan_image(fh.read(), where, entries)
         else:
             raise FilesError(
-                f'{where} is neither a directory nor a .zip\n'
-                f'  Point POP_DOS_DIR at the directory (or zip) holding your copy of\n'
-                f'  {RELEASE}.')
+                f'{where} is neither a directory, a .zip nor a disk image\n'
+                f'  Point POP_DOS_DIR at the directory, zip or disk image holding your\n'
+                f'  copy of {RELEASE} (a two-disk set: a directory with both images).')
         files = cls(where, entries)
         if verify:
             if not os.path.isfile(MANIFEST_PATH):
@@ -193,9 +275,17 @@ class Files:
                 self.chosen[name] = hit
         if missing:
             found = set()
+            exe_want = next((w for w in want['files'] if w['name'] == 'PRINCE.EXE'), None)
             for e in self.entries:
-                if e.name.endswith('.EXE') and e.sha1 in OTHER_RELEASES:
+                if not e.name.endswith('.EXE'):
+                    continue
+                if e.sha1 in OTHER_RELEASES:
                     found.add(OTHER_RELEASES[e.sha1])
+                elif (e.name.startswith('PRINCE') and exe_want is not None
+                      and e.sha1 != exe_want['sha1'] and e.sha1 not in CRACKED_EXES):
+                    # a program of the game this does not know: not v1.3
+                    found.add(f'{e.name} of another release ({e.size:,} bytes; '
+                              f'v1.3\'s is {exe_want["size"]:,})')
             lines = [f'{self.source}: not a complete copy of {RELEASE}.',
                      '  Missing (by SHA-1; names do not matter):']
             for w in missing:
