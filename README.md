@@ -67,7 +67,7 @@ the PC.
 
   | File | Bytes | SHA-1 |
   |---|---|---|
-  | PRINCE.EXE (v1.3, or a cracked copy of it) | 125115 | `205252335e188b1a56c3fb170da8c124955a9af4` |
+  | PRINCE.EXE (v1.3 original, or a patched copy of it) | 125115 | `205252335e188b1a56c3fb170da8c124955a9af4` |
   | PRINCE.DAT | 25600 | `57fede2fbf1bb4a211066393353b6a2e0060b9bd` |
   | KID.DAT | 37149 | `c7e841443c247bf65ff94c13a4b01fdaca767dca` |
   | GUARD.DAT | 6950 | `900c3b2eb4d84dc45e6fd086ae15b93347694103` |
