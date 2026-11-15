@@ -45,11 +45,15 @@ The reference is the v1.3 release of 1992 (PRINCE.EXE dated 1992-04-02).
 - A frame whose work takes longer than its ticks runs late and the
   next one starts its countdown afresh, as in the original (no
   catch-up). `PROFILE=1` measures it (the debug serial), as does
-  `PROFLOG=1` (into the cart's SRAM; `tools/proflog.py`). Under LoopyMSE
-  a playing frame averages 16-17 ms of its 83; the one frame that runs
-  late is the entry into a room, drawn afresh in 90-120 ms, which the
-  original also spends its time on. The console's own numbers are
-  still to be taken.
+  `PROFLOG=1` (into the cart's SRAM; `tools/proflog.py`). Measured on a
+  console (2026-11-14: the whole game played by a `PROFLOG=1 FULLRUN=1`
+  cartridge, frame for frame the same game as the same cartridge under
+  LoopyMSE): a playing frame's work averages 13-18 ms, level by level,
+  and it is on screen 25-30 ms after it starts, of its 83 ms. The frames
+  that run late are the entries into a room, which draw the room afresh
+  in 65-219 ms (145 ms the median), and a cutscene's first frame; the
+  original spends that time on a room's entry too. The console takes
+  about 1.5 times LoopyMSE's time for the same work.
 - **The cutscenes' fades.** The original steps a fade as fast as the
   VGA's vertical retrace lets it (two retraces a step, 28.5 ms), inside
   the 100 ms attract frame, so a frame gets 3 or 4 steps and lasts as
