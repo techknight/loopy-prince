@@ -438,6 +438,9 @@ static void bdf5(void)
 	POP_DRAW_TAG("bdf5");
 	int y = c.y, y3 = y - 0xD, yy;
 
+	// [4EA2]: the doorway's right edge, which clips the kid's last stair
+	// frames (1000:8385), 8 further right in the palace.
+	clip_4ea2 = (int16_t) (c.xh * 8 + 0x30 + (pop_level.palace ? 8 : 0));
 	add(POP_LIST_BACK, 0, y3, 0, c.xh + 1, 99, 6);
 	if (pop_level.start_room != c.room && c.lmod != 0)
 		add(POP_LIST_BACK, 0, y - 0x11, 0, c.xh + 1, 0x90, 6);
@@ -448,6 +451,8 @@ static void bdf5(void)
 			break;
 		yy += 4;
 	}
+	// [4254]: the door's bottom edge, the top of that clip.
+	clip_4254 = (int16_t) yy;
 	add(POP_LIST_BACK, 0, y - 0x40, 0, c.xh + 1, 0x22, 6);
 }
 

@@ -191,7 +191,7 @@ extern int16_t mob_tile_5b3a;           // [5B3A]
 extern int16_t mob_index;               // [4580]
 
 // ---- the picture (pop_render.c) ----
-extern int16_t clip_4254, clip_4ea2;    // [4254] [4EA2]: the clip of the mirror-dance frames 0xE0..0xE4 (1000:8385)
+extern int16_t clip_4254, clip_4ea2;    // [4254] [4EA2]: the exit door's bottom and right edges (1000:BDF5), the clip of the stair frames 0xE0..0xE4 (1000:8385)
 extern int8_t mirror_dist_3f16;         // [3F16] 1000:54DF
 extern int16_t counter_5080_dummy;      // (unused)
 
