@@ -56,18 +56,28 @@
 //
 // 500 interrupts a second is around 0.3% of the CPU. The gamepad is
 // deliberately left at the 100Hz it was validated at -- see PAD_DIV.
+//
+// The interrupt itself runs LP_CLOCK_SUBTICKS times a tick (lp_clock.h):
+// at 2, every 1 ms, which sends a MIDI byte a millisecond. A chord's bytes
+// queue at one instant, so at one byte per 2 ms the last note of a chord
+// left up to 70 ms after the first; at 1 ms it is half that. The tick
+// count, and every time taken from it, stays in 2 ms units.
 #define CLOCK_HZ     (F_CPU / 8)
 #define TICK_MS      LP_CLOCK_TICK_MS
 #define TICK_COUNTS  (CLOCK_HZ / (1000 / TICK_MS))
+#define SUB_COUNTS   (TICK_COUNTS / LP_CLOCK_SUBTICKS)
 
 #if TICK_COUNTS > 65535
 #error "TICK_COUNTS does not fit in GRA1"
+#endif
+#if TICK_COUNTS % LP_CLOCK_SUBTICKS != 0 || TICK_MS % LP_CLOCK_SUBTICKS != 0
+#error "LP_CLOCK_SUBTICKS must divide the tick evenly"
 #endif
 
 // Sample the pad on every fifth tick. 10 divides by 2 exactly, so this is the
 // same 100Hz the title screen input fix in lp_video.c was tested against, and
 // it keeps a VDP register read out of the fast path.
-#define PAD_DIV      5
+#define PAD_DIV      (5 * LP_CLOCK_SUBTICKS)
 
 #define ITU1_START   0x02 // TSTR bit 1
 
@@ -77,6 +87,7 @@
 #define TSR_IMFA         0x01
 
 static volatile uint32_t clock_ticks; // TICK_MS units since init
+static volatile uint8_t clock_sub;    // interrupts into the current tick
 
 __attribute__((interrupt_handler))
 void LP_ClockISR(void)
@@ -87,7 +98,10 @@ void LP_ClockISR(void)
 	(void) ITU_TSR1;
 	ITU_TSR1 = (uint8_t) ~TSR_IMFA;
 
-	++clock_ticks;
+	if (++clock_sub >= LP_CLOCK_SUBTICKS) {
+		clock_sub = 0;
+		++clock_ticks;
+	}
 
 	// Feed the MIDI transmitter. Deliberately O(1) with no polling: this
 	// handler runs 500 times a second and must never approach TICK_MS.
@@ -110,7 +124,7 @@ void LP_ClockInit(void)
 	ITU_TSTR &= (uint8_t) ~ITU1_START;
 
 	ITU_TCR1 = TCR_CLEAR_ON_GRA | TCR_CLOCK_DIV8;
-	ITU_GRA1 = (uint16_t) (TICK_COUNTS - 1);
+	ITU_GRA1 = (uint16_t) (SUB_COUNTS - 1);
 
 	// TCNT is deliberately not written. The channel is stopped and clears
 	// itself on the first compare match, so at worst the very first tick
@@ -123,6 +137,7 @@ void LP_ClockInit(void)
 	ITU_TIER1 = TIER_IMIEA;
 
 	clock_ticks = 0;
+	clock_sub = 0;
 
 	// Priority 15, and unmask everything below it, matching what the
 	// homebrew template does for the BIOS sound interrupt.
@@ -151,16 +166,18 @@ uint32_t LP_ClockFine(void)
 {
 	uint32_t t;
 	uint16_t c;
-	uint8_t pending;
+	uint8_t pending, sub;
 
-	// A consistent pair, and the compare-match flag: when it is up the
+	// A consistent set, and the compare-match flag: when it is up the
 	// counter has wrapped and the handler has not yet counted it.
 	do {
 		t = clock_ticks;
+		sub = clock_sub;
 		c = ITU_TCNT1;
 		pending = (uint8_t) (ITU_TSR1 & TSR_IMFA);
-	} while (t != clock_ticks);
+	} while (t != clock_ticks || sub != clock_sub);
+	t = t * LP_CLOCK_SUBTICKS + sub;
 	if (pending)
 		++t;
-	return t * (uint32_t) TICK_COUNTS + c;
+	return t * (uint32_t) SUB_COUNTS + c;
 }

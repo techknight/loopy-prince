@@ -44,12 +44,13 @@ void LP_SoundInit(void)
 		sound_up = 1;
 }
 
-// Called from LP_ClockISR every 2 ms tick. Must stay O(1); the library's
-// tick drains at most one MIDI byte and steps the sequencer.
+// Called from LP_ClockISR on every interrupt, LP_CLOCK_SUBTICKS times a
+// 2 ms tick. Must stay O(1); the library's tick drains at most one MIDI
+// byte and steps the sequencer by the interrupt's milliseconds.
 void LP_SoundTick(void)
 {
 	if (sound_up)
-		LPS_Tick(LP_CLOCK_TICK_MS);
+		LPS_Tick(LP_CLOCK_TICK_MS / LP_CLOCK_SUBTICKS);
 }
 
 int LP_SoundUp(void)

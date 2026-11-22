@@ -25,7 +25,8 @@ What it does, and what it drops, in the open (notes/docs/sound.md):
   two programs on one preset share a channel) take the three channels,
   the most polyphonic on channel 0; notes on any other preset are dropped
   and reported. Over a channel's polyphony the OLDEST sounding note is
-  released early (stolen). Notes fold into 36..96 by octaves. A channel
+  released early (stolen). Each instant's events go on the wire new
+  notes first, highest first (wire_order). Notes fold into 36..96 by octaves. A channel
   the tune never sends a program to plays the driver's start-up program,
   which is the channel's own number (1CC8:B265); tunes 37 and 43 have no
   program changes at all. Tune 55 also selects record 22, which is all
@@ -328,6 +329,51 @@ def max_simultaneous(times):
     return mx
 
 
+def wire_order(evs, caps):
+    """The events of each instant in the order they go on the wire, which
+    sends a byte a millisecond: the new notes first, highest (the melody,
+    as a rule) first, and only the releases that must precede one of them
+    before it -- a release of the same pitch on the channel (the synth's
+    note-off takes the first voice of that pitch), or one that frees a
+    voice the channel's polyphony needs. The other releases follow. A
+    release a few milliseconds late is not heard; a note-on is, and in the
+    sorted order (releases first, notes rising) a chord's top note left up
+    to 70 ms after its time."""
+    out = []
+    live = {ch: set() for ch in caps}
+    i = 0
+    while i < len(evs):
+        t = int(round(evs[i][0]))
+        j = i
+        while j < len(evs) and evs[j][3] in ('on', 'off') and int(round(evs[j][0])) == t:
+            j += 1
+        if j == i:
+            out.append(evs[i])
+            i += 1
+            continue
+        pend = [e for e in evs[i:j] if e[3] == 'off']
+        for e in sorted((e for e in evs[i:j] if e[3] == 'on'), key=lambda e: (-e[4], e[2])):
+            ch, note = e[2], e[4]
+            for o in [o for o in pend if o[2] == ch and o[4] == note]:
+                out.append(o)
+                pend.remove(o)
+                live[ch].discard(note)
+            while len(live[ch]) >= caps[ch]:
+                o = next((o for o in pend if o[2] == ch), None)
+                if o is None:
+                    break
+                out.append(o)
+                pend.remove(o)
+                live[ch].discard(o[4])
+            out.append(e)
+            live[ch].add(note)
+        for o in pend:
+            out.append(o)
+            live[o[2]].discard(o[4])
+        i = j
+    return out
+
+
 def make_song(sound, imap, layered, report):
     notes, drops = song_material(sound, imap, report)
     count, need = {}, {}
@@ -388,6 +434,10 @@ def make_song(sound, imap, layered, report):
         evs.append((on, 3, ch, 'on', note))
         evs.append((off, 0, ch, 'off', note))
     evs.sort(key=lambda e: (e[0], e[1], e[2], e[4]))
+    caps = {ch: 99 for ch in MUSIC_CHANNELS}
+    for p, ch in chan_of.items():
+        caps[ch] = poly_cap(ch, p, layered)
+    evs = wire_order(evs, caps)
     evs.append((end_ms, 9, 0, 'end', 0))
 
     prog_init = [0xFF] * 4

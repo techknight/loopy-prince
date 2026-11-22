@@ -33,6 +33,13 @@ uint32_t LP_ClockFine(void);
 // resolution of every measurement taken through LP_ClockTicks().
 #define LP_CLOCK_TICK_MS 2
 
+// Interrupts per tick. Each interrupt sends one MIDI byte, so 2 runs the
+// wire at 1000 bytes a second (1 ms a byte) while the tick, and everything
+// timed in it, stays 2 ms. 1 is the 500 a second the port shipped with.
+#ifndef LP_CLOCK_SUBTICKS
+#define LP_CLOCK_SUBTICKS 2
+#endif
+
 // ITU4 compare-match handler. Referenced by the vector table in boot/.
 void LP_ClockISR(void);
 
