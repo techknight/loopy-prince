@@ -5,6 +5,8 @@
 /LoopyPrince-little-endian.bin
 /LoopyPrince*.sav
 /release/
+*.o
+*.d
 
 # The game's files, BIOS dumps and anything read from them. None of it may
 # ever be committed: the build extracts from the user's own copy.
